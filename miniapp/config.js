@@ -16,7 +16,7 @@ module.exports = {
   mode: 'cloud',
 
   // 在微信开发者工具点击「云开发」开通环境后，把环境 ID 填到这里（留空则使用默认首个环境）
-  cloudEnvId: '',
+  cloudEnvId: 'neutral-stingray-d2elbq67797561d',
   cloudFunctionName: 'forestProxy',
 
   // 主站线上域名（用于复制引导链接与直连模式）
