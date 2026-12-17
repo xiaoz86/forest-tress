@@ -1,0 +1,10 @@
+<web-view wx:if="{{enabled}}" src="{{url}}" />
+
+<view wx:else class="nf-page" style="display:flex;align-items:center;justify-content:center;">
+  <view class="nf-card" style="width:100%;text-align:center;">
+    <text class="nf-title-md">完整互动网页正在浏览器打开</text>
+    <text class="nf-body" style="display:block;margin-top:14rpx;">当前阶段小程序尚未开启内嵌网页容器，你可以直接复制网址在手机浏览器体验完整版。</text>
+    <button class="nf-btn-primary" style="margin-top:26rpx;" bindtap="onCopyUrl">复制网址</button>
+    <button class="nf-btn-outline" style="margin-top:16rpx;" bindtap="onBackHome">回到森林首页</button>
+  </view>
+</view>

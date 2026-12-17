@@ -1,0 +1,179 @@
+.seg-tabs {
+  display: flex;
+  background-color: #ebe6d8;
+  border-radius: 999rpx;
+  padding: 6rpx;
+  margin-bottom: 24rpx;
+}
+
+.seg-tab {
+  flex: 1;
+  height: 68rpx;
+  line-height: 68rpx;
+  text-align: center;
+  border-radius: 999rpx;
+  font-size: 27rpx;
+  color: #5c675f;
+  font-weight: 500;
+}
+
+.seg-tab.is-active {
+  background-color: #2f513d;
+  color: #f5f1e8;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.empty-card {
+  padding: 32rpx;
+}
+
+.event-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.event-cover {
+  width: 100%;
+  height: 300rpx;
+  border-radius: 16rpx;
+  margin-bottom: 10rpx;
+}
+
+.event-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.event-title {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: #1e3528;
+}
+
+.event-go {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #2f513d;
+  font-weight: 500;
+}
+
+.intro-card {
+  background-color: #eef2e7;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.share-head-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1e3528;
+  white-space: pre-line;
+}
+
+.share-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.share-poster {
+  width: 100%;
+  height: 320rpx;
+  border-radius: 16rpx;
+}
+
+.share-badge {
+  font-size: 22rpx;
+  color: #6b8f5e;
+  font-weight: 600;
+}
+
+.share-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1e3528;
+}
+
+.share-question {
+  font-size: 27rpx;
+  color: #2f513d;
+  font-style: italic;
+}
+
+.share-note {
+  font-size: 24rpx;
+  color: #646b5b;
+  padding-left: 16rpx;
+  border-left: 4rpx solid #c9d2c4;
+}
+
+.article-box {
+  margin-top: 12rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx dashed #dad2bf;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+
+.article-para {
+  font-size: 27rpx;
+  line-height: 1.8;
+  color: #243229;
+}
+
+.share-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10rpx;
+}
+
+.share-link {
+  font-size: 24rpx;
+  color: #2f513d;
+  font-weight: 500;
+}
+
+.origin-hero {
+  background-color: #eef2e7;
+}
+
+.origin-heading {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2f513d;
+  margin-bottom: 12rpx;
+}
+
+.origin-para {
+  display: block;
+  margin-bottom: 12rpx;
+}
+
+.origin-para:last-child {
+  margin-bottom: 0;
+}
+
+.phil-title {
+  display: block;
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1e3528;
+  margin-bottom: 8rpx;
+}
+
+.step-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}

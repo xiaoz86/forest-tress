@@ -1,0 +1,52 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/creators/index",
+    "pages/space/index",
+    "pages/meditations/index",
+    "pages/about/index",
+    "pages/webview/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#f5f1e8",
+    "navigationBarTitleText": "附近森林",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f1e8"
+  },
+  "tabBar": {
+    "color": "#5C675F",
+    "selectedColor": "#2F513D",
+    "backgroundColor": "#FAF8F2",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "森林",
+        "iconPath": "assets/tabs/home.png",
+        "selectedIconPath": "assets/tabs/home-active.png"
+      },
+      {
+        "pagePath": "pages/creators/index",
+        "text": "创造者",
+        "iconPath": "assets/tabs/creators.png",
+        "selectedIconPath": "assets/tabs/creators-active.png"
+      },
+      {
+        "pagePath": "pages/meditations/index",
+        "text": "林间探索",
+        "iconPath": "assets/tabs/meditations.png",
+        "selectedIconPath": "assets/tabs/meditations-active.png"
+      },
+      {
+        "pagePath": "pages/about/index",
+        "text": "广场来处",
+        "iconPath": "assets/tabs/about.png",
+        "selectedIconPath": "assets/tabs/about-active.png"
+      }
+    ]
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,118 @@
+<view class="nf-page med-page">
+  <view class="med-head">
+    <text class="nf-eyebrow">{{eyebrow}}</text>
+    <text class="nf-title-lg">{{title}}</text>
+    <text wx:if="{{description}}" class="nf-body">{{description}}</text>
+  </view>
+
+  <view wx:if="{{errorNote}}" class="nf-banner-note">{{errorNote}}</view>
+
+  <!-- 分类胶囊 -->
+  <scroll-view wx:if="{{categories.length > 0}}" scroll-x class="cat-scroll">
+    <view class="cat-row">
+      <view
+        wx:for="{{categories}}"
+        wx:key="id"
+        class="cat-chip {{activeCategoryId === item.id ? 'is-active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectCategory"
+      >{{item.label}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 当前分类介绍 -->
+  <view wx:if="{{activeCategory}}" class="nf-card cat-intro">
+    <text class="nf-title-md">{{activeCategory.heroTitle || activeCategory.label}}</text>
+    <text wx:if="{{activeCategory.highlight}}" class="cat-highlight">{{activeCategory.highlight}}</text>
+    <text wx:if="{{activeCategory.description}}" class="nf-body" style="margin-top:10rpx;display:block;">{{activeCategory.description}}</text>
+    <view wx:if="{{activeCategory.teacherName}}" class="cat-teacher">
+      <text class="nf-pill">{{activeCategory.teacherName}}</text>
+      <text wx:if="{{activeCategory.teacherCredential}}" class="nf-muted">{{activeCategory.teacherCredential}}</text>
+    </view>
+  </view>
+
+  <!-- 节气影像板块（按需点击加载，保护流量与带宽） -->
+  <view wx:if="{{activeCategory && activeCategory.kind === 'film'}}" class="films-list">
+    <view wx:for="{{visibleTracks}}" wx:key="id" class="nf-card film-card">
+      <view wx:if="{{loadedFilms[item.id] && item.videoUrl}}" class="film-player-wrap">
+        <video
+          class="film-video"
+          src="{{item.videoUrl}}"
+          poster="{{item.posterUrl || ''}}"
+          controls
+          autoplay
+          show-fullscreen-btn
+        />
+      </view>
+      <view wx:else class="film-poster-wrap" data-id="{{item.id}}" bindtap="onActivateFilm">
+        <image wx:if="{{item.posterUrl}}" class="film-poster" src="{{item.posterUrl}}" mode="aspectFill" />
+        <view class="film-play-mask">
+          <text class="film-play-btn">▶ 点击播放节气影像</text>
+        </view>
+      </view>
+      <text class="film-title">{{item.title}}</text>
+      <text wx:if="{{item.intention}}" class="nf-body">{{item.intention}}</text>
+    </view>
+  </view>
+
+  <!-- 引导音频 / 自然声景 / 陪伴营列表 -->
+  <view wx:else class="tracks-list">
+    <view
+      wx:for="{{visibleTracks}}"
+      wx:key="id"
+      class="nf-card track-row {{playingTrack && playingTrack.id === item.id ? 'is-playing' : ''}}"
+      data-track="{{item}}"
+      bindtap="onTapTrack"
+    >
+      <view class="track-main">
+        <view class="track-title-line">
+          <text class="track-title">{{item.title}}</text>
+          <text wx:if="{{item.locked}}" class="track-lock">完整版解锁</text>
+          <text wx:elif="{{!item.hasAudio}}" class="track-soon">整理中</text>
+        </view>
+        <text wx:if="{{item.intention}}" class="track-desc">{{item.intention}}</text>
+        <text wx:if="{{item.duration || item.stage}}" class="nf-muted">
+          {{item.stage}}{{item.stage && item.duration ? ' · ' : ''}}{{item.duration}}
+        </text>
+      </view>
+      <view class="track-btn">
+        <text wx:if="{{playingTrack && playingTrack.id === item.id && isPlaying}}">暂停</text>
+        <text wx:elif="{{item.locked}}">解锁</text>
+        <text wx:elif="{{item.hasAudio}}">收听</text>
+        <text wx:else>待上线</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 陪伴营引导 -->
+  <view wx:if="{{activeCategory && activeCategory.kind === 'program'}}" class="program-guide">
+    <text class="nf-body">部分付费陪伴营章节与打卡进度可在手机或电脑浏览器完整版中解锁并同步保存。</text>
+    <button class="nf-btn-outline" style="margin-top:18rpx;" bindtap="onCopyProgramWeb">复制正念页面网址去解锁</button>
+  </view>
+
+  <!-- 底部悬浮迷你播放器 -->
+  <view wx:if="{{playingTrack}}" class="mini-player">
+    <view class="player-top">
+      <view class="player-info">
+        <text class="player-title">{{playingTrack.title}}</text>
+        <text class="player-time">{{currentTimeText}} / {{durationText}}</text>
+      </view>
+      <view class="player-controls">
+        <text class="player-loop {{isLoop ? 'is-on' : ''}}" bindtap="onToggleLoop">循环</text>
+        <view class="player-play-btn" bindtap="onTogglePlay">
+          {{isPlaying ? '暂停' : '播放'}}
+        </view>
+      </view>
+    </view>
+    <slider
+      class="player-slider"
+      min="0"
+      max="100"
+      value="{{progressPercent}}"
+      activeColor="#2f513d"
+      backgroundColor="#d4dccd"
+      block-size="14"
+      bindchange="onSeekChange"
+    />
+  </view>
+</view>

@@ -1,0 +1,265 @@
+<view wx:if="{{loading}}" class="sp-state">
+  <text class="nf-muted">正在推开个人空间...</text>
+</view>
+
+<view wx:elif="{{notFound || !space}}" class="sp-state">
+  <view class="nf-card" style="width:100%;text-align:center;">
+    <text class="nf-title-md">这个空间暂时没有对外开放</text>
+    <text class="nf-muted" style="display:block;margin-top:14rpx;">主人可能还在整理内容，或者只对自己与森林伙伴可见。</text>
+    <button class="nf-btn-primary" style="margin-top:28rpx;" bindtap="onBackCreators">返回创造者森林</button>
+  </view>
+</view>
+
+<view wx:else class="sp-root" style="{{themeStyle}}">
+  <!-- ══ 封面（名片层） ══ -->
+  <view class="sp-cover">
+    <view class="sp-photo-box">
+      <image
+        wx:if="{{space.cover.avatarUrl}}"
+        class="sp-photo"
+        src="{{space.cover.avatarUrl}}"
+        mode="aspectFill"
+        style="{{space.cover.focus ? 'object-position:' + space.cover.focus.x + '% ' + space.cover.focus.y + '%' : ''}}"
+        data-src="{{space.cover.avatarUrl}}"
+        bindtap="onPreviewImage"
+      />
+      <view wx:else class="sp-glyph-wrap">
+        <text class="sp-glyph">{{space.cover.glyph}}</text>
+      </view>
+    </view>
+
+    <view class="sp-sheet">
+      <text class="sp-name">{{space.cover.name}}</text>
+
+      <view wx:if="{{space.cover.taglineLines.length > 0}}" class="sp-tagline-wrap">
+        <text wx:for="{{space.cover.taglineLines}}" wx:key="*this" class="sp-tagline">{{item}}</text>
+      </view>
+      <text wx:elif="{{space.cover.nowLine}}" class="sp-tagline">{{space.cover.nowLine}}</text>
+      <text wx:elif="{{space.cover.keywordsLine}}" class="sp-tagline sp-tagline--soft">{{space.cover.keywordsLine}}</text>
+
+      <view wx:if="{{space.cover.city || space.cover.roles.length > 0}}" class="sp-byline">
+        <text wx:if="{{space.cover.city}}" class="sp-city">{{space.cover.city}}</text>
+        <text wx:for="{{space.cover.roles}}" wx:key="*this" class="sp-role-pill">{{item}}</text>
+      </view>
+
+      <view wx:if="{{space.cover.coverRecent}}" class="sp-recent">
+        <text class="sp-recent-label">最近的一笔</text>
+        <text class="sp-recent-text">{{space.cover.coverRecent}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- ══ 正文三章（按主人设定的顺序渲染） ══ -->
+  <view class="sp-story">
+    <block wx:for="{{space.chapters}}" wx:key="id">
+      <!-- ① 如何支持到你 -->
+      <view wx:if="{{item.id === 'offer'}}" class="sp-ch">
+        <view class="sp-mark">
+          <text wx:if="{{item.num}}" class="sp-num">{{item.num}}</text>
+          <text class="sp-mark-t">{{item.title}}</text>
+        </view>
+        <text class="sp-offer-intro">{{item.intro}}</text>
+
+        <view wx:if="{{item.services.length > 0}}" class="sp-block">
+          <text class="sp-lead">我可以为你做的——</text>
+          <view class="sp-menu">
+            <view wx:for="{{item.services}}" wx:for-item="svc" wx:for-index="idx" wx:key="id" class="sp-menu-item">
+              <view class="sp-menu-top">
+                <text class="sp-menu-n">{{idx < 9 ? '0' + (idx + 1) : (idx + 1)}}</text>
+                <text class="sp-menu-t">{{svc.title}}</text>
+              </view>
+              <text wx:if="{{svc.desc}}" class="sp-menu-d">{{svc.desc}}</text>
+              <text wx:if="{{svc.meta}}" class="sp-menu-meta">{{svc.meta}}</text>
+              <view class="sp-action-row">
+                <text class="sp-action-link" data-title="{{svc.title}}" bindtap="onOpenWebInteract">复制官网预约咨询 →</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <view wx:elif="{{item.offerRaw.length > 0}}" class="sp-block">
+          <text class="sp-lead">我可以为你做的——</text>
+          <text wx:for="{{item.offerRaw}}" wx:for-item="raw" wx:key="*this" class="sp-p">{{raw}}</text>
+        </view>
+
+        <view wx:if="{{item.events.length > 0}}" class="sp-block">
+          <text class="sp-lead">近期开放的活动——</text>
+          <view class="sp-events">
+            <view wx:for="{{item.events}}" wx:for-item="ev" wx:key="id" class="sp-event-card">
+              <image wx:if="{{ev.coverUrl}}" class="sp-event-img" src="{{ev.coverUrl}}" mode="aspectFill" />
+              <text class="sp-event-title">{{ev.title}}</text>
+              <text class="sp-event-meta">{{ev.timeText}} · {{ev.modeLabel}}{{ev.place ? ' · ' + ev.place : ''}} · {{ev.feeText}}</text>
+              <text wx:if="{{ev.desc}}" class="sp-event-desc">{{ev.desc}}</text>
+              <text class="sp-action-link" data-title="{{ev.title}}" bindtap="onOpenWebInteract">前往完整版网站报名 →</text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{item.longTerm.length > 0}}" class="sp-block">
+          <text class="sp-lead">我也在长期做这些——</text>
+          <view wx:for="{{item.longTerm}}" wx:for-item="w" wx:key="id" class="sp-entry-card">
+            <text class="sp-entry-t">{{w.title}}</text>
+            <text wx:if="{{w.desc}}" class="sp-entry-d">{{w.desc}}</text>
+            <text wx:if="{{w.url}}" class="sp-action-link" data-value="{{w.url}}" data-label="已复制介绍链接" bindtap="onCopyText">复制介绍链接 →</text>
+            <text wx:elif="{{w.wechatName}}" class="sp-wx-note" data-value="{{w.wechatName}}" data-label="已复制公众号名" bindtap="onCopyText">微信搜「{{w.wechatName}}」（点击复制）</text>
+          </view>
+        </view>
+
+        <view wx:if="{{item.activities.length > 0}}" class="sp-block">
+          <text class="sp-lead">我的活动与共创——</text>
+          <view wx:for="{{item.activities}}" wx:for-item="act" wx:key="id" class="sp-entry-card">
+            <image wx:if="{{act.imageUrl}}" class="sp-entry-img" src="{{act.imageUrl}}" mode="aspectFill" data-src="{{act.imageUrl}}" bindtap="onPreviewImage" />
+            <text class="sp-entry-t">{{act.title}}</text>
+            <text wx:if="{{act.desc}}" class="sp-entry-d">{{act.desc}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- ② 关于我 -->
+      <view wx:elif="{{item.id === 'knowing'}}" class="sp-ch">
+        <view class="sp-mark">
+          <text wx:if="{{item.num}}" class="sp-num">{{item.num}}</text>
+          <text class="sp-mark-t">{{item.title}}</text>
+        </view>
+
+        <text wx:if="{{item.pathTitle}}" class="sp-head">{{item.pathTitle}}</text>
+
+        <view wx:if="{{item.credentials.length > 0}}" class="sp-cred">
+          <text wx:for="{{item.credentials}}" wx:for-item="cred" wx:key="*this" class="sp-cred-item">{{cred}}</text>
+        </view>
+
+        <view wx:if="{{item.doingFold}}" class="sp-block">
+          <text class="sp-lead">正在做的</text>
+          <text class="sp-p">{{item.doingFold.head}}</text>
+          <text wx:if="{{item.doingFold.more && expandedMap.doing}}" class="sp-p sp-p--more">{{item.doingFold.more}}</text>
+          <text wx:if="{{item.doingFold.more}}" class="sp-more-btn" data-key="doing" bindtap="onToggleMore">
+            {{expandedMap.doing ? '收起' : '接着读 →'}}
+          </text>
+        </view>
+
+        <view wx:if="{{item.pathBody}}" class="sp-block">
+          <text wx:if="{{item.doingFold}}" class="sp-lead">一路走来——</text>
+          <text class="sp-p">{{item.pathBody.head}}</text>
+          <text wx:if="{{item.pathBody.more && expandedMap.pathBody}}" class="sp-p sp-p--more">{{item.pathBody.more}}</text>
+          <text wx:if="{{item.pathBody.more}}" class="sp-more-btn" data-key="pathBody" bindtap="onToggleMore">
+            {{expandedMap.pathBody ? '收起' : '接着读 →'}}
+          </text>
+        </view>
+
+        <view wx:if="{{item.createBeauty}}" class="sp-block">
+          <text class="sp-lead">我想创造、也想守护的——</text>
+          <text class="sp-big-quote">{{item.createBeauty}}</text>
+        </view>
+
+        <view wx:if="{{item.values.length > 0}}" class="sp-block">
+          <text class="sp-lead">我一直所看重的——</text>
+          <view class="sp-values">
+            <view wx:for="{{item.values}}" wx:for-item="v" wx:key="text" class="sp-value-item">
+              <text class="sp-value-t">{{v.text}}</text>
+              <text wx:if="{{v.quote}}" class="sp-value-q">——我写过：「{{v.quote}}」</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- ③ 作品与生活 -->
+      <view wx:else class="sp-ch">
+        <view class="sp-mark">
+          <text wx:if="{{item.num}}" class="sp-num">{{item.num}}</text>
+          <text class="sp-mark-t">{{item.title}}</text>
+        </view>
+
+        <view wx:if="{{item.plates.length > 0}}" class="sp-plates">
+          <view wx:for="{{item.plates}}" wx:for-item="p" wx:key="id" class="sp-plate">
+            <image wx:if="{{p.imageUrl}}" class="sp-plate-img" src="{{p.imageUrl}}" mode="aspectFill" data-src="{{p.imageUrl}}" bindtap="onPreviewImage" />
+            <view class="sp-plate-body">
+              <text class="sp-plate-t">{{p.title}}</text>
+              <text wx:if="{{p.desc}}" class="sp-plate-d">{{p.desc}}</text>
+              <text wx:if="{{p.url}}" class="sp-action-link" data-value="{{p.url}}" data-label="已复制作品链接" bindtap="onCopyText">复制链接去看 →</text>
+              <text wx:elif="{{p.wechatName}}" class="sp-wx-note" data-value="{{p.wechatName}}" data-label="已复制公众号名" bindtap="onCopyText">在微信里搜「{{p.wechatName}}」（点击复制）</text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{item.elsewhere.length > 0}}" class="sp-block">
+          <view wx:for="{{item.elsewhere}}" wx:for-item="w" wx:key="id" class="sp-else-row">
+            <view class="sp-else-main">
+              <text class="sp-else-t">{{w.title}}</text>
+              <text wx:if="{{w.desc}}" class="sp-else-d">{{w.desc}}</text>
+            </view>
+            <text wx:if="{{w.url}}" class="sp-else-v" data-value="{{w.url}}" data-label="已复制链接" bindtap="onCopyText">{{w.verb}}</text>
+            <text wx:elif="{{w.wechatName}}" class="sp-else-v" data-value="{{w.wechatName}}" data-label="已复制公众号名" bindtap="onCopyText">搜公众号</text>
+          </view>
+        </view>
+
+        <view wx:if="{{item.interests || item.topicsLine}}" class="sp-block">
+          <text class="sp-life-title">工作之外的我</text>
+          <text wx:if="{{item.interests}}" class="sp-head">{{item.interests.pre}}{{item.interests.body}}</text>
+          <text wx:elif="{{item.topicsLine}}" class="sp-head">我一直在关注 {{item.topicsLine}}。</text>
+        </view>
+
+        <view wx:if="{{item.band}}" class="sp-band">
+          <text class="sp-band-lead">{{item.band.lead}}</text>
+          <text class="sp-band-quote">{{item.band.text}}</text>
+        </view>
+
+        <view wx:if="{{item.learning.length > 0}}" class="sp-block">
+          <text class="sp-lead">最近在读、在听、在学——</text>
+          <view wx:for="{{item.learning}}" wx:for-item="it" wx:key="id" class="sp-learn-row">
+            <text class="sp-learn-k">{{it.kindLabel}}</text>
+            <view class="sp-learn-b">
+              <text class="sp-learn-t">{{it.title}}</text>
+              <text wx:if="{{it.note}}" class="sp-learn-n">{{it.note}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- ══ 最后一页：种子与生命故事 ══ -->
+    <view wx:if="{{space.ending.seed || space.ending.story}}" class="sp-last">
+      <view class="sp-mark">
+        <text class="sp-mark-t">最后一页</text>
+      </view>
+      <view wx:if="{{space.ending.story}}" class="sp-block">
+        <text class="sp-lead">有一个对我很重要的故事——</text>
+        <text class="sp-p">{{space.ending.story}}</text>
+      </view>
+      <view wx:if="{{space.ending.seed}}" class="sp-block">
+        <text class="sp-lead">心里还有一颗种子——</text>
+        <text class="sp-seed">{{space.ending.seed}}</text>
+      </view>
+      <text class="sp-sign">—— {{space.cover.name}}</text>
+    </view>
+  </view>
+
+  <!-- ══ 尾声（连接与名片分享） ══ -->
+  <view class="sp-end">
+    <text class="sp-end-lead">如果你读到了这里——</text>
+    <block wx:if="{{space.ending.seeking}}">
+      <text wx:if="{{space.ending.seekingHasPrefix}}" class="sp-end-k">我也在找——</text>
+      <text class="sp-end-seek">{{space.ending.seeking}}</text>
+    </block>
+    <text wx:else class="sp-end-seek">谢谢你来了解我，欢迎从一个具体的话题开始。</text>
+
+    <view wx:if="{{space.ending.contacts.wechat || space.ending.contacts.email}}" class="sp-contact-box">
+      <text class="sp-end-k">想直接找我，也可以这样（点击可复制）——</text>
+      <view wx:if="{{space.ending.contacts.wechat}}" class="sp-contact-row" data-value="{{space.ending.contacts.wechat}}" data-label="已复制微信号" bindtap="onCopyText">
+        <text class="sp-contact-k">微信</text>
+        <text class="sp-contact-v">{{space.ending.contacts.wechat}}</text>
+      </view>
+      <view wx:if="{{space.ending.contacts.email}}" class="sp-contact-row" data-value="{{space.ending.contacts.email}}" data-label="已复制邮箱" bindtap="onCopyText">
+        <text class="sp-contact-k">邮箱</text>
+        <text class="sp-contact-v">{{space.ending.contacts.email}}</text>
+      </view>
+    </view>
+    <text wx:elif="{{space.ending.contactHint}}" class="sp-contact-hint">{{space.ending.contactHint}}</text>
+
+    <view class="sp-share-actions">
+      <button class="sp-share-btn" open-type="share">发送给微信好友</button>
+      <button class="sp-share-btn sp-share-btn--ghost" bindtap="onCopyWebLink">复制网页链接 ({{space.share.displayUrl}})</button>
+    </view>
+
+    <text class="sp-colophon">在附近森林生长{{space.cover.city ? ' · 写于' + space.cover.city : ''}} · 版式：{{space.themeName}}</text>
+  </view>
+</view>

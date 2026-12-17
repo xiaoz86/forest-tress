@@ -1,0 +1,657 @@
+import type { NodeCard, Work } from '../supabase.ts';
+import type { PortraitResult, WorkKind } from '../space/portrait.ts';
+import type { ThemeTokens } from '../space/themes.ts';
+import type { Audience, PublicEvent, SpaceSettings, VisibilityKey } from '../space/types.ts';
+import { splitBeauty } from '../beauty.ts';
+import {
+  chapterOrder,
+  effectiveDraft,
+  LEARNING_KIND_LABEL,
+  serviceMeta,
+  type ChapterKey,
+  type SpaceEdits,
+} from '../space/edits.ts';
+import { HUMAN_FIELDS, type SourceField } from '../space/fields.ts';
+import { coverTaglineLines, sameIntroduction } from '../space/presentation.ts';
+import {
+  bandSource,
+  chapterNumber,
+  coverLine,
+  dedupeValues,
+  fold,
+  glyphOf,
+  interestsSentence,
+  isDisplayableImage,
+  linkVerb,
+  pickPathTitle,
+  splitCredentials,
+} from '../space/story.ts';
+
+/**
+ * 微信小程序端纯函数序列化与隐私裁剪。
+ *
+ * 与主站 `SpacePage` / `SpaceSite` / `creatorLooks` 共用同一套隐私、排序和文案提取口径，
+ * 且不引入任何 `server-only` 或运行时 `@/` 别名依赖，便于 Node 原生测试直接运行。
+ */
+
+export type MiniappThemeColors = Pick<
+  ThemeTokens,
+  | 'bg'
+  | 'surface'
+  | 'ink'
+  | 'inkSoft'
+  | 'muted'
+  | 'meta'
+  | 'accent'
+  | 'accentInk'
+  | 'accentText'
+  | 'accentSoft'
+  | 'line'
+  | 'cover'
+  | 'sheet'
+  | 'sheetInk'
+  | 'sheetSoft'
+  | 'coverBase'
+  | 'band'
+  | 'bandInk'
+  | 'back'
+  | 'backInk'
+  | 'numerals'
+>;
+
+export type MiniappCreatorLook = {
+  themeId: string;
+  tokens: ThemeTokens;
+  focus: { x: number; y: number } | null;
+  spaceHref: string | null;
+};
+
+export type MiniappCreatorCard = {
+  id: string;
+  name: string;
+  glyph: string;
+  city: string;
+  summary: string;
+  keywords: string[];
+  topics: string[];
+  avatarUrl: string | null;
+  focus: { x: number; y: number } | null;
+  spacePublished: boolean;
+  slug: string | null;
+  spaceHref: string | null;
+  themeId: string;
+  theme: MiniappThemeColors;
+};
+
+export type MiniappServiceView = {
+  id: string;
+  title: string;
+  desc: string;
+  meta: string;
+};
+
+export type MiniappWorkView = {
+  id: string;
+  title: string;
+  desc: string;
+  imageUrl: string | null;
+  url: string | null;
+  verb: string;
+  wechatName: string | null;
+};
+
+export type MiniappLearningView = {
+  id: string;
+  kindLabel: string;
+  title: string;
+  note: string;
+  url: string | null;
+};
+
+export type MiniappEventView = {
+  id: string;
+  title: string;
+  desc: string;
+  startsAt: string;
+  endsAt: string | null;
+  place: string;
+  mode: PublicEvent['mode'];
+  capacity: number | null;
+  feeCents: number;
+  left: number | null;
+  started: boolean;
+  coverUrl: string | null;
+};
+
+export type MiniappOfferChapter = {
+  id: 'offer';
+  num: string | null;
+  title: string;
+  intro: string;
+  services: MiniappServiceView[];
+  offerRaw: string[];
+  events: MiniappEventView[];
+  longTerm: MiniappWorkView[];
+  activities: MiniappWorkView[];
+};
+
+export type MiniappKnowingChapter = {
+  id: 'knowing';
+  num: string | null;
+  title: string;
+  pathTitle: string | null;
+  credentials: string[];
+  doingFold: { head: string; more: string | null } | null;
+  pathBody: { head: string; more: string | null } | null;
+  createBeauty: string | null;
+  values: { text: string; quote: string | null }[];
+};
+
+export type MiniappPathChapter = {
+  id: 'path';
+  num: string | null;
+  title: string;
+  plates: MiniappWorkView[];
+  elsewhere: MiniappWorkView[];
+  interests: { pre: string; body: string } | null;
+  topics: string[];
+  topicsLine: string;
+  band: { kind: 'moment' | 'create'; lead: string; text: string } | null;
+  learning: MiniappLearningView[];
+};
+
+export type MiniappChapter = MiniappOfferChapter | MiniappKnowingChapter | MiniappPathChapter;
+
+export type MiniappSpaceView = {
+  id: string;
+  kind: 'space' | 'profile';
+  themeId: string;
+  themeName: string;
+  theme: MiniappThemeColors;
+  cover: {
+    name: string;
+    glyph: string;
+    city: string;
+    avatarUrl: string | null;
+    focus: { x: number; y: number } | null;
+    tagline: string;
+    taglineLines: string[];
+    keywordsLine: string;
+    roles: string[];
+    nowLine: string;
+    coverRecent: string | null;
+  };
+  chapters: MiniappChapter[];
+  ending: {
+    seed: string | null;
+    story: string | null;
+    seeking: string | null;
+    seekingHasPrefix: boolean;
+    contacts: {
+      wechat: string | null;
+      email: string | null;
+    };
+    contactHint: string | null;
+  };
+  share: {
+    slug: string | null;
+    webUrl: string;
+    displayUrl: string;
+  };
+};
+
+const DEFAULT_THEME_COLORS: MiniappThemeColors = {
+  bg: '#f5f1e8',
+  surface: '#fbf9f4',
+  ink: '#1e3528',
+  inkSoft: '#46574b',
+  muted: '#8a917f',
+  meta: '#646b5b',
+  accent: '#2f513d',
+  accentInk: '#f5f1e8',
+  accentText: '#2f513d',
+  accentSoft: '#e4eadb',
+  line: '#e1dccd',
+  cover: 'dark',
+  sheet: '#1e3528',
+  sheetInk: '#f5f1e8',
+  sheetSoft: '#c9d2c4',
+  coverBase: '#2a4435',
+  band: '#2f513d',
+  bandInk: '#f5f1e8',
+  back: '#1e3528',
+  backInk: '#f5f1e8',
+  numerals: 'latin',
+};
+
+const OTHER_FIELDS: SourceField[] = ['doing', 'experience', 'offer', 'product', 'seeking', 'works'];
+const HUMAN_WEIGHT = 1.5;
+const ENOUGH_SCORE = 100;
+const THIN = 80;
+const QUOTABLE: SourceField[] = [
+  'doing', 'interests', 'moment', 'create', 'seed', 'experience',
+  'offer', 'seeking', 'product', 'topics', 'works',
+];
+const SKIP = /[ \t　「」『』“”"'‘’]/;
+
+const splitList = (s: string | undefined) =>
+  (s || '').split(/[、，,；;。\n]+/).map(x => x.trim()).filter(Boolean);
+
+export function pickThemeColors(tokens?: ThemeTokens | null): MiniappThemeColors {
+  if (!tokens) return DEFAULT_THEME_COLORS;
+  return {
+    bg: tokens.bg,
+    surface: tokens.surface,
+    ink: tokens.ink,
+    inkSoft: tokens.inkSoft,
+    muted: tokens.muted,
+    meta: tokens.meta,
+    accent: tokens.accent,
+    accentInk: tokens.accentInk,
+    accentText: tokens.accentText,
+    accentSoft: tokens.accentSoft,
+    line: tokens.line,
+    cover: tokens.cover,
+    sheet: tokens.sheet,
+    sheetInk: tokens.sheetInk,
+    sheetSoft: tokens.sheetSoft,
+    coverBase: tokens.coverBase,
+    band: tokens.band,
+    bandInk: tokens.bandInk,
+    back: tokens.back,
+    backInk: tokens.backInk,
+    numerals: tokens.numerals,
+  };
+}
+
+function sourceTexts(node: NodeCard): Record<SourceField, string> {
+  const { moment, create } = splitBeauty(node.beauty);
+  const works = (node.works || [])
+    .map(w => [w.title, w.desc].filter(Boolean).join('：'))
+    .join('\n');
+  return {
+    doing: (node.doing || '').trim(),
+    topics: (node.topics || []).join('、'),
+    keywords: (node.keywords || []).join('、'),
+    experience: (node.experience || '').trim(),
+    offer: (node.offer || '').trim(),
+    seeking: (node.seeking || '').trim(),
+    product: (node.product || '').trim(),
+    interests: (node.interests || '').trim(),
+    moment,
+    create,
+    seed: (node.seed || '').trim(),
+    works,
+  };
+}
+
+export function isNodeSparse(node: NodeCard): boolean {
+  const t = sourceTexts(node);
+  const len = (f: SourceField) => t[f].replace(/\s+/g, '').length;
+  const humanChars = HUMAN_FIELDS.reduce((n, f) => n + len(f), 0);
+  const otherChars = OTHER_FIELDS.reduce((n, f) => n + len(f), 0);
+  return Math.round(humanChars * HUMAN_WEIGHT + otherChars) < ENOUGH_SCORE;
+}
+
+function normMap(s: string): string {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (!SKIP.test(s[i])) out += s[i];
+  }
+  return out;
+}
+
+/** 核对「我写过」的原话是否仍存在于已经按可见性裁剪过的字段里 */
+export function isQuoteStillInVisibleNode(node: NodeCard, quoteText: string): boolean {
+  const q = normMap(quoteText.trim());
+  const len = [...q].length;
+  if (len < 6 || len > 40) return false;
+  const t = sourceTexts(node);
+  for (const f of QUOTABLE) {
+    const segs = f === 'works'
+      ? (node.works || []).flatMap(w => [w.title, w.desc].filter((s): s is string => !!s))
+      : t[f].split(/\n+/).map(s => s.trim()).filter(Boolean);
+    for (const seg of segs) {
+      if (normMap(seg).includes(q)) return true;
+    }
+  }
+  return false;
+}
+
+function wechatName(title: string): string | null {
+  const m = /^(?:微信)?公众号\s*[:：·\-—]?\s*(.+)$/.exec(title.trim());
+  const name = m?.[1].trim().replace(/^[「『《“"]|[」』》”"]$/g, '').trim();
+  return name || null;
+}
+
+function toAbsoluteUrl(url: string | null | undefined, siteOrigin: string): string | null {
+  const raw = (url || '').trim();
+  if (!raw) return null;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith('/')) return `${siteOrigin.replace(/\/+$/, '')}${raw}`;
+  return null;
+}
+
+function serializeWork(w: Work): MiniappWorkView {
+  const imageUrl = isDisplayableImage(w.image_url) ? w.image_url : null;
+  const url = w.url?.trim() || null;
+  return {
+    id: w.id,
+    title: w.title,
+    desc: w.desc?.trim() || '',
+    imageUrl,
+    url,
+    verb: linkVerb(w.title),
+    wechatName: url ? null : wechatName(w.title),
+  };
+}
+
+/** 从已过可见性裁剪的 NodeCard 序列化创造者列表树卡 */
+export function serializeCreatorCard(node: NodeCard, look?: MiniappCreatorLook): MiniappCreatorCard {
+  const id = (node.id || '').trim();
+  const name = (node.name || '').trim() || '一位森林成员';
+  const rawSummary = (node.doing || '').trim() || (node.offer || '').trim();
+  const summary = rawSummary ? coverLine(rawSummary, []).now : '';
+  const kw = (node.keywords ?? []).map(x => x.trim()).filter(Boolean);
+  const topics = (node.topics ?? []).map(x => x.trim()).filter(Boolean);
+  const spaceHref = look?.spaceHref ?? null;
+  const slugMatch = spaceHref?.match(/^\/@([^/?#]+)/);
+
+  return {
+    id,
+    name,
+    glyph: glyphOf(name),
+    city: (node.city || '').trim(),
+    summary,
+    keywords: (kw.length ? kw : topics).slice(0, 4),
+    topics: topics.slice(0, 6),
+    avatarUrl: isDisplayableImage(node.avatar_url) ? node.avatar_url : null,
+    focus: look?.focus ?? null,
+    spacePublished: !!spaceHref,
+    slug: slugMatch ? slugMatch[1] : null,
+    spaceHref,
+    themeId: look?.themeId || 'forest',
+    theme: pickThemeColors(look?.tokens),
+  };
+}
+
+/** 联系方式没给看时，告诉访客怎样才能看到（与 SpacePage.tsx 保持一致） */
+export function contactHintForVisitor(
+  node: NodeCard,
+  settings: SpaceSettings,
+  visible: Record<VisibilityKey, boolean>,
+): string | null {
+  const hidden: Audience[] = [];
+  if (node.wechat && !visible.wechat) hidden.push(settings.visibility.wechat);
+  if (node.email && !visible.email) hidden.push(settings.visibility.email);
+  if (!hidden.length) return null;
+  if (hidden.every(a => a === 'self')) return null;
+  if (hidden.some(a => a === 'card')) return '我的联系方式给附近森林的成员、和扫过我名片的人看。';
+  return '我的联系方式只给附近森林的成员看。';
+}
+
+export function serializeSpaceView(input: {
+  node: NodeCard;
+  settings: SpaceSettings;
+  result: PortraitResult | null;
+  edits?: SpaceEdits;
+  themeId: string;
+  themeName: string;
+  tokens: ThemeTokens;
+  visible: Record<VisibilityKey, boolean>;
+  events: PublicEvent[];
+  siteOrigin: string;
+  kind?: 'space' | 'profile';
+}): MiniappSpaceView {
+  const { node, settings, result, edits, themeId, themeName, tokens, visible, events, siteOrigin } = input;
+  const kind = input.kind ?? 'space';
+  const sparse = isNodeSparse(node);
+  const eff = result || edits ? effectiveDraft(result?.draft ?? null, edits) : null;
+  const draft = result?.draft ?? null;
+  const name = (node.name || '').trim() || '一位森林成员';
+  const { moment, create } = splitBeauty(node.beauty);
+  const works = node.works || [];
+  const kindOf = (w: Work): WorkKind => eff?.worksSplit[w.id] ?? 'work';
+  const byKind = (k: WorkKind) => works.filter(w => kindOf(w) === k);
+  const mark = (b: keyof NonNullable<typeof eff>['marks']) => eff?.marks[b] ?? 'none';
+
+  // ── 封面 ──
+  const tagline = eff?.tagline?.trim() || '';
+  const kw = draft?.keywords?.length ? draft.keywords : (node.keywords ?? []);
+  const keywordsLine = !tagline && mark('tagline') !== 'hidden' && kw.length ? kw.slice(0, 4).join(' · ') : '';
+  const roles = (eff?.roles ?? []).map(r => r.trim()).filter(Boolean);
+  const doing = visible.path ? (node.doing?.trim() || '') : '';
+  const { now, expand: doingExpand } = coverLine(doing, roles);
+  const showNow = visible.path && !tagline && mark('tagline') !== 'hidden' && !!now;
+
+  // coverRecent 只有显式打开 visible 才能露出，绝不把私人草稿或未公开近况输出到封面
+  const coverRecent = edits?.coverRecent?.visible && edits.coverRecent.text.trim()
+    ? edits.coverRecent.text.trim()
+    : null;
+
+  // ── 关于我 / 在意的事 ──
+  const interests = visible.knowing ? (node.interests?.trim() || '') : '';
+  const interestLine = interests ? interestsSentence(interests) : null;
+  const topics = visible.knowing ? (node.topics || []).flatMap(x => splitList(x)) : [];
+
+  // 与 SpaceSite.tsx 一致：先把不可见字段置空，再校验 values 引文，防止隐私字段从 values.quote 泄露
+  const quotableNode: NodeCard = {
+    ...node,
+    doing: visible.path ? node.doing : '',
+    experience: visible.path ? node.experience : '',
+    interests: visible.knowing ? node.interests : '',
+    beauty: visible.knowing ? node.beauty : '',
+    topics: visible.knowing ? node.topics : [],
+    seed: visible.seed ? node.seed : '',
+    offer: visible.offer ? node.offer : '',
+    product: visible.offer ? node.product : '',
+    works: works.filter(w => (['service', 'activity'].includes(kindOf(w)) ? visible.offer : visible.path)),
+  };
+
+  const valuesMark = mark('values');
+  const liveValues = (eff?.values ?? [])
+    .filter(v => valuesMark !== 'ai' || !v.quote || isQuoteStillInVisibleNode(quotableNode, v.quote))
+    .map(v => ({
+      text: v.text,
+      quote: v.quote && isQuoteStillInVisibleNode(quotableNode, v.quote) ? { text: v.quote } : null,
+    }));
+
+  const safeMoment = visible.knowing ? moment : '';
+  const safeCreate = visible.knowing ? create : '';
+  const band = visible.knowing ? bandSource(safeMoment, '', sparse) : null;
+  const showCreate = visible.knowing && !!safeCreate && band?.kind !== 'create';
+
+  const visibleWorksText = quotableNode.works?.flatMap(w => [w.title, w.desc || '']) ?? [];
+  const shownOnPage = [
+    safeMoment,
+    safeCreate,
+    doing,
+    interests,
+    visible.path ? node.experience || '' : '',
+    visible.seed ? node.seed || '' : '',
+    visible.offer ? node.seeking || '' : '',
+    visible.offer ? node.offer || '' : '',
+    visible.offer ? node.product || '' : '',
+    ...visibleWorksText,
+  ];
+
+  const values = !visible.knowing
+    ? []
+    : valuesMark === 'edited'
+      ? liveValues.map(v => ({ text: v.text, quote: v.quote?.text ?? null }))
+      : sparse && valuesMark === 'ai'
+        ? []
+        : dedupeValues(liveValues, tagline, shownOnPage);
+
+  const learning = visible.knowing ? (edits?.learning ?? []) : [];
+
+  // ── 经历与作品 ──
+  const { creds, rest } = splitCredentials(visible.path ? node.experience || '' : '');
+  const extraRoles = roles.slice(2);
+  const picked = pickPathTitle(rest);
+  const doingFold = doing && !sameIntroduction(doing, tagline) && (doingExpand || !showNow) ? fold(doing) : null;
+  const plates = visible.path ? byKind('work').map(serializeWork) : [];
+  const elsewhere = visible.path ? byKind('content').map(serializeWork) : [];
+  const pathChars = [...(doingFold ? doing : '')].length + [...picked.body].length;
+  const thin = pathChars < THIN && plates.length === 0;
+  const pathTitle = picked.title && !thin ? picked.title : null;
+  const pathBodyText = [picked.title && !pathTitle ? picked.title : '', picked.body].filter(Boolean).join('\n');
+  const pathBody = pathBodyText ? fold(pathBodyText) : null;
+
+  // ── 如何支持到你 ──
+  const offerRaw = visible.offer
+    ? ([node.offer?.trim(), node.product?.trim()].filter(Boolean) as string[])
+    : [];
+  const rawServices = visible.offer
+    ? mark('services') === 'ai'
+      ? offerRaw.length
+        ? eff?.services ?? []
+        : []
+      : eff?.services ?? []
+    : [];
+  const services: MiniappServiceView[] = rawServices.map(s => ({
+    id: s.id,
+    title: s.title,
+    desc: s.desc,
+    meta: serviceMeta(s),
+  }));
+  const longTerm = visible.offer ? byKind('service').map(serializeWork) : [];
+  const activities = visible.offer ? byKind('activity').map(serializeWork) : [];
+  const safeEvents: MiniappEventView[] = visible.offer
+    ? events.map(e => ({
+        id: e.id,
+        title: e.title,
+        desc: e.desc,
+        startsAt: e.startsAt,
+        endsAt: e.endsAt,
+        place: e.place,
+        mode: e.mode,
+        capacity: e.capacity,
+        feeCents: e.feeCents,
+        left: e.left,
+        started: e.started,
+        coverUrl: toAbsoluteUrl(e.coverUrl, siteOrigin),
+      }))
+    : [];
+
+  const hasOffer =
+    visible.offer &&
+    (services.length > 0 ||
+      (offerRaw.length > 0 && mark('services') !== 'hidden') ||
+      longTerm.length > 0 ||
+      activities.length > 0 ||
+      safeEvents.length > 0);
+  const experienceHas = visible.path && !!(pathTitle || pathBody || doingFold || creds.length || extraRoles.length);
+  const valuesHas = visible.knowing && !!(showCreate || values.length);
+  const worksHas = visible.path && !!(plates.length || elsewhere.length);
+  const lifeHas = visible.knowing && !!(interestLine || topics.length || band || learning.length);
+  const knowingHas = experienceHas || valuesHas;
+  const pathHas = worksHas || lifeHas;
+
+  const order = chapterOrder(edits);
+  const activeOrder: ChapterKey[] = [];
+  for (const k of order) {
+    if (k === 'knowing' && knowingHas) activeOrder.push(k);
+    else if (k === 'path' && pathHas) activeOrder.push(k);
+    else if (k === 'offer' && hasOffer) activeOrder.push(k);
+  }
+  const numbered = !sparse && activeOrder.length >= 3;
+
+  const chapters: MiniappChapter[] = activeOrder.map((k, idx) => {
+    const num = numbered ? chapterNumber(idx, tokens.numerals) : null;
+    if (k === 'offer') {
+      return {
+        id: 'offer',
+        num,
+        title: '如何支持到你',
+        intro: edits?.offerIntro ?? '想和我一起做点什么？\n可以从这里开始。',
+        services,
+        offerRaw: mark('services') === 'hidden' ? [] : offerRaw,
+        events: safeEvents,
+        longTerm,
+        activities,
+      };
+    }
+    if (k === 'knowing') {
+      return {
+        id: 'knowing',
+        num,
+        title: '关于我',
+        pathTitle: visible.path ? pathTitle : null,
+        credentials: visible.path ? [...extraRoles, ...creds] : [],
+        doingFold: visible.path ? doingFold : null,
+        pathBody: visible.path ? pathBody : null,
+        createBeauty: showCreate ? safeCreate : null,
+        values,
+      };
+    }
+    return {
+      id: 'path',
+      num,
+      title: '作品与生活',
+      plates,
+      elsewhere,
+      interests: interestLine,
+      topics,
+      topicsLine: topics.join('、'),
+      band,
+      learning: learning.map(it => ({
+        id: it.id,
+        kindLabel: LEARNING_KIND_LABEL[it.kind],
+        title: it.title,
+        note: it.note,
+        url: it.url?.trim() || null,
+      })),
+    };
+  });
+
+  // ── 尾声 ──
+  const seed = visible.seed ? node.seed?.trim() || null : null;
+  const story = visible.seed ? edits?.story?.trim() || null : null;
+  const seeking = visible.offer ? node.seeking?.trim() || null : null;
+  const seekingHasPrefix = seeking
+    ? !/^(我)?(也)?(想|希望|正在|一直在|在)?(寻找|找|链接|联结|认识|结识|遇见)/.test(seeking)
+    : false;
+  const contacts = {
+    wechat: visible.wechat ? node.wechat?.trim() || null : null,
+    email: visible.email ? node.email?.trim() || null : null,
+  };
+  const cleanOrigin = siteOrigin.replace(/\/+$/, '');
+  const webPath = settings.slug ? `/@${settings.slug}` : `/space/${encodeURIComponent(node.id || settings.id)}`;
+  const webUrl = `${cleanOrigin}${webPath}`;
+
+  return {
+    id: node.id || settings.id,
+    kind,
+    themeId,
+    themeName,
+    theme: pickThemeColors(tokens),
+    cover: {
+      name,
+      glyph: glyphOf(name),
+      city: (node.city || '').trim(),
+      avatarUrl: isDisplayableImage(node.avatar_url) ? node.avatar_url : null,
+      focus: edits?.cover ?? null,
+      tagline,
+      taglineLines: tagline ? coverTaglineLines(tagline) : [],
+      keywordsLine,
+      roles: roles.slice(0, 2),
+      nowLine: showNow ? now : '',
+      coverRecent,
+    },
+    chapters,
+    ending: {
+      seed,
+      story,
+      seeking,
+      seekingHasPrefix,
+      contacts,
+      contactHint: contactHintForVisitor(node, settings, visible),
+    },
+    share: {
+      slug: settings.slug,
+      webUrl,
+      displayUrl: webUrl.replace(/^https?:\/\//, ''),
+    },
+  };
+}

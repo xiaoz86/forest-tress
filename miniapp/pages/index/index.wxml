@@ -1,0 +1,129 @@
+<view class="nf-page">
+  <view wx:if="{{usingFallback}}" class="nf-banner-note">
+    当前处于离线预览状态（请部署云函数 forestProxy 或接入线上数据后下拉刷新，即可同步全部真实创造者与活动）。
+  </view>
+
+  <!-- 品牌首屏 -->
+  <view class="hero-card">
+    <text class="hero-eyebrow">NEARBY FOREST · 附近森林</text>
+    <text class="hero-title">{{brand.slogan}}</text>
+    <text class="hero-sub">{{brand.subtitle}}</text>
+    <view class="hero-stats">
+      <view class="hero-stat">
+        <text class="hero-stat-num">{{brand.creatorCount || '—'}}</text>
+        <text class="hero-stat-label">位创造者</text>
+      </view>
+      <view class="hero-stat-divider"></view>
+      <view class="hero-stat">
+        <text class="hero-stat-num">{{brand.meditationCount || '—'}}</text>
+        <text class="hero-stat-label">段正念声音</text>
+      </view>
+      <view class="hero-stat-divider"></view>
+      <view class="hero-stat">
+        <text class="hero-stat-num">{{brand.eventCount}}</text>
+        <text class="hero-stat-label">场开放共创</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 四条小径 -->
+  <view class="nf-section-head">
+    <text class="nf-title-md">在这片森林里</text>
+    <text class="nf-muted">点击进入对应空间</text>
+  </view>
+  <view class="paths-grid">
+    <view
+      wx:for="{{paths}}"
+      wx:key="id"
+      class="path-card"
+      data-id="{{item.id}}"
+      bindtap="onTapPath"
+    >
+      <text class="path-title">{{item.title}}</text>
+      <text class="path-desc">{{item.desc}}</text>
+      <text class="path-arrow">进入 →</text>
+    </view>
+  </view>
+
+  <!-- 精选创造者 -->
+  <view wx:if="{{featuredCreators.length > 0}}" class="nf-section-head">
+    <text class="nf-title-md">森林里的伙伴</text>
+    <text class="nf-section-more" data-id="creators" bindtap="onTapPath">查看全部 →</text>
+  </view>
+  <view wx:if="{{featuredCreators.length > 0}}" class="creators-list">
+    <view
+      wx:for="{{featuredCreators}}"
+      wx:key="id"
+      class="creator-mini-card"
+      style="background:{{item.theme.surface}};border-color:{{item.theme.line}};color:{{item.theme.ink}};"
+      data-id="{{item.id}}"
+      data-slug="{{item.slug || ''}}"
+      bindtap="onTapCreator"
+    >
+      <view class="creator-mini-top">
+        <image wx:if="{{item.avatarUrl}}" class="creator-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="creator-glyph" style="background:{{item.theme.accentSoft}};color:{{item.theme.accentText}};">
+          {{item.glyph}}
+        </view>
+        <view class="creator-meta">
+          <view class="creator-name-row">
+            <text class="creator-name" style="color:{{item.theme.ink}};">{{item.name}}</text>
+            <text wx:if="{{item.spacePublished}}" class="creator-badge" style="background:{{item.theme.accentSoft}};color:{{item.theme.accentText}};">个人网站</text>
+          </view>
+          <text wx:if="{{item.city}}" class="creator-city" style="color:{{item.theme.meta}};">{{item.city}}</text>
+        </view>
+      </view>
+      <text wx:if="{{item.summary}}" class="creator-summary" style="color:{{item.theme.inkSoft}};">{{item.summary}}</text>
+      <view wx:if="{{item.keywords.length > 0}}" class="creator-tags">
+        <text
+          wx:for="{{item.keywords}}"
+          wx:for-item="kw"
+          wx:key="*this"
+          class="creator-tag"
+          style="border-color:{{item.theme.line}};color:{{item.theme.meta}};"
+        >{{kw}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 近期开放活动 -->
+  <view wx:if="{{upcomingEvents.length > 0}}" class="nf-section-head">
+    <text class="nf-title-md">正在报名的活动</text>
+    <text class="nf-section-more" data-id="square" bindtap="onTapPath">去广场 →</text>
+  </view>
+  <view wx:if="{{upcomingEvents.length > 0}}" class="events-stack">
+    <view
+      wx:for="{{upcomingEvents}}"
+      wx:key="id"
+      class="nf-card event-row"
+      data-hostid="{{item.hostId}}"
+      bindtap="onTapEvent"
+    >
+      <view class="event-top">
+        <text class="nf-pill">{{item.feeText}}</text>
+        <text class="nf-muted">{{item.timeText}}</text>
+      </view>
+      <text class="event-title">{{item.title}}</text>
+      <text class="nf-muted">发起人：{{item.hostName}}{{item.place ? ' · ' + item.place : ''}}</text>
+    </view>
+  </view>
+
+  <!-- 精选 Aha Moment -->
+  <view class="nf-section-head">
+    <text class="nf-title-md">Aha Moment · 围坐分享</text>
+    <text class="nf-section-more" bindtap="onTapShare">阅读全文 →</text>
+  </view>
+  <view class="nf-card share-card" bindtap="onTapShare">
+    <text class="share-badge">{{featuredShare.badgeLabel}}</text>
+    <text class="share-title">{{featuredShare.title}}</text>
+    <text wx:if="{{featuredShare.question}}" class="share-quote">「{{featuredShare.question}}」</text>
+    <text class="nf-body">{{featuredShare.summary}}</text>
+  </view>
+
+  <!-- 完整互动网页引导 -->
+  <view class="web-bridge-card">
+    <text class="bridge-title">想种下你的树，或与 AI 伙伴 PhilCoach 对话？</text>
+    <text class="bridge-desc">微信小程序支持随时浏览伙伴空间、收听正念声音与广场分享；创建个人网站、活动报名及 AI 深度教练对话请前往电脑或手机浏览器。</text>
+    <button class="nf-btn-primary bridge-btn" bindtap="onCopySite">复制官网链接前往浏览器体验（{{brand.displayDomain}}）</button>
+  </view>
+</view>

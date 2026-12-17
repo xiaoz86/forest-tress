@@ -1,0 +1,300 @@
+const config = require('../config.js');
+
+const DEFAULT_THEME = {
+  bg: '#f5f1e8',
+  surface: '#fbf9f4',
+  ink: '#1e3528',
+  inkSoft: '#46574b',
+  muted: '#8a917f',
+  meta: '#646b5b',
+  accent: '#2f513d',
+  accentInk: '#f5f1e8',
+  accentText: '#2f513d',
+  accentSoft: '#e4eadb',
+  line: '#e1dccd',
+  cover: 'dark',
+  sheet: '#1e3528',
+  sheetInk: '#f5f1e8',
+  sheetSoft: '#c9d2c4',
+  coverBase: '#2a4435',
+  band: '#2f513d',
+  bandInk: '#f5f1e8',
+  back: '#1e3528',
+  backInk: '#f5f1e8',
+  numerals: 'latin',
+};
+
+const FALLBACK_HOME = {
+  brand: {
+    name: '附近森林',
+    englishName: 'Nearby Forest',
+    slogan: '看见自身的光谱，让光洒得再远一点',
+    subtitle: '连接万千有温度的超级创造者——种下一棵树，让真正创造价值的人彼此看见、相遇、共创。',
+    siteUrl: config.siteUrl,
+    displayDomain: config.siteUrl.replace(/^https?:\/\//, ''),
+    creatorCount: 0,
+    eventCount: 0,
+    shareCount: 1,
+    meditationCount: 0,
+  },
+  paths: [
+    {
+      id: 'creators',
+      title: '创造者森林',
+      desc: '走近每一棵树，打开 TA 的个人网站空间，看见正在发生的事。',
+      target: '/pages/creators/index',
+      isTab: true,
+    },
+    {
+      id: 'meditations',
+      title: '林间探索',
+      desc: '随时可听的正念呼吸练习、自然声景与二十四节气影像。',
+      target: '/pages/meditations/index',
+      isTab: true,
+    },
+    {
+      id: 'square',
+      title: '社区广场',
+      desc: '正在报名的「发起吧」共创活动，与「Aha Moment」真实分享。',
+      target: '/pages/about/index?section=square',
+      isTab: true,
+    },
+    {
+      id: 'origin',
+      title: '森林来处',
+      desc: '为什么在这个时代重新创造桌子，回到人、回到爱与连接。',
+      target: '/pages/about/index?section=origin',
+      isTab: true,
+    },
+  ],
+  featuredCreators: [],
+  featuredShare: {
+    id: 'founder-hope',
+    title: '积极希望',
+    kicker: '四位创始人团队的首次分享',
+    badgeLabel: '四位创始人团队 · 首次分享',
+    question: '最近，还有什么让你愿意再往前一点？',
+    summary: '四个人围坐下来，从一个很小的问题开始。有人说，有人听，有人把刚刚亮起来的地方轻轻还给对方。',
+    note: '被听见的不是概念，而是一个人正在发生的东西。',
+    tags: ['希望', '聆听', '回应'],
+    webUrl: `${config.siteUrl}/shares`,
+  },
+  upcomingEvents: [],
+};
+
+const FALLBACK_SQUARE = {
+  siteUrl: config.siteUrl,
+  square: {
+    events: [],
+    shareMeta: {
+      eyebrow: 'Aha Moment',
+      title: '积极希望，从一次围坐开始',
+      intro: '四位创始人围坐下来，从一个很小的问题开始：最近还有什么，让你愿意再往前一点？',
+      noteTitle: '那个问题被放在中间',
+      noteParagraphs: [
+        '“最近，有没有什么让你觉得还有一点希望？”',
+        '回应没有急着变成建议。它只是把对方身上已经亮起来的地方，轻轻还给他。',
+      ],
+    },
+    shares: [FALLBACK_HOME.featuredShare],
+  },
+  about: {
+    title: '为什么要种这片森林',
+    originSections: [
+      {
+        heading: '引言',
+        paragraphs: [
+          '这个时代，AI 正在快速改变世界。但越是在这样的时代，我越想回到一个更根本的问题：什么才是不会被替代的？',
+        ],
+      },
+      {
+        heading: '重新创造桌子',
+        paragraphs: [
+          '书店、社区空间、沙龙、一次认真组织的对话——它们都像一张张小桌子。我们想在一个越来越难对话的时代，重新创造一些桌子，让人们重新相遇、交谈、彼此支持。',
+        ],
+      },
+    ],
+    philosophyTitle: '在技术加速的时代，回到人，回到爱',
+    philosophyDescription: '创造价值的背后，都是爱的一种表达。',
+    philosophyItems: [
+      { title: '爱的基础设施', description: '把爱、善意、支持、共创做成可以被承载、被组织、被传递的生态系统。' },
+      { title: '消失的附近', description: '重新种下关系的土壤，让人与人之间长出理解、熟悉、信任与支持。' },
+      { title: '森林生态', description: '每棵树独立生长，但地下根系彼此连接，养分在流动。' },
+    ],
+    howItWorksTitle: '从个体到节点，从节点到森林',
+    howItWorksSteps: [
+      { step: '1', title: '放下自己的线索', description: '写下正在做的事、关心的议题与愿意提供的支持。' },
+      { step: '2', title: '看见共振的人', description: '把可能同频与相互支持的人带到彼此眼前，把决定留给人。' },
+      { step: '3', title: '真实相遇', description: '线上被看见，线下小桌子与活动让信任真正落入现实。' },
+    ],
+  },
+};
+
+function buildQueryString(query) {
+  if (!query || typeof query !== 'object') return '';
+  const parts = [];
+  for (const [k, v] of Object.entries(query)) {
+    if (v !== undefined && v !== null && String(v) !== '') {
+      parts.push(`${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`);
+    }
+  }
+  return parts.length ? `?${parts.join('&')}` : '';
+}
+
+function getEnvVersion() {
+  try {
+    if (typeof wx.getAccountInfoSync === 'function') {
+      const info = wx.getAccountInfoSync();
+      return (info && info.miniProgram && info.miniProgram.envVersion) || 'release';
+    }
+  } catch {
+    // 忽略
+  }
+  return 'develop';
+}
+
+function requestViaHttp(baseUrl, path, query, token) {
+  const qs = buildQueryString(query);
+  const url = `${baseUrl.replace(/\/+$/, '')}${path}${qs}`;
+  const header = { Accept: 'application/json' };
+  if (token) header.Authorization = `Bearer ${token}`;
+
+  return new Promise((resolve, reject) => {
+    wx.request({
+      url,
+      method: 'GET',
+      header,
+      timeout: 10000,
+      success(res) {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve({ ok: true, status: res.statusCode, data: res.data });
+        } else {
+          reject(Object.assign(new Error('http-error'), { status: res.statusCode, data: res.data }));
+        }
+      },
+      fail(err) {
+        reject(err || new Error('network-fail'));
+      },
+    });
+  });
+}
+
+function requestViaCloud(path, query, token) {
+  return new Promise((resolve, reject) => {
+    if (!wx.cloud || typeof wx.cloud.callFunction !== 'function') {
+      reject(new Error('cloud-not-initialized'));
+      return;
+    }
+    wx.cloud.callFunction({
+      name: config.cloudFunctionName || 'forestProxy',
+      data: { path, query: query || {}, token: token || '' },
+      success(res) {
+        const payload = res && res.result;
+        if (payload && payload.ok) {
+          resolve({ ok: true, status: payload.status || 200, data: payload.data });
+        } else {
+          reject(Object.assign(new Error((payload && payload.error) || 'cloud-error'), {
+            status: (payload && payload.status) || 502,
+            data: payload && payload.data,
+          }));
+        }
+      },
+      fail(err) {
+        reject(err || new Error('cloud-call-failed'));
+      },
+    });
+  });
+}
+
+/**
+ * 统一数据请求入口：
+ * - 线上默认优先经微信云开发 forestProxy 代理（无需域名前端 ICP 备案）
+ * - 本地开发未开云开发时，自动回退本地开发服务或直连域名
+ */
+async function requestMiniapp(path, query) {
+  const token = wx.getStorageSync('nf_token') || '';
+  if (config.mode === 'direct') {
+    const base = getEnvVersion() === 'develop' ? config.localApiBaseUrl : config.apiBaseUrl;
+    return requestViaHttp(base, path, query, token);
+  }
+
+  try {
+    return await requestViaCloud(path, query, token);
+  } catch (cloudErr) {
+    // 开发者刚导入工具尚未开通云环境时，仅在本地开发版尝试 HTTP 直连，方便即时预览
+    if (getEnvVersion() === 'develop') {
+      try {
+        return await requestViaHttp(config.localApiBaseUrl, path, query, token);
+      } catch {
+        try {
+          return await requestViaHttp(config.apiBaseUrl, path, query, token);
+        } catch {
+          throw cloudErr;
+        }
+      }
+    }
+    throw cloudErr;
+  }
+}
+
+function copyLinkWithToast(url, label) {
+  const target = url || config.siteUrl;
+  wx.setClipboardData({
+    data: target,
+    success() {
+      wx.showModal({
+        title: label || '链接已复制',
+        content: `已将 ${target} 复制到剪贴板，打开手机浏览器粘贴即可前往完整版继续操作。`,
+        showCancel: false,
+        confirmText: '知道了',
+      });
+    },
+  });
+}
+
+function formatDateTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${m}月${day}日 ${hh}:${mm}`;
+}
+
+function themeVarsStyle(theme) {
+  const t = theme || DEFAULT_THEME;
+  return [
+    `--bg:${t.bg}`,
+    `--surface:${t.surface}`,
+    `--ink:${t.ink}`,
+    `--ink-soft:${t.inkSoft}`,
+    `--muted:${t.muted}`,
+    `--meta:${t.meta}`,
+    `--accent:${t.accent}`,
+    `--accent-ink:${t.accentInk}`,
+    `--accent-text:${t.accentText}`,
+    `--accent-soft:${t.accentSoft}`,
+    `--line:${t.line}`,
+    `--sheet:${t.sheet}`,
+    `--sheet-ink:${t.sheetInk}`,
+    `--sheet-soft:${t.sheetSoft}`,
+    `--cover-base:${t.coverBase}`,
+    `--band:${t.band}`,
+    `--band-ink:${t.bandInk}`,
+    `--back:${t.back}`,
+    `--back-ink:${t.backInk}`,
+  ].join(';');
+}
+
+module.exports = {
+  config,
+  DEFAULT_THEME,
+  FALLBACK_HOME,
+  FALLBACK_SQUARE,
+  requestMiniapp,
+  copyLinkWithToast,
+  formatDateTime,
+  themeVarsStyle,
+};

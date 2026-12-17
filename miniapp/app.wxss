@@ -1,0 +1,124 @@
+page {
+  background-color: #f5f1e8;
+  color: #1e3528;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  line-height: 1.65;
+  box-sizing: border-box;
+}
+
+view, text, scroll-view, input, button {
+  box-sizing: border-box;
+}
+
+.nf-page {
+  min-height: 100vh;
+  padding: 28rpx 32rpx 120rpx;
+  background: linear-gradient(180deg, #faf8f2 0%, #f5f1e8 100%);
+}
+
+.nf-eyebrow {
+  font-size: 22rpx;
+  letter-spacing: 5rpx;
+  text-transform: uppercase;
+  color: #6b8f5e;
+  font-weight: 600;
+}
+
+.nf-title-lg {
+  font-size: 46rpx;
+  font-weight: 600;
+  color: #1e3528;
+  line-height: 1.32;
+}
+
+.nf-title-md {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1e3528;
+  line-height: 1.4;
+}
+
+.nf-body {
+  font-size: 28rpx;
+  color: #46574b;
+  line-height: 1.7;
+}
+
+.nf-muted {
+  font-size: 24rpx;
+  color: #646b5b;
+}
+
+.nf-card {
+  background-color: #fbf9f4;
+  border: 1rpx solid #e1dccd;
+  border-radius: 24rpx;
+  padding: 28rpx;
+}
+
+.nf-pill {
+  display: inline-block;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background-color: #e4eadb;
+  color: #2f513d;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+
+.nf-btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 84rpx;
+  border-radius: 999rpx;
+  background-color: #2f513d;
+  color: #f5f1e8;
+  font-size: 28rpx;
+  font-weight: 500;
+  border: none;
+}
+
+.nf-btn-primary::after,
+.nf-btn-outline::after {
+  border: none;
+}
+
+.nf-btn-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 80rpx;
+  border-radius: 999rpx;
+  background-color: transparent;
+  color: #2f513d;
+  border: 2rpx solid #2f513d;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.nf-banner-note {
+  margin-bottom: 24rpx;
+  padding: 18rpx 24rpx;
+  border-radius: 16rpx;
+  background-color: #eef2e7;
+  color: #46574b;
+  font-size: 24rpx;
+  line-height: 1.55;
+}
+
+.nf-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 40rpx;
+  margin-bottom: 20rpx;
+}
+
+.nf-section-more {
+  font-size: 24rpx;
+  color: #2f513d;
+  font-weight: 500;
+}

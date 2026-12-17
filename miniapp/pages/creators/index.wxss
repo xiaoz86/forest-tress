@@ -1,0 +1,184 @@
+.creators-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  margin-bottom: 26rpx;
+}
+
+.creators-count {
+  font-size: 24rpx;
+  color: #2f513d;
+  font-weight: 500;
+  margin-top: 6rpx;
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-bottom: 20rpx;
+}
+
+.search-input {
+  flex: 1;
+  height: 76rpx;
+  padding: 0 26rpx;
+  border-radius: 999rpx;
+  background-color: #fbf9f4;
+  border: 1rpx solid #ded8c8;
+  font-size: 26rpx;
+  color: #1e3528;
+}
+
+.search-btn {
+  height: 76rpx;
+  padding: 0 32rpx;
+  border-radius: 999rpx;
+  background-color: #2f513d;
+  color: #f5f1e8;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.topics-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 24rpx;
+}
+
+.topics-row {
+  display: inline-flex;
+  gap: 14rpx;
+  padding-right: 16rpx;
+}
+
+.topic-chip {
+  display: inline-block;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: #fbf9f4;
+  border: 1rpx solid #e1dccd;
+  color: #46574b;
+  font-size: 23rpx;
+}
+
+.topic-chip.is-active {
+  background-color: #2f513d;
+  border-color: #2f513d;
+  color: #f5f1e8;
+}
+
+.state-box {
+  padding: 60rpx 30rpx;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tree-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.tree-card {
+  border-radius: 24rpx;
+  border: 1rpx solid #e1dccd;
+  padding: 28rpx;
+}
+
+.tree-head {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.tree-avatar,
+.tree-glyph {
+  width: 92rpx;
+  height: 92rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.tree-glyph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  font-weight: 600;
+}
+
+.tree-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-name-line {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.tree-name {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.tree-space-badge {
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+
+.tree-city {
+  display: block;
+  font-size: 23rpx;
+  margin-top: 4rpx;
+}
+
+.tree-enter {
+  font-size: 23rpx;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.tree-summary {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 26rpx;
+  line-height: 1.65;
+}
+
+.tree-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 18rpx;
+}
+
+.tree-tag {
+  font-size: 21rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid #e1dccd;
+}
+
+.join-box {
+  margin-top: 38rpx;
+  padding: 28rpx;
+  border-radius: 24rpx;
+  background-color: #ebe6d8;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.join-title {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1e3528;
+}

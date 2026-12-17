@@ -1,0 +1,256 @@
+.med-page {
+  padding-bottom: 220rpx;
+}
+
+.med-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  margin-bottom: 26rpx;
+}
+
+.cat-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 24rpx;
+}
+
+.cat-row {
+  display: inline-flex;
+  gap: 14rpx;
+}
+
+.cat-chip {
+  display: inline-block;
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  background-color: #fbf9f4;
+  border: 1rpx solid #e1dccd;
+  color: #46574b;
+  font-size: 24rpx;
+}
+
+.cat-chip.is-active {
+  background-color: #2f513d;
+  border-color: #2f513d;
+  color: #f5f1e8;
+}
+
+.cat-intro {
+  margin-bottom: 26rpx;
+}
+
+.cat-highlight {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2f513d;
+}
+
+.cat-teacher {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 18rpx;
+}
+
+.tracks-list,
+.films-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20rpx;
+}
+
+.track-row.is-playing {
+  border-color: #2f513d;
+  background-color: #eef3e8;
+}
+
+.track-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+
+.track-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.track-title {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1e3528;
+}
+
+.track-lock {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  background-color: #f2e5ce;
+  color: #7d5922;
+}
+
+.track-soon {
+  font-size: 20rpx;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  background-color: #ebe6d8;
+  color: #646b5b;
+}
+
+.track-desc {
+  font-size: 24rpx;
+  color: #5c675f;
+  line-height: 1.55;
+}
+
+.track-btn {
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: #e4eadb;
+  color: #2f513d;
+  font-size: 23rpx;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.film-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.film-poster-wrap,
+.film-player-wrap {
+  position: relative;
+  width: 100%;
+  height: 360rpx;
+  border-radius: 18rpx;
+  overflow: hidden;
+  background-color: #1e3528;
+}
+
+.film-poster,
+.film-video {
+  width: 100%;
+  height: 100%;
+}
+
+.film-play-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 38, 27, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.film-play-btn {
+  padding: 14rpx 30rpx;
+  border-radius: 999rpx;
+  background-color: rgba(250, 248, 242, 0.94);
+  color: #1e3528;
+  font-size: 25rpx;
+  font-weight: 600;
+}
+
+.film-title {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: #1e3528;
+}
+
+.program-guide {
+  margin-top: 32rpx;
+  padding: 26rpx;
+  border-radius: 20rpx;
+  background-color: #ebe6d8;
+}
+
+.mini-player {
+  position: fixed;
+  left: 20rpx;
+  right: 20rpx;
+  bottom: 20rpx;
+  background-color: #faf8f2;
+  border: 1rpx solid #d4dccd;
+  border-radius: 24rpx;
+  padding: 20rpx 26rpx 10rpx;
+  box-shadow: 0 12rpx 32rpx rgba(30, 53, 40, 0.14);
+  z-index: 50;
+}
+
+.player-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-title {
+  display: block;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1e3528;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-time {
+  display: block;
+  font-size: 21rpx;
+  color: #646b5b;
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.player-loop {
+  font-size: 22rpx;
+  color: #646b5b;
+  padding: 8rpx 16rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid #d4dccd;
+}
+
+.player-loop.is-on {
+  background-color: #e4eadb;
+  color: #2f513d;
+  border-color: #2f513d;
+}
+
+.player-play-btn {
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background-color: #2f513d;
+  color: #f5f1e8;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.player-slider {
+  margin: 8rpx 0 4rpx;
+}
