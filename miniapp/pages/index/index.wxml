@@ -1,129 +1,231 @@
-<view class="nf-page">
-  <view wx:if="{{usingFallback}}" class="nf-banner-note">
-    当前处于离线预览状态（请部署云函数 forestProxy 或接入线上数据后下拉刷新，即可同步全部真实创造者与活动）。
+<view class="home-page">
+  <view wx:if="{{usingFallback}}" class="home-fallback-wrap">
+    <view class="nf-banner-note">
+      当前处于离线预览状态（下拉刷新即可同步线上全部真实创造者与活动）。
+    </view>
   </view>
 
-  <!-- 品牌首屏 -->
-  <view class="hero-card">
-    <text class="hero-eyebrow">NEARBY FOREST · 附近森林</text>
-    <text class="hero-title">{{brand.slogan}}</text>
-    <text class="hero-sub">{{brand.subtitle}}</text>
-    <view class="hero-stats">
-      <view class="hero-stat">
-        <text class="hero-stat-num">{{brand.creatorCount || '—'}}</text>
-        <text class="hero-stat-label">位创造者</text>
-      </view>
-      <view class="hero-stat-divider"></view>
-      <view class="hero-stat">
-        <text class="hero-stat-num">{{brand.meditationCount || '—'}}</text>
-        <text class="hero-stat-label">段正念声音</text>
-      </view>
-      <view class="hero-stat-divider"></view>
-      <view class="hero-stat">
-        <text class="hero-stat-num">{{brand.eventCount}}</text>
-        <text class="hero-stat-label">场开放共创</text>
+  <!-- [1] 沉浸式森林头图 Hero -->
+  <view class="hero-wrap">
+    <view class="hero-card">
+      <image class="hero-bg" src="{{heroImageUrl}}" mode="aspectFill" />
+      <view class="hero-overlay"></view>
+      <view class="hero-content">
+        <view class="hero-title">
+          <text>连接万千</text>
+          <text class="hero-leaf">有温度</text>
+          <text>的超级创造者</text>
+        </view>
+        <view class="hero-rule"></view>
+        <text class="hero-sub">我们既发现自己的无限可能，也被看见</text>
+        <text class="hero-sub">在相遇中共同创造与成长</text>
+
+        <view class="hero-chips">
+          <text wx:for="{{heroChips}}" wx:key="*this" class="hero-chip">{{item}}</text>
+        </view>
+
+        <view class="hero-cta" bindtap="onEnterForest">走进这片森林</view>
       </view>
     </view>
   </view>
 
-  <!-- 四条小径 -->
-  <view class="nf-section-head">
-    <text class="nf-title-md">在这片森林里</text>
-    <text class="nf-muted">点击进入对应空间</text>
-  </view>
-  <view class="paths-grid">
-    <view
-      wx:for="{{paths}}"
-      wx:key="id"
-      class="path-card"
-      data-id="{{item.id}}"
-      bindtap="onTapPath"
-    >
-      <text class="path-title">{{item.title}}</text>
-      <text class="path-desc">{{item.desc}}</text>
-      <text class="path-arrow">进入 →</text>
+  <!-- [1b] WHAT HAPPENS HERE -->
+  <view class="home-section">
+    <text class="nf-eyebrow">What Happens Here</text>
+    <text class="home-heading nf-serif">我们在这换另外一种独特的方式相遇。</text>
+
+    <view class="value-list">
+      <view wx:for="{{valueItems}}" wx:key="index" class="value-item">
+        <text class="value-index">{{item.index}}</text>
+        <text class="value-title nf-serif">{{item.title}}</text>
+        <text class="value-body">{{item.body}}</text>
+      </view>
     </view>
   </view>
 
-  <!-- 精选创造者 -->
-  <view wx:if="{{featuredCreators.length > 0}}" class="nf-section-head">
-    <text class="nf-title-md">森林里的伙伴</text>
-    <text class="nf-section-more" data-id="creators" bindtap="onTapPath">查看全部 →</text>
+  <!-- [2] FOUR WAYS IN · 四个入口（单列 52rpx 大圆角纸感卡，对齐手机网页端） -->
+  <view id="entrances" class="home-section">
+    <text class="nf-eyebrow">Four Ways In · 四个入口</text>
+    <view class="entrances-stack">
+      <view
+        wx:for="{{entrances}}"
+        wx:key="id"
+        class="entrance-card"
+        data-id="{{item.id}}"
+        bindtap="onTapEntrance"
+      >
+        <text class="entrance-title">{{item.title}}</text>
+        <text class="entrance-body">{{item.desc}}</text>
+        <text class="entrance-cta">{{item.cta}} ↗</text>
+      </view>
+    </view>
   </view>
-  <view wx:if="{{featuredCreators.length > 0}}" class="creators-list">
+
+  <!-- [3] CREATOR PLATFORM · 编辑式创造者展柜 -->
+  <view wx:if="{{activeGroup}}" class="home-section">
+    <text class="nf-eyebrow">Creator Platform</text>
+    <text class="home-heading nf-serif">你可以看见他们正在创造什么、能够提供什么，以及此刻希望遇见怎样的伙伴。</text>
+
     <view
-      wx:for="{{featuredCreators}}"
-      wx:key="id"
-      class="creator-mini-card"
-      style="background:{{item.theme.surface}};border-color:{{item.theme.line}};color:{{item.theme.ink}};"
-      data-id="{{item.id}}"
-      data-slug="{{item.slug || ''}}"
+      class="showcase-featured"
+      data-id="{{activeGroup.featured.id}}"
+      data-slug="{{activeGroup.featured.slug || ''}}"
       bindtap="onTapCreator"
     >
-      <view class="creator-mini-top">
-        <image wx:if="{{item.avatarUrl}}" class="creator-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
-        <view wx:else class="creator-glyph" style="background:{{item.theme.accentSoft}};color:{{item.theme.accentText}};">
-          {{item.glyph}}
-        </view>
-        <view class="creator-meta">
-          <view class="creator-name-row">
-            <text class="creator-name" style="color:{{item.theme.ink}};">{{item.name}}</text>
-            <text wx:if="{{item.spacePublished}}" class="creator-badge" style="background:{{item.theme.accentSoft}};color:{{item.theme.accentText}};">个人网站</text>
-          </view>
-          <text wx:if="{{item.city}}" class="creator-city" style="color:{{item.theme.meta}};">{{item.city}}</text>
+      <view class="showcase-leaf-ring"></view>
+      <view class="showcase-top-meta">
+        <text>森林里正在生长</text>
+        <text>{{activeGroup.featured.cityLabel}}</text>
+      </view>
+
+      <view class="showcase-profile-row">
+        <image
+          wx:if="{{activeGroup.featured.avatarUrl}}"
+          class="showcase-avatar"
+          src="{{activeGroup.featured.avatarUrl}}"
+          mode="aspectFill"
+        />
+        <view wx:else class="showcase-glyph nf-serif">{{activeGroup.featured.glyph}}</view>
+        <view class="showcase-name-block">
+          <text class="showcase-name nf-serif">{{activeGroup.featured.name}}</text>
+          <text wx:if="{{activeGroup.featured.spacePublished}}" class="showcase-badge">个人网站已开放</text>
         </view>
       </view>
-      <text wx:if="{{item.summary}}" class="creator-summary" style="color:{{item.theme.inkSoft}};">{{item.summary}}</text>
-      <view wx:if="{{item.keywords.length > 0}}" class="creator-tags">
+
+      <text wx:if="{{activeGroup.featured.summary}}" class="showcase-doing">{{activeGroup.featured.summary}}</text>
+
+      <view wx:if="{{activeGroup.featured.topicsShort.length > 0}}" class="showcase-tags">
         <text
-          wx:for="{{item.keywords}}"
-          wx:for-item="kw"
+          wx:for="{{activeGroup.featured.topicsShort}}"
+          wx:for-item="tp"
           wx:key="*this"
-          class="creator-tag"
-          style="border-color:{{item.theme.line}};color:{{item.theme.meta}};"
-        >{{kw}}</text>
+          class="showcase-tag"
+        >{{tp}}</text>
+      </view>
+
+      <view wx:if="{{activeGroup.featured.seekingText}}" class="showcase-seeking">
+        <text class="showcase-seeking-label">正在寻找</text>
+        <text class="showcase-seeking-text">{{activeGroup.featured.seekingText}}</text>
+      </view>
+    </view>
+
+    <!-- 组切换圆点 -->
+    <view wx:if="{{showcaseGroups.length > 1}}" class="showcase-dots">
+      <view
+        wx:for="{{showcaseGroups}}"
+        wx:key="index"
+        class="showcase-dot {{showcaseCursor === item.index ? 'is-active' : ''}}"
+        data-index="{{item.index}}"
+        bindtap="onSwitchShowcase"
+      ></view>
+    </view>
+
+    <!-- 同组伙伴小卡 -->
+    <view wx:if="{{activeGroup.side.length > 0}}" class="showcase-side-list">
+      <view
+        wx:for="{{activeGroup.side}}"
+        wx:key="id"
+        class="showcase-side-card"
+        data-id="{{item.id}}"
+        data-slug="{{item.slug || ''}}"
+        bindtap="onTapCreator"
+      >
+        <view class="side-top">
+          <image wx:if="{{item.avatarUrl}}" class="side-avatar" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <view wx:else class="side-glyph nf-serif">{{item.glyph}}</view>
+          <view class="side-meta">
+            <text class="side-name nf-serif">{{item.name}}</text>
+            <text class="side-city">{{item.cityLabel}}</text>
+          </view>
+          <text class="side-arrow">→</text>
+        </view>
+        <text wx:if="{{item.summary}}" class="side-summary">{{item.summary}}</text>
+      </view>
+    </view>
+
+    <view class="section-link-row" data-id="creators" bindtap="onTapEntrance">
+      <text class="section-link-text">进入创造者平台 →</text>
+    </view>
+  </view>
+
+  <!-- [4] HOW CONNECTION GROWS · 深林绿四步折页 -->
+  <view class="paths-band">
+    <view class="paths-band-head">
+      <text class="paths-eyebrow">How Connection Grows</text>
+      <text class="paths-heading nf-serif">沿着适合自己的速度生长。</text>
+    </view>
+
+    <view wx:if="{{stepsExpanded}}" class="paths-fold-list">
+      <view wx:for="{{growthSteps}}" wx:key="n" class="paths-fold-item">
+        <text class="paths-step-n">{{item.n}}</text>
+        <text class="paths-step-title nf-serif">{{item.title}}</text>
+        <text class="paths-step-body">{{item.body}}</text>
+      </view>
+    </view>
+
+    <view class="paths-toggle" bindtap="onToggleSteps">
+      <text>{{stepsExpanded ? '折回去' : '摊开这四步'}}</text>
+    </view>
+  </view>
+
+  <!-- [5] WHY NEARBY FOREST · 山坡独树意象与来处 -->
+  <view class="home-section">
+    <view class="origin-art-card">
+      <view class="origin-trunk"></view>
+      <view class="origin-canopy"></view>
+      <text class="origin-art-caption nf-serif">一棵独立生长的树，rooting in the nearby</text>
+    </view>
+
+    <view class="origin-copy">
+      <text class="nf-eyebrow">Why Nearby Forest</text>
+      <text class="home-heading nf-serif">每个人都可以有自己的生长方式。</text>
+      <text class="origin-body">附近森林不是一个只用来展示自己的橱窗，也不是另一个需要经营人设的社交广场。我们希望它是一片可以安顿自己、认识真实的人，也让正在做的事继续生长的空间。</text>
+      <view class="origin-quote nf-serif">
+        <text>每一棵树都是独立的，</text>
+        <text>而根系在看不见的土地深处彼此连接。</text>
+      </view>
+      <view class="section-link-row" bindtap="onTapOrigin">
+        <text class="section-link-text">阅读附近森林的来处 →</text>
       </view>
     </view>
   </view>
 
-  <!-- 近期开放活动 -->
-  <view wx:if="{{upcomingEvents.length > 0}}" class="nf-section-head">
-    <text class="nf-title-md">正在报名的活动</text>
-    <text class="nf-section-more" data-id="square" bindtap="onTapPath">去广场 →</text>
-  </view>
-  <view wx:if="{{upcomingEvents.length > 0}}" class="events-stack">
-    <view
-      wx:for="{{upcomingEvents}}"
-      wx:key="id"
-      class="nf-card event-row"
-      data-hostid="{{item.hostId}}"
-      bindtap="onTapEvent"
-    >
-      <view class="event-top">
-        <text class="nf-pill">{{item.feeText}}</text>
-        <text class="nf-muted">{{item.timeText}}</text>
+  <!-- [6] 广场共创与 Aha Moment 轻引导 -->
+  <view wx:if="{{upcomingEvents.length > 0 || featuredShare}}" class="home-section">
+    <view wx:if="{{upcomingEvents.length > 0}}" class="upcoming-wrap">
+      <view class="nf-section-head" style="margin-top:0;">
+        <text class="nf-title-md">正在报名的共创</text>
+        <text class="nf-section-more" data-id="square" bindtap="onTapEntrance">去社区广场 →</text>
       </view>
-      <text class="event-title">{{item.title}}</text>
-      <text class="nf-muted">发起人：{{item.hostName}}{{item.place ? ' · ' + item.place : ''}}</text>
+      <view
+        wx:for="{{upcomingEvents}}"
+        wx:key="id"
+        class="nf-paper-card upcoming-card"
+        data-hostid="{{item.hostId}}"
+        bindtap="onTapEvent"
+      >
+        <view class="upcoming-top">
+          <text class="nf-pill">{{item.feeText}}</text>
+          <text class="nf-muted">{{item.timeText}}</text>
+        </view>
+        <text class="upcoming-title nf-serif">{{item.title}}</text>
+        <text class="nf-muted">发起人：{{item.hostName}}{{item.place ? ' · ' + item.place : ''}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{featuredShare}}" class="nf-paper-card share-editorial" bindtap="onTapShare">
+      <text class="nf-eyebrow" style="color:#9a4a2c;">Aha Moment · {{featuredShare.badgeLabel}}</text>
+      <text class="share-ed-title nf-serif">{{featuredShare.title}}</text>
+      <text wx:if="{{featuredShare.question}}" class="share-ed-quote nf-serif">「{{featuredShare.question}}」</text>
+      <text class="nf-body">{{featuredShare.summary}}</text>
+      <text class="entrance-cta" style="margin-top:26rpx;">去社区广场读全文 ↗</text>
     </view>
   </view>
 
-  <!-- 精选 Aha Moment -->
-  <view class="nf-section-head">
-    <text class="nf-title-md">Aha Moment · 围坐分享</text>
-    <text class="nf-section-more" bindtap="onTapShare">阅读全文 →</text>
-  </view>
-  <view class="nf-card share-card" bindtap="onTapShare">
-    <text class="share-badge">{{featuredShare.badgeLabel}}</text>
-    <text class="share-title">{{featuredShare.title}}</text>
-    <text wx:if="{{featuredShare.question}}" class="share-quote">「{{featuredShare.question}}」</text>
-    <text class="nf-body">{{featuredShare.summary}}</text>
-  </view>
-
-  <!-- 完整互动网页引导 -->
-  <view class="web-bridge-card">
-    <text class="bridge-title">想种下你的树，或与 AI 伙伴 PhilCoach 对话？</text>
-    <text class="bridge-desc">微信小程序支持随时浏览伙伴空间、收听正念声音与广场分享；创建个人网站、活动报名及 AI 深度教练对话请前往电脑或手机浏览器。</text>
-    <button class="nf-btn-primary bridge-btn" bindtap="onCopySite">复制官网链接前往浏览器体验（{{brand.displayDomain}}）</button>
+  <!-- 页底品牌与完整版复制链接 -->
+  <view class="home-footer">
+    <text class="home-footer-brand nf-serif">附近森林 · Nearby Forest</text>
+    <text class="home-footer-tag">让独立的个体彼此连接、流动、共创。</text>
+    <text class="home-footer-copy" bindtap="onCopySite">复制官网链接（{{brand.displayDomain}}）→</text>
   </view>
 </view>

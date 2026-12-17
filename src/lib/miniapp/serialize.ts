@@ -57,6 +57,8 @@ export type MiniappThemeColors = Pick<
   | 'back'
   | 'backInk'
   | 'numerals'
+  | 'edge'
+  | 'coverAlign'
 >;
 
 export type MiniappCreatorLook = {
@@ -72,8 +74,10 @@ export type MiniappCreatorCard = {
   glyph: string;
   city: string;
   summary: string;
+  seeking: string;
   keywords: string[];
   topics: string[];
+  orbitTags: string[];
   avatarUrl: string | null;
   focus: { x: number; y: number } | null;
   spacePublished: boolean;
@@ -222,6 +226,8 @@ const DEFAULT_THEME_COLORS: MiniappThemeColors = {
   back: '#1e3528',
   backInk: '#f5f1e8',
   numerals: 'latin',
+  edge: 'feather',
+  coverAlign: 'left',
 };
 
 const OTHER_FIELDS: SourceField[] = ['doing', 'experience', 'offer', 'product', 'seeking', 'works'];
@@ -261,6 +267,8 @@ export function pickThemeColors(tokens?: ThemeTokens | null): MiniappThemeColors
     back: tokens.back,
     backInk: tokens.backInk,
     numerals: tokens.numerals,
+    edge: tokens.edge,
+    coverAlign: tokens.coverAlign,
   };
 }
 
@@ -346,12 +354,79 @@ function serializeWork(w: Work): MiniappWorkView {
   };
 }
 
+const TAG_STRIP_PREFIX =
+  /^(在?做|探索|希望|想要?|期待|关心|关注|提供|支持|包括|以及|链接|连接|寻找|要找|想找|认识|参与|相关的?|关于|多年|长期|资深|某种|一些|一名|一个|目前提供|目前|曾经|之前|现在|正在|融合|也是|也|并|更|又|且|从|对|向|为)/;
+const TAG_MIN = 2;
+const TAG_MAX = 8;
+
+function extractOrbitTagsFromText(text: string | null | undefined, max = 8): string[] {
+  if (!text) return [];
+  const cleaned = text
+    .replace(/[\d①-⑩]+\s*[年月天小时分钟周岁]/g, ' ')
+    .replace(/[\d①-⑩．\.]+\s*/g, ' ')
+    .replace(/[「」『』""''#]/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ')
+    .replace(/\s+/g, ' ');
+  const segments = cleaned.split(/[、，,；;。!?！？（）()【】\[\]/\\\-—]+/);
+  const expanded = segments.flatMap(s => (s.length > TAG_MAX ? s.split(/[与和及或]/) : [s]));
+  const out: string[] = [];
+  for (let s of expanded) {
+    s = s.trim().replace(TAG_STRIP_PREFIX, '').trim();
+    if (!s) continue;
+    s = s.replace(/(场域?|过程|状态)?(中|里|下)$/, '');
+    s = s.replace(/的[一-鿿]{1,5}$/, '');
+    s = s.replace(/的$/, '');
+    s = s.trim();
+    if (s.length < TAG_MIN || s.length > TAG_MAX) continue;
+    if (/[的得地了吗呢吧啊呀]$/.test(s)) continue;
+    if (/^(其他|等等|更|可|让|为|把|被|然|再|也|年|月|岁|天)/.test(s)) continue;
+    if (out.includes(s)) continue;
+    out.push(s);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** 复刻 CreatorTree.tsx 的关键词轨道抽取逻辑，优先 AI keywords → topics → 文本提取 */
+function buildOrbitTags(node: NodeCard, max = 8): string[] {
+  const aiKeywords = (node.keywords || []).map(k => k.trim()).filter(Boolean);
+  if (aiKeywords.length >= 3) {
+    return aiKeywords.slice(0, max);
+  }
+  const isDup = (a: string, b: string) => a === b || a.includes(b) || b.includes(a);
+  const out: string[] = [];
+  const tryPush = (k: string) => {
+    if (!k) return;
+    if (out.some(o => isDup(o, k))) return;
+    out.push(k);
+  };
+  for (const t of node.topics || []) {
+    tryPush(t.trim());
+    if (out.length >= max) return out;
+  }
+  const buckets = [node.doing, node.experience, node.offer, node.product]
+    .map(src => extractOrbitTagsFromText(src, max * 2));
+  let progressed = true;
+  for (let i = 0; out.length < max && progressed; i++) {
+    progressed = false;
+    for (const b of buckets) {
+      if (i < b.length) {
+        progressed = true;
+        tryPush(b[i]);
+        if (out.length >= max) break;
+      }
+    }
+  }
+  return out;
+}
+
 /** 从已过可见性裁剪的 NodeCard 序列化创造者列表树卡 */
 export function serializeCreatorCard(node: NodeCard, look?: MiniappCreatorLook): MiniappCreatorCard {
   const id = (node.id || '').trim();
   const name = (node.name || '').trim() || '一位森林成员';
   const rawSummary = (node.doing || '').trim() || (node.offer || '').trim();
   const summary = rawSummary ? coverLine(rawSummary, []).now : '';
+  const seeking = (node.seeking || '').trim();
   const kw = (node.keywords ?? []).map(x => x.trim()).filter(Boolean);
   const topics = (node.topics ?? []).map(x => x.trim()).filter(Boolean);
   const spaceHref = look?.spaceHref ?? null;
@@ -363,8 +438,10 @@ export function serializeCreatorCard(node: NodeCard, look?: MiniappCreatorLook):
     glyph: glyphOf(name),
     city: (node.city || '').trim(),
     summary,
+    seeking,
     keywords: (kw.length ? kw : topics).slice(0, 4),
     topics: topics.slice(0, 6),
+    orbitTags: buildOrbitTags(node, 8),
     avatarUrl: isDisplayableImage(node.avatar_url) ? node.avatar_url : null,
     focus: look?.focus ?? null,
     spacePublished: !!spaceHref,

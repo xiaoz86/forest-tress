@@ -6,7 +6,8 @@
         "value": ".eslintrc.js",
         "type": "file"
       }
-    ]
+    ],
+    "include": []
   },
   "miniprogramRoot": "./",
   "cloudfunctionRoot": "cloudfunctions/",
@@ -44,11 +45,17 @@
     "minifyWXSS": true,
     "showES6CompileOption": false,
     "minifyWXML": true,
-    "condition": false
+    "condition": false,
+    "compileWorklet": false,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false
   },
   "compileType": "miniprogram",
   "libVersion": "3.5.8",
   "appid": "wx76153f239d7b9943",
   "projectname": "nearby-forest-miniapp",
-  "condition": {}
+  "condition": {},
+  "simulatorPluginLibVersion": {},
+  "editorSetting": {}
 }

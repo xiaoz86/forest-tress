@@ -1,47 +1,65 @@
 page {
   background-color: #f5f1e8;
-  color: #1e3528;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(185, 196, 178, 0.30), transparent 28%),
+    radial-gradient(circle at 88% 6%, rgba(223, 209, 189, 0.34), transparent 26%);
+  color: #243229;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   line-height: 1.65;
   box-sizing: border-box;
 }
 
-view, text, scroll-view, input, button {
+view, text, scroll-view, input, textarea, button {
   box-sizing: border-box;
+}
+
+.nf-serif,
+.nf-book {
+  font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
 }
 
 .nf-page {
   min-height: 100vh;
-  padding: 28rpx 32rpx 120rpx;
-  background: linear-gradient(180deg, #faf8f2 0%, #f5f1e8 100%);
+  padding: 28rpx 34rpx 140rpx;
+  background-color: #f5f1e8;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(185, 196, 178, 0.30), transparent 28%),
+    radial-gradient(circle at 88% 6%, rgba(223, 209, 189, 0.34), transparent 26%),
+    linear-gradient(180deg, #faf8f2 0%, #f5f1e8 100%);
 }
 
 .nf-eyebrow {
-  font-size: 22rpx;
-  letter-spacing: 5rpx;
+  display: block;
+  font-size: 21rpx;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: #6b8f5e;
-  font-weight: 600;
+  color: #2f513d;
+  font-weight: 700;
 }
 
 .nf-title-lg {
-  font-size: 46rpx;
-  font-weight: 600;
-  color: #1e3528;
-  line-height: 1.32;
+  display: block;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: 50rpx;
+  font-weight: 400;
+  color: #243229;
+  line-height: 1.26;
+  letter-spacing: -0.02em;
 }
 
 .nf-title-md {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: #1e3528;
-  line-height: 1.4;
+  display: block;
+  font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  font-size: 36rpx;
+  font-weight: 400;
+  color: #243229;
+  line-height: 1.38;
 }
 
 .nf-body {
   font-size: 28rpx;
-  color: #46574b;
-  line-height: 1.7;
+  color: #5c675f;
+  line-height: 1.85;
 }
 
 .nf-muted {
@@ -50,15 +68,24 @@ view, text, scroll-view, input, button {
 }
 
 .nf-card {
-  background-color: #fbf9f4;
-  border: 1rpx solid #e1dccd;
-  border-radius: 24rpx;
-  padding: 28rpx;
+  background-color: rgba(250, 248, 242, 0.90);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  border-radius: 40rpx;
+  padding: 34rpx 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(30, 53, 40, 0.04);
+}
+
+.nf-paper-card {
+  background-color: #faf8f2;
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  border-radius: 52rpx;
+  padding: 50rpx 44rpx;
+  box-shadow: 0 10rpx 36rpx rgba(42, 59, 47, 0.05);
 }
 
 .nf-pill {
   display: inline-block;
-  padding: 8rpx 20rpx;
+  padding: 8rpx 22rpx;
   border-radius: 999rpx;
   background-color: #e4eadb;
   color: #2f513d;
@@ -71,7 +98,7 @@ view, text, scroll-view, input, button {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 84rpx;
+  height: 86rpx;
   border-radius: 999rpx;
   background-color: #2f513d;
   color: #f5f1e8;
@@ -90,35 +117,36 @@ view, text, scroll-view, input, button {
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 80rpx;
+  height: 82rpx;
   border-radius: 999rpx;
   background-color: transparent;
   color: #2f513d;
-  border: 2rpx solid #2f513d;
+  border: 1.5rpx solid rgba(47, 81, 61, 0.45);
   font-size: 27rpx;
   font-weight: 500;
 }
 
 .nf-banner-note {
   margin-bottom: 24rpx;
-  padding: 18rpx 24rpx;
-  border-radius: 16rpx;
-  background-color: #eef2e7;
+  padding: 20rpx 26rpx;
+  border-radius: 24rpx;
+  background-color: rgba(238, 242, 231, 0.88);
+  border: 1rpx solid rgba(47, 81, 61, 0.12);
   color: #46574b;
   font-size: 24rpx;
-  line-height: 1.55;
+  line-height: 1.65;
 }
 
 .nf-section-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-top: 40rpx;
-  margin-bottom: 20rpx;
+  margin-top: 44rpx;
+  margin-bottom: 22rpx;
 }
 
 .nf-section-more {
-  font-size: 24rpx;
+  font-size: 25rpx;
   color: #2f513d;
   font-weight: 500;
 }

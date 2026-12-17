@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/phil-coach/index",
     "pages/creators/index",
     "pages/space/index",
     "pages/meditations/index",

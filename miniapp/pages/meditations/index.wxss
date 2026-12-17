@@ -1,12 +1,220 @@
 .med-page {
-  padding-bottom: 220rpx;
+  min-height: 100vh;
+  padding: 36rpx 36rpx 240rpx;
+  background-color: #eef3ea;
+  background-image:
+    radial-gradient(circle at 14% 8%, rgba(168, 201, 160, 0.25), transparent 32%),
+    linear-gradient(180deg, #f1f5ee 0%, #eef3ea 100%);
+  color: #243229;
 }
 
-.med-head {
+/* 声音林总览 */
+.grove-header {
+  margin-bottom: 52rpx;
+}
+
+.grove-title {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 52rpx;
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+  color: #243229;
+}
+
+.grove-desc {
+  display: block;
+  margin-top: 26rpx;
+  font-size: 29rpx;
+  line-height: 1.95;
+  color: #5c675f;
+}
+
+.grove-loading {
+  padding: 80rpx 0;
+  text-align: center;
+}
+
+.grove-groups {
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
-  margin-bottom: 26rpx;
+  gap: 64rpx;
+}
+
+.group-head {
+  padding-bottom: 22rpx;
+  margin-bottom: 30rpx;
+  border-bottom: 1rpx solid rgba(47, 81, 61, 0.14);
+}
+
+.group-eyebrow {
+  display: block;
+  font-size: 21rpx;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #2f513d;
+}
+
+.group-title {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 36rpx;
+  color: #243229;
+}
+
+.group-note {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.65;
+  color: #5c675f;
+}
+
+.group-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 26rpx;
+}
+
+.path-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 52rpx;
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  background-color: rgba(255, 255, 255, 0.78);
+  padding: 46rpx 42rpx;
+  box-shadow: 0 10rpx 36rpx rgba(42, 59, 47, 0.05);
+}
+
+.path-topline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 5rpx;
+  opacity: 0.65;
+}
+
+.path-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.path-body.is-wide {
+  gap: 32rpx;
+}
+
+.path-text-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.path-glyph {
+  display: block;
+  font-size: 48rpx;
+  line-height: 1.2;
+}
+
+.path-label {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 40rpx;
+  letter-spacing: -0.02em;
+  color: #1a2e1a;
+}
+
+.path-highlight {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 29rpx;
+  font-weight: 500;
+  line-height: 1.75;
+  color: #2f513d;
+}
+
+.path-desc {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 27rpx;
+  line-height: 1.85;
+  color: #5c675f;
+}
+
+.path-desc.is-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.path-foot {
+  margin-top: 34rpx;
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+}
+
+.path-count {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(47, 81, 61, 0.16);
+  background-color: rgba(255, 255, 255, 0.72);
+  color: #2f513d;
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.path-arrow {
+  font-size: 26rpx;
+  color: #2d4a2d;
+}
+
+.wide-cover {
+  position: relative;
+  width: 240rpx;
+  height: 240rpx;
+  border-radius: 36rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(26, 46, 26, 0.08);
+  box-shadow: 0 14rpx 40rpx rgba(42, 59, 47, 0.12);
+}
+
+.wide-cover-img {
+  width: 100%;
+  height: 100%;
+}
+
+.sleep-moon {
+  position: absolute;
+  left: 54%;
+  top: 30%;
+  width: 62rpx;
+  height: 62rpx;
+  border-radius: 50%;
+  background-color: #f2ead6;
+  box-shadow: 0 0 36rpx rgba(242, 234, 214, 0.35);
+}
+
+.sleep-moon-cut {
+  position: absolute;
+  inset: 0;
+  transform: translate(-28%, -13%);
+  border-radius: 50%;
+  background-color: #04060a;
+}
+
+/* 具体小径详情视图 */
+.detail-back {
+  display: inline-block;
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1rpx solid rgba(47, 81, 61, 0.14);
+  font-size: 25rpx;
+  color: #2f513d;
+  font-weight: 500;
+  margin-bottom: 24rpx;
 }
 
 .cat-scroll {
@@ -24,8 +232,8 @@
   display: inline-block;
   padding: 12rpx 26rpx;
   border-radius: 999rpx;
-  background-color: #fbf9f4;
-  border: 1rpx solid #e1dccd;
+  background-color: rgba(255, 255, 255, 0.75);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
   color: #46574b;
   font-size: 24rpx;
 }
@@ -36,16 +244,35 @@
   color: #f5f1e8;
 }
 
-.cat-intro {
-  margin-bottom: 26rpx;
+.cat-intro-card {
+  margin-bottom: 28rpx;
+  padding: 38rpx 34rpx;
+  border-radius: 44rpx;
+  background-color: rgba(255, 255, 255, 0.82);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+}
+
+.cat-intro-title {
+  display: block;
+  font-size: 40rpx;
+  color: #1a2e1a;
 }
 
 .cat-highlight {
   display: block;
-  margin-top: 12rpx;
+  margin-top: 14rpx;
   font-size: 30rpx;
-  font-weight: 600;
+  font-weight: 500;
   color: #2f513d;
+  line-height: 1.7;
+}
+
+.cat-intro-desc {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 27rpx;
+  line-height: 1.85;
+  color: #5c675f;
 }
 
 .cat-teacher {
@@ -53,14 +280,21 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12rpx;
-  margin-top: 18rpx;
+  margin-top: 20rpx;
 }
 
 .tracks-list,
 .films-list {
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
+  gap: 20rpx;
+}
+
+.track-paper-card {
+  background-color: rgba(255, 255, 255, 0.86);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  border-radius: 36rpx;
+  padding: 30rpx 28rpx;
 }
 
 .track-row {
@@ -72,7 +306,8 @@
 
 .track-row.is-playing {
   border-color: #2f513d;
-  background-color: #eef3e8;
+  background-color: #ffffff;
+  box-shadow: 0 8rpx 26rpx rgba(47, 81, 61, 0.08);
 }
 
 .track-main {
@@ -91,8 +326,7 @@
 }
 
 .track-title {
-  font-size: 29rpx;
-  font-weight: 600;
+  font-size: 31rpx;
   color: #1e3528;
 }
 
@@ -115,11 +349,11 @@
 .track-desc {
   font-size: 24rpx;
   color: #5c675f;
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 .track-btn {
-  padding: 12rpx 24rpx;
+  padding: 12rpx 26rpx;
   border-radius: 999rpx;
   background-color: #e4eadb;
   color: #2f513d;
@@ -138,8 +372,8 @@
 .film-player-wrap {
   position: relative;
   width: 100%;
-  height: 360rpx;
-  border-radius: 18rpx;
+  height: 380rpx;
+  border-radius: 26rpx;
   overflow: hidden;
   background-color: #1e3528;
 }
@@ -160,7 +394,7 @@
 }
 
 .film-play-btn {
-  padding: 14rpx 30rpx;
+  padding: 14rpx 32rpx;
   border-radius: 999rpx;
   background-color: rgba(250, 248, 242, 0.94);
   color: #1e3528;
@@ -169,28 +403,29 @@
 }
 
 .film-title {
-  font-size: 31rpx;
-  font-weight: 600;
+  font-size: 34rpx;
   color: #1e3528;
 }
 
 .program-guide {
   margin-top: 32rpx;
-  padding: 26rpx;
-  border-radius: 20rpx;
-  background-color: #ebe6d8;
+  padding: 30rpx;
+  border-radius: 32rpx;
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
 }
 
+/* 底部悬浮迷你播放器 */
 .mini-player {
   position: fixed;
-  left: 20rpx;
-  right: 20rpx;
-  bottom: 20rpx;
-  background-color: #faf8f2;
-  border: 1rpx solid #d4dccd;
-  border-radius: 24rpx;
-  padding: 20rpx 26rpx 10rpx;
-  box-shadow: 0 12rpx 32rpx rgba(30, 53, 40, 0.14);
+  left: 24rpx;
+  right: 24rpx;
+  bottom: 24rpx;
+  background-color: rgba(250, 248, 242, 0.96);
+  border: 1rpx solid rgba(47, 81, 61, 0.18);
+  border-radius: 32rpx;
+  padding: 20rpx 28rpx 10rpx;
+  box-shadow: 0 14rpx 40rpx rgba(30, 53, 40, 0.14);
   z-index: 50;
 }
 
@@ -231,7 +466,7 @@
 .player-loop {
   font-size: 22rpx;
   color: #646b5b;
-  padding: 8rpx 16rpx;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
   border: 1rpx solid #d4dccd;
 }
@@ -243,7 +478,7 @@
 }
 
 .player-play-btn {
-  padding: 10rpx 26rpx;
+  padding: 10rpx 28rpx;
   border-radius: 999rpx;
   background-color: #2f513d;
   color: #f5f1e8;

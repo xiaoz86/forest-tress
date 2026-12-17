@@ -22,14 +22,51 @@ const DEFAULT_THEME = {
   back: '#1e3528',
   backInk: '#f5f1e8',
   numerals: 'latin',
+  edge: 'feather',
+  coverAlign: 'left',
 };
+
+const HOME_ENTRANCES = [
+  {
+    id: 'meditations',
+    title: '林间探索',
+    desc: '从正念声音、身心放松与自我关怀开始，把注意力重新带回此刻。',
+    cta: '进入「林间探索」',
+    target: '/pages/meditations/index',
+    isTab: true,
+  },
+  {
+    id: 'phil-coach',
+    title: '向内对话',
+    desc: '一个会记得你的虚拟陪伴教练 phil-coach，支持你整理感受、看见选择，并找到下一步。',
+    cta: '开始一次对话',
+    target: '/pages/phil-coach/index',
+    isTab: false,
+  },
+  {
+    id: 'creators',
+    title: '创造者平台',
+    desc: '每位创造者都有一页自己的网站：TA 是谁、正在做什么、可以和你一起做点什么。',
+    cta: '走进创造者平台',
+    target: '/pages/creators/index',
+    isTab: true,
+  },
+  {
+    id: 'square',
+    title: '社区广场',
+    desc: '成员发起的活动，和每个人的 Aha Moment：报名一场，或者把你的也放进来。',
+    cta: '去社区广场看看',
+    target: '/pages/about/index?section=square',
+    isTab: true,
+  },
+];
 
 const FALLBACK_HOME = {
   brand: {
     name: '附近森林',
     englishName: 'Nearby Forest',
-    slogan: '看见自身的光谱，让光洒得再远一点',
-    subtitle: '连接万千有温度的超级创造者——种下一棵树，让真正创造价值的人彼此看见、相遇、共创。',
+    slogan: '连接万千有温度的超级创造者',
+    subtitle: '我们既发现自己的无限可能，也被看见；在相遇中共同创造与成长。',
     siteUrl: config.siteUrl,
     displayDomain: config.siteUrl.replace(/^https?:\/\//, ''),
     creatorCount: 0,
@@ -37,36 +74,7 @@ const FALLBACK_HOME = {
     shareCount: 1,
     meditationCount: 0,
   },
-  paths: [
-    {
-      id: 'creators',
-      title: '创造者森林',
-      desc: '走近每一棵树，打开 TA 的个人网站空间，看见正在发生的事。',
-      target: '/pages/creators/index',
-      isTab: true,
-    },
-    {
-      id: 'meditations',
-      title: '林间探索',
-      desc: '随时可听的正念呼吸练习、自然声景与二十四节气影像。',
-      target: '/pages/meditations/index',
-      isTab: true,
-    },
-    {
-      id: 'square',
-      title: '社区广场',
-      desc: '正在报名的「发起吧」共创活动，与「Aha Moment」真实分享。',
-      target: '/pages/about/index?section=square',
-      isTab: true,
-    },
-    {
-      id: 'origin',
-      title: '森林来处',
-      desc: '为什么在这个时代重新创造桌子，回到人、回到爱与连接。',
-      target: '/pages/about/index?section=origin',
-      isTab: true,
-    },
-  ],
+  paths: HOME_ENTRANCES,
   featuredCreators: [],
   featuredShare: {
     id: 'founder-hope',
@@ -153,23 +161,32 @@ function getEnvVersion() {
   return 'develop';
 }
 
-function requestViaHttp(baseUrl, path, query, token) {
-  const qs = buildQueryString(query);
+function requestViaHttp({ baseUrl, method = 'GET', path, query, body, token, timeout = 12000 }) {
+  const qs = method === 'GET' ? buildQueryString(query) : '';
   const url = `${baseUrl.replace(/\/+$/, '')}${path}${qs}`;
   const header = { Accept: 'application/json' };
+  if (method === 'POST') {
+    header['Content-Type'] = 'application/json';
+  }
   if (token) header.Authorization = `Bearer ${token}`;
 
   return new Promise((resolve, reject) => {
     wx.request({
       url,
-      method: 'GET',
+      method,
+      data: method === 'POST' ? (body || {}) : undefined,
       header,
-      timeout: 10000,
+      timeout,
       success(res) {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve({ ok: true, status: res.statusCode, data: res.data });
         } else {
-          reject(Object.assign(new Error('http-error'), { status: res.statusCode, data: res.data }));
+          const data = res.data;
+          reject(Object.assign(new Error((data && data.error) || 'http-error'), {
+            status: res.statusCode,
+            apiError: (data && data.error) || '',
+            data,
+          }));
         }
       },
       fail(err) {
@@ -179,27 +196,50 @@ function requestViaHttp(baseUrl, path, query, token) {
   });
 }
 
-function requestViaCloud(path, query, token) {
+function requestViaCloud({ method = 'GET', path, query, body, token, timeoutMs = 15000 }) {
   return new Promise((resolve, reject) => {
     if (!wx.cloud || typeof wx.cloud.callFunction !== 'function') {
       reject(new Error('cloud-not-initialized'));
       return;
     }
+
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(Object.assign(new Error('cloud-timeout'), { status: 504, apiError: 'timeout' }));
+    }, timeoutMs);
+
     wx.cloud.callFunction({
       name: config.cloudFunctionName || 'forestProxy',
-      data: { path, query: query || {}, token: token || '' },
+      data: {
+        method,
+        path,
+        query: query || {},
+        body: body || undefined,
+        token: token || '',
+      },
       success(res) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         const payload = res && res.result;
         if (payload && payload.ok) {
           resolve({ ok: true, status: payload.status || 200, data: payload.data });
         } else {
-          reject(Object.assign(new Error((payload && payload.error) || 'cloud-error'), {
+          const data = payload && payload.data;
+          const apiError = (data && data.error) || (payload && payload.error) || 'cloud-error';
+          reject(Object.assign(new Error(apiError), {
             status: (payload && payload.status) || 502,
-            data: payload && payload.data,
+            apiError,
+            data,
           }));
         }
       },
       fail(err) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         reject(err || new Error('cloud-call-failed'));
       },
     });
@@ -207,27 +247,91 @@ function requestViaCloud(path, query, token) {
 }
 
 /**
- * 统一数据请求入口：
- * - 线上默认优先经微信云开发 forestProxy 代理（无需域名前端 ICP 备案）
+ * 统一只读数据请求入口：
+ * - 线上默认经微信云开发 forestProxy 代理（无需域名前端 ICP 备案）
  * - 本地开发未开云开发时，自动回退本地开发服务或直连域名
  */
 async function requestMiniapp(path, query) {
   const token = wx.getStorageSync('nf_token') || '';
   if (config.mode === 'direct') {
     const base = getEnvVersion() === 'develop' ? config.localApiBaseUrl : config.apiBaseUrl;
-    return requestViaHttp(base, path, query, token);
+    return requestViaHttp({ baseUrl: base, method: 'GET', path, query, token });
   }
 
   try {
-    return await requestViaCloud(path, query, token);
+    return await requestViaCloud({ method: 'GET', path, query, token, timeoutMs: 15000 });
   } catch (cloudErr) {
-    // 开发者刚导入工具尚未开通云环境时，仅在本地开发版尝试 HTTP 直连，方便即时预览
     if (getEnvVersion() === 'develop') {
       try {
-        return await requestViaHttp(config.localApiBaseUrl, path, query, token);
+        return await requestViaHttp({ baseUrl: config.localApiBaseUrl, method: 'GET', path, query, token });
       } catch {
         try {
-          return await requestViaHttp(config.apiBaseUrl, path, query, token);
+          return await requestViaHttp({ baseUrl: config.apiBaseUrl, method: 'GET', path, query, token });
+        } catch {
+          throw cloudErr;
+        }
+      }
+    }
+    throw cloudErr;
+  }
+}
+
+/**
+ * 向内对话（phil-coach）实时对话接口：
+ * 经由已配置 60 秒超时的云函数 forestProxy 转发至线上 POST /api/phil-coach。
+ */
+async function postPhilCoach({ pathId, messages }) {
+  const token = wx.getStorageSync('nf_token') || '';
+  const body = {
+    pathId: pathId || 'open',
+    messages: Array.isArray(messages) ? messages : [],
+  };
+
+  if (config.mode === 'direct') {
+    const base = getEnvVersion() === 'develop' ? config.localApiBaseUrl : config.apiBaseUrl;
+    return requestViaHttp({
+      baseUrl: base,
+      method: 'POST',
+      path: '/api/phil-coach',
+      body,
+      token,
+      timeout: 55000,
+    });
+  }
+
+  try {
+    return await requestViaCloud({
+      method: 'POST',
+      path: '/api/phil-coach',
+      body,
+      token,
+      timeoutMs: 58000,
+    });
+  } catch (cloudErr) {
+    // 业务闸门（如匿名满 8 轮 / 限流 / 参数校验）直接向上抛出，不走无谓重试
+    if (cloudErr && cloudErr.status && cloudErr.status < 500 && cloudErr.status !== 404) {
+      throw cloudErr;
+    }
+    if (getEnvVersion() === 'develop') {
+      try {
+        return await requestViaHttp({
+          baseUrl: config.localApiBaseUrl,
+          method: 'POST',
+          path: '/api/phil-coach',
+          body,
+          token,
+          timeout: 55000,
+        });
+      } catch {
+        try {
+          return await requestViaHttp({
+            baseUrl: config.apiBaseUrl,
+            method: 'POST',
+            path: '/api/phil-coach',
+            body,
+            token,
+            timeout: 55000,
+          });
         } catch {
           throw cloudErr;
         }
@@ -291,9 +395,11 @@ function themeVarsStyle(theme) {
 module.exports = {
   config,
   DEFAULT_THEME,
+  HOME_ENTRANCES,
   FALLBACK_HOME,
   FALLBACK_SQUARE,
   requestMiniapp,
+  postPhilCoach,
   copyLinkWithToast,
   formatDateTime,
   themeVarsStyle,

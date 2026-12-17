@@ -1,15 +1,21 @@
+.about-page {
+  padding-left: 34rpx;
+  padding-right: 34rpx;
+}
+
 .seg-tabs {
   display: flex;
-  background-color: #ebe6d8;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
   border-radius: 999rpx;
-  padding: 6rpx;
-  margin-bottom: 24rpx;
+  padding: 8rpx;
+  margin-bottom: 34rpx;
 }
 
 .seg-tab {
   flex: 1;
-  height: 68rpx;
-  line-height: 68rpx;
+  height: 70rpx;
+  line-height: 70rpx;
   text-align: center;
   border-radius: 999rpx;
   font-size: 27rpx;
@@ -22,27 +28,49 @@
   color: #f5f1e8;
 }
 
+.square-hero {
+  margin-bottom: 28rpx;
+}
+
+.square-eyebrow {
+  display: block;
+  font-size: 21rpx;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #9a4a2c;
+}
+
+.square-headline {
+  display: block;
+  margin-top: 14rpx;
+  margin-bottom: 14rpx;
+  font-size: 48rpx;
+  line-height: 1.24;
+  color: #243229;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
+  gap: 24rpx;
 }
 
 .empty-card {
-  padding: 32rpx;
+  padding: 40rpx;
 }
 
 .event-card {
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
+  gap: 12rpx;
 }
 
 .event-cover {
   width: 100%;
-  height: 300rpx;
-  border-radius: 16rpx;
-  margin-bottom: 10rpx;
+  height: 320rpx;
+  border-radius: 26rpx;
+  margin-bottom: 12rpx;
 }
 
 .event-meta-top {
@@ -52,81 +80,80 @@
 }
 
 .event-title {
-  font-size: 31rpx;
-  font-weight: 600;
+  font-size: 36rpx;
   color: #1e3528;
 }
 
 .event-go {
-  margin-top: 8rpx;
-  font-size: 24rpx;
+  margin-top: 10rpx;
+  font-size: 25rpx;
   color: #2f513d;
   font-weight: 500;
 }
 
 .intro-card {
-  background-color: #eef2e7;
+  background-color: rgba(238, 242, 231, 0.85);
   display: flex;
   flex-direction: column;
-  gap: 10rpx;
+  gap: 14rpx;
 }
 
 .share-head-title {
-  font-size: 32rpx;
-  font-weight: 600;
+  font-size: 36rpx;
   color: #1e3528;
   white-space: pre-line;
+  line-height: 1.4;
 }
 
 .share-item {
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
+  gap: 14rpx;
 }
 
 .share-poster {
   width: 100%;
-  height: 320rpx;
-  border-radius: 16rpx;
+  height: 340rpx;
+  border-radius: 24rpx;
 }
 
 .share-badge {
   font-size: 22rpx;
-  color: #6b8f5e;
+  color: #9a4a2c;
   font-weight: 600;
 }
 
 .share-title {
-  font-size: 32rpx;
-  font-weight: 600;
+  font-size: 38rpx;
   color: #1e3528;
 }
 
 .share-question {
-  font-size: 27rpx;
+  font-size: 29rpx;
   color: #2f513d;
-  font-style: italic;
+  line-height: 1.65;
 }
 
 .share-note {
-  font-size: 24rpx;
+  font-size: 25rpx;
   color: #646b5b;
-  padding-left: 16rpx;
+  padding-left: 18rpx;
   border-left: 4rpx solid #c9d2c4;
+  line-height: 1.75;
 }
 
 .article-box {
-  margin-top: 12rpx;
-  padding-top: 16rpx;
+  margin-top: 14rpx;
+  padding-top: 18rpx;
   border-top: 1rpx dashed #dad2bf;
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
+  gap: 18rpx;
 }
 
 .article-para {
   font-size: 27rpx;
-  line-height: 1.8;
+  line-height: 1.9;
   color: #243229;
 }
 
@@ -134,30 +161,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 10rpx;
+  margin-top: 12rpx;
 }
 
 .share-link {
-  font-size: 24rpx;
+  font-size: 25rpx;
   color: #2f513d;
   font-weight: 500;
 }
 
 .origin-hero {
-  background-color: #eef2e7;
+  padding: 16rpx 6rpx 10rpx;
 }
 
 .origin-heading {
   display: block;
-  font-size: 28rpx;
-  font-weight: 600;
+  font-size: 34rpx;
   color: #2f513d;
-  margin-bottom: 12rpx;
+  margin-bottom: 16rpx;
 }
 
 .origin-para {
   display: block;
-  margin-bottom: 12rpx;
+  margin-bottom: 14rpx;
 }
 
 .origin-para:last-child {
@@ -166,10 +192,9 @@
 
 .phil-title {
   display: block;
-  font-size: 29rpx;
-  font-weight: 600;
+  font-size: 34rpx;
   color: #1e3528;
-  margin-bottom: 8rpx;
+  margin-bottom: 10rpx;
 }
 
 .step-card {

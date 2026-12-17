@@ -1,9 +1,9 @@
-<view class="nf-page">
+<view class="nf-page about-page">
   <view wx:if="{{usingFallback}}" class="nf-banner-note">
-    当前显示森林精选内容。部署云函数后下拉刷新即可查看实时开放报名的广场活动。
+    当前显示森林精选内容。下拉刷新即可查看实时开放报名的广场活动。
   </view>
 
-  <!-- 顶部双栏切换 -->
+  <!-- 顶部温润白底胶囊分段器 -->
   <view class="seg-tabs">
     <view
       class="seg-tab {{section === 'square' ? 'is-active' : ''}}"
@@ -19,12 +19,18 @@
 
   <!-- ══ 分栏一：社区广场 ══ -->
   <view wx:if="{{section === 'square'}}">
-    <view class="nf-section-head" style="margin-top:16rpx;">
+    <view class="square-hero">
+      <text class="square-eyebrow">Community Square · 社区广场</text>
+      <text class="square-headline nf-serif">看看大家正在发起什么</text>
+      <text class="nf-body">成员发起的活动，与每个人的 Aha Moment：在这里遇见正在发生的事。</text>
+    </view>
+
+    <view class="nf-section-head">
       <text class="nf-title-md">发起吧 · 正在报名的活动</text>
       <text class="nf-muted">{{square.events.length}} 场</text>
     </view>
 
-    <view wx:if="{{square.events.length === 0}}" class="nf-card empty-card">
+    <view wx:if="{{square.events.length === 0}}" class="nf-paper-card empty-card">
       <text class="nf-body">近期开放报名的共创活动正在筹备中，也可以直接去「创造者」主页看看伙伴们常设的支持与工作坊。</text>
     </view>
 
@@ -32,7 +38,7 @@
       <view
         wx:for="{{square.events}}"
         wx:key="id"
-        class="nf-card event-card"
+        class="nf-paper-card event-card"
         data-id="{{item.host.id}}"
         bindtap="onOpenHostSpace"
       >
@@ -41,7 +47,7 @@
           <text class="nf-pill">{{item.feeText}} · {{item.modeLabel}}</text>
           <text class="nf-muted">{{item.timeText}}</text>
         </view>
-        <text class="event-title">{{item.title}}</text>
+        <text class="event-title nf-serif">{{item.title}}</text>
         <text class="nf-muted">发起人：{{item.host.name}}{{item.place ? ' · ' + item.place : ''}}</text>
         <text wx:if="{{item.left !== null}}" class="nf-muted">已报名 {{item.taken}} 人 · 剩余 {{item.left}} 名额</text>
         <text class="event-go">查看发起人空间 →</text>
@@ -52,17 +58,17 @@
       <text class="nf-title-md">{{square.shareMeta.eyebrow || 'Aha Moment'}} · 真实分享</text>
     </view>
 
-    <view class="nf-card intro-card">
-      <text class="share-head-title">{{square.shareMeta.title}}</text>
+    <view class="nf-paper-card intro-card">
+      <text class="share-head-title nf-serif">{{square.shareMeta.title}}</text>
       <text class="nf-body">{{square.shareMeta.intro}}</text>
     </view>
 
-    <view class="stack" style="margin-top:20rpx;">
-      <view wx:for="{{square.shares}}" wx:key="id" class="nf-card share-item">
+    <view class="stack" style="margin-top:22rpx;">
+      <view wx:for="{{square.shares}}" wx:key="id" class="nf-paper-card share-item">
         <image wx:if="{{item.posterUrl}}" class="share-poster" src="{{item.posterUrl}}" mode="aspectFill" />
         <text class="share-badge">{{item.badgeLabel}}</text>
-        <text class="share-title">{{item.title}}</text>
-        <text wx:if="{{item.question}}" class="share-question">「{{item.question}}」</text>
+        <text class="share-title nf-serif">{{item.title}}</text>
+        <text wx:if="{{item.question}}" class="share-question nf-serif">「{{item.question}}」</text>
         <text wx:if="{{item.summary}}" class="nf-body">{{item.summary}}</text>
         <text wx:if="{{item.note}}" class="share-note">{{item.note}}</text>
 
@@ -89,14 +95,14 @@
 
   <!-- ══ 分栏二：森林来处 ══ -->
   <view wx:else>
-    <view class="nf-card origin-hero">
-      <text class="nf-eyebrow">ORIGIN · 来处</text>
-      <text class="nf-title-lg" style="margin-top:10rpx;display:block;">{{about.title}}</text>
+    <view class="origin-hero">
+      <text class="nf-eyebrow">Origin · 附近森林的来处</text>
+      <text class="nf-title-lg" style="margin-top:16rpx;">{{about.title}}</text>
     </view>
 
-    <view class="stack" style="margin-top:22rpx;">
-      <view wx:for="{{about.originSections}}" wx:key="heading" class="nf-card">
-        <text class="origin-heading">{{item.heading}}</text>
+    <view class="stack" style="margin-top:28rpx;">
+      <view wx:for="{{about.originSections}}" wx:key="heading" class="nf-paper-card">
+        <text class="origin-heading nf-serif">{{item.heading}}</text>
         <text wx:for="{{item.paragraphs}}" wx:for-item="p" wx:key="*this" class="nf-body origin-para">{{p}}</text>
       </view>
     </view>
@@ -105,8 +111,8 @@
       <text class="nf-title-md">{{about.philosophyTitle}}</text>
     </view>
     <view class="stack">
-      <view wx:for="{{about.philosophyItems}}" wx:key="title" class="nf-card">
-        <text class="phil-title">{{item.title}}</text>
+      <view wx:for="{{about.philosophyItems}}" wx:key="title" class="nf-paper-card">
+        <text class="phil-title nf-serif">{{item.title}}</text>
         <text class="nf-body">{{item.description}}</text>
       </view>
     </view>
@@ -115,16 +121,16 @@
       <text class="nf-title-md">{{about.howItWorksTitle}}</text>
     </view>
     <view class="stack">
-      <view wx:for="{{about.howItWorksSteps}}" wx:key="title" class="nf-card step-card">
+      <view wx:for="{{about.howItWorksSteps}}" wx:key="title" class="nf-paper-card step-card">
         <text class="nf-pill">第 {{item.step || (index + 1)}} 步</text>
-        <text class="phil-title" style="margin-top:10rpx;">{{item.title}}</text>
+        <text class="phil-title nf-serif" style="margin-top:14rpx;">{{item.title}}</text>
         <text class="nf-body">{{item.description}}</text>
       </view>
     </view>
 
-    <view class="nf-card" style="margin-top:28rpx;background:#ebe6d8;">
-      <text class="phil-title">来到完整版附近森林</text>
-      <text class="nf-body" style="display:block;margin-bottom:20rpx;">在浏览器打开官网，可以注册你的节点树、体验虚拟教练 PhilCoach，以及用「小芽」整理个人网站。</text>
+    <view class="nf-paper-card" style="margin-top:34rpx;background:#ebe6d8;">
+      <text class="phil-title nf-serif">来到完整版附近森林</text>
+      <text class="nf-body" style="display:block;margin-bottom:24rpx;">在浏览器打开官网，可以注册你的节点树、体验带长期记忆与语音陪伴的 phil-coach，以及用「小芽」整理个人网站。</text>
       <button class="nf-btn-primary" bindtap="onCopySite">复制官网链接（nearby-forest.club）</button>
     </view>
   </view>

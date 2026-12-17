@@ -1,5 +1,135 @@
 const { config, copyLinkWithToast, requestMiniapp } = require('../../utils/api.js');
 
+const MOOD_INK = {
+  forest: {
+    text: '#33604a',
+    rule: '#6b8f5e',
+    wash: 'linear-gradient(152deg, rgba(122,166,112,0.30) 0%, rgba(168,201,160,0.13) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#1d3529 0%,#3f6350 52%,#93a98c 100%)',
+  },
+  daily: {
+    text: '#2f5c70',
+    rule: '#7ba7bc',
+    wash: 'linear-gradient(152deg, rgba(118,171,196,0.30) 0%, rgba(180,212,224,0.13) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#1b2f3a 0%,#3d6070 52%,#9db8c4 100%)',
+  },
+  emotion: {
+    text: '#3b5170',
+    rule: '#738faa',
+    wash: 'linear-gradient(152deg, rgba(112,142,178,0.28) 0%, rgba(178,196,218,0.12) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#20293a 0%,#465a72 52%,#a3b2c4 100%)',
+  },
+  care: {
+    text: '#8a5334',
+    rule: '#dcaf96',
+    wash: 'linear-gradient(152deg, rgba(226,169,132,0.34) 0%, rgba(240,212,190,0.14) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#3a2418 0%,#8a5334 52%,#dcbba0 100%)',
+  },
+  healing: {
+    text: '#41652f',
+    rule: '#8fb573',
+    wash: 'linear-gradient(152deg, rgba(150,190,116,0.30) 0%, rgba(196,220,172,0.13) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#1e3319 0%,#41652f 52%,#a8c295 100%)',
+  },
+  body: {
+    text: '#3f5b53',
+    rule: '#8aa09a',
+    wash: 'linear-gradient(152deg, rgba(126,160,150,0.30) 0%, rgba(184,206,198,0.13) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#1e2b27 0%,#3f5b53 52%,#a0b3ab 100%)',
+  },
+  kindness: {
+    text: '#8b4644',
+    rule: '#cf9087',
+    wash: 'linear-gradient(152deg, rgba(212,138,128,0.30) 0%, rgba(236,196,188,0.13) 40%, transparent 70%)',
+    cover: 'linear-gradient(165deg,#3a1e1d 0%,#8b4644 52%,#d8aaa4 100%)',
+  },
+  sleep: {
+    text: '#26485c',
+    rule: '#4a6b7d',
+    wash: 'linear-gradient(152deg, rgba(58,102,126,0.34) 0%, rgba(140,176,192,0.15) 40%, transparent 72%)',
+    cover: 'linear-gradient(180deg,#04060a 0%,#04060a 52%,#0d1c24 58%,#1b333f 82%,#2a4b59 100%)',
+  },
+};
+
+const GLYPH_MAP = {
+  'walk-in': '入',
+  'mindful-life': '常',
+  emotion: '绪',
+  'self-care': '柔',
+  'inner-freedom': '松',
+  sleep: '眠',
+  ambient: '声',
+  'solar-terms': '候',
+};
+
+const KIND_GROUPS = [
+  {
+    kind: 'guided',
+    eyebrow: 'Guided',
+    title: '引导冥想',
+    note: '有人声带着走。随时挑一段，按自己的节奏听。',
+  },
+  {
+    kind: 'program',
+    eyebrow: 'Program',
+    title: '睡眠-系列',
+    note: '有次序的一整段旅程。一周一周走，不急着走完。',
+  },
+  {
+    kind: 'ambient',
+    eyebrow: 'Ambient',
+    title: '声音',
+    note: '没有引导。手碟、颂钵、雨声，放着就好。',
+  },
+  {
+    kind: 'film',
+    eyebrow: 'Seeing',
+    title: '看见',
+    note: '用影像看人和世界。人物、自然、练习、创作、节气、社区纪录。',
+  },
+];
+
+function buildGroveGroups(categories, tracks) {
+  const counts = {};
+  for (const t of tracks) {
+    if (!t || !t.categoryId) continue;
+    counts[t.categoryId] = (counts[t.categoryId] || 0) + 1;
+  }
+
+  const groups = [];
+  for (const group of KIND_GROUPS) {
+    const rawItems = categories.filter(c => (c.kind || 'guided') === group.kind);
+    if (rawItems.length === 0) continue;
+    const wide = group.kind !== 'film' && rawItems.length === 1;
+    const isFilm = group.kind === 'film';
+    const items = rawItems.map(cat => {
+      const moodKey = cat.mood && MOOD_INK[cat.mood] ? cat.mood : 'forest';
+      const ink = MOOD_INK[moodKey];
+      const count = counts[cat.id] || 0;
+      const countText = count > 0
+        ? (isFilm ? `${count} 支影片` : `${count} 段声音`)
+        : (isFilm ? '影像开放中' : '声音开放中');
+      return {
+        ...cat,
+        glyph: GLYPH_MAP[cat.id] || '声',
+        inkText: ink.text,
+        inkRule: ink.rule,
+        inkWash: ink.wash,
+        coverFallback: ink.cover,
+        isSleepMood: moodKey === 'sleep',
+        countText,
+        wide,
+      };
+    });
+    groups.push({
+      ...group,
+      wide,
+      items,
+    });
+  }
+  return groups;
+}
+
 function formatSeconds(sec) {
   if (!Number.isFinite(sec) || sec <= 0) return '00:00';
   const total = Math.floor(sec);
@@ -13,9 +143,11 @@ Page({
     loading: true,
     errorNote: '',
     siteUrl: `${config.siteUrl}/meditations`,
-    eyebrow: '林间呼吸',
-    title: '走入正念，把注意力带回当下',
+    eyebrow: 'Sounds of the Forest',
+    titleClean: '走入正念，把注意力带回当下',
     description: '从走入正念开始，让声音与影像带你回到此刻。',
+    viewMode: 'grove',
+    groveGroups: [],
     categories: [],
     allTracks: [],
     activeCategoryId: '',
@@ -90,16 +222,25 @@ Page({
       const d = res.data || {};
       const categories = d.categories || [];
       const allTracks = d.tracks || [];
-      const firstId = this.data.activeCategoryId || (categories[0] && categories[0].id) || '';
+      const groveGroups = buildGroveGroups(categories, allTracks);
+      const rawTitle = d.title || '走入正念，把注意力带回当下';
+      const titleClean = rawTitle.replace(/\n/g, '');
+      const currentCatId = this.data.activeCategoryId || (categories[0] && categories[0].id) || '';
+
       this.setData({
         loading: false,
         siteUrl: d.siteUrl || `${config.siteUrl}/meditations`,
-        eyebrow: d.eyebrow || '林间呼吸',
-        title: d.title || '走入正念，把注意力带回当下',
-        description: d.description || '',
+        eyebrow: 'Sounds of the Forest',
+        titleClean,
+        description: d.description || '从走入正念开始，让声音与影像带你回到此刻。',
+        groveGroups,
         categories,
         allTracks,
-      }, () => this.selectCategory(firstId));
+      }, () => {
+        if (this.data.viewMode === 'detail' && currentCatId) {
+          this.selectCategory(currentCatId, false);
+        }
+      });
     } catch {
       this.setData({
         loading: false,
@@ -108,21 +249,40 @@ Page({
     }
   },
 
-  selectCategory(catId) {
+  selectCategory(catId, switchToDetail = true) {
     const { categories, allTracks } = this.data;
     const cat = categories.find(c => c.id === catId) || categories[0] || null;
     const activeId = cat ? cat.id : '';
     const visibleTracks = allTracks.filter(t => t.categoryId === activeId);
-    this.setData({
+    const nextData = {
       activeCategoryId: activeId,
       activeCategory: cat,
       visibleTracks,
+    };
+    if (switchToDetail) {
+      nextData.viewMode = 'detail';
+    }
+    this.setData(nextData, () => {
+      if (switchToDetail) {
+        wx.pageScrollTo({ scrollTop: 0, duration: 220 });
+      }
     });
+  },
+
+  onOpenCategory(e) {
+    const id = e.currentTarget.dataset.id;
+    if (id) this.selectCategory(id, true);
   },
 
   onSelectCategory(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) this.selectCategory(id);
+    if (id) this.selectCategory(id, true);
+  },
+
+  onBackToGrove() {
+    this.setData({ viewMode: 'grove' }, () => {
+      wx.pageScrollTo({ scrollTop: 0, duration: 220 });
+    });
   },
 
   async onTapTrack(e) {
@@ -211,7 +371,7 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '附近森林 · 林间呼吸与二十四节气影像',
+      title: '附近森林 · 声音林与二十四节气影像',
       path: '/pages/meditations/index',
     };
   },

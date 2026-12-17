@@ -261,6 +261,10 @@ test('HEIC 与 HEIF 头像在列表卡片和空间详情中均过滤为空', () 
   assert.equal(card.avatarUrl, null);
   assert.equal(card.slug, 'wendywu');
   assert.equal(card.spacePublished, true);
+  assert.equal(card.theme.edge, baseTheme.tokens.edge);
+  assert.equal(card.theme.coverAlign, baseTheme.tokens.coverAlign);
+  assert.equal(card.seeking, '寻找正在实践正念和教练共创的伙伴');
+  assert.deepEqual(card.orbitTags, ['正念', '教练', '温柔连接']);
 
   const view = serializeSpaceView({
     node: heicNode,

@@ -1,96 +1,157 @@
-<view class="nf-page med-page">
-  <view class="med-head">
-    <text class="nf-eyebrow">{{eyebrow}}</text>
-    <text class="nf-title-lg">{{title}}</text>
-    <text wx:if="{{description}}" class="nf-body">{{description}}</text>
-  </view>
-
+<view class="med-page">
   <view wx:if="{{errorNote}}" class="nf-banner-note">{{errorNote}}</view>
 
-  <!-- 分类胶囊 -->
-  <scroll-view wx:if="{{categories.length > 0}}" scroll-x class="cat-scroll">
-    <view class="cat-row">
+  <!-- ══ 视图一：声音林总览（默认，对齐网页端 MeditationGrove） ══ -->
+  <view wx:if="{{viewMode === 'grove'}}">
+    <view class="grove-header">
+      <text class="nf-eyebrow">{{eyebrow}}</text>
+      <text class="grove-title nf-serif">{{titleClean}}</text>
+      <text wx:if="{{description}}" class="grove-desc">{{description}}</text>
+    </view>
+
+    <view wx:if="{{loading}}" class="grove-loading">
+      <text class="nf-muted">正在倾听林间的声音…</text>
+    </view>
+
+    <view wx:else class="grove-groups">
+      <view wx:for="{{groveGroups}}" wx:key="kind" class="grove-group">
+        <view class="group-head">
+          <text class="group-eyebrow">{{item.eyebrow}}</text>
+          <text class="group-title">{{item.title}}</text>
+          <text class="group-note">{{item.note}}</text>
+        </view>
+
+        <view class="group-cards">
+          <view
+            wx:for="{{item.items}}"
+            wx:for-item="cat"
+            wx:key="id"
+            class="path-card {{cat.wide ? 'is-wide' : ''}}"
+            style="background-image:{{cat.inkWash}};"
+            data-id="{{cat.id}}"
+            bindtap="onOpenCategory"
+          >
+            <view class="path-topline" style="background:{{cat.inkRule}};"></view>
+
+            <view class="path-body {{cat.wide ? 'is-wide' : ''}}">
+              <view class="path-text-col">
+                <text class="path-glyph nf-serif" style="color:{{cat.inkText}};">{{cat.glyph}}</text>
+                <text class="path-label nf-serif">{{cat.label}}</text>
+                <text wx:if="{{cat.wide && cat.highlight}}" class="path-highlight">{{cat.highlight}}</text>
+                <text class="path-desc {{cat.wide ? '' : 'is-clamp'}}">{{cat.description}}</text>
+                <view class="path-foot">
+                  <text class="path-count">{{cat.countText}}</text>
+                  <text class="path-arrow">↗</text>
+                </view>
+              </view>
+
+              <!-- 宽卡右侧方形封面（含睡眠夜空弦月意象） -->
+              <view
+                wx:if="{{cat.wide}}"
+                class="wide-cover"
+                style="background:{{cat.coverUrl ? '#1e3528' : cat.coverFallback}};"
+              >
+                <image wx:if="{{cat.coverUrl}}" class="wide-cover-img" src="{{cat.coverUrl}}" mode="aspectFill" />
+                <view wx:elif="{{cat.isSleepMood}}" class="sleep-moon">
+                  <view class="sleep-moon-cut"></view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ══ 视图二：进入具体小径后的声音/影像列表 ══ -->
+  <view wx:else>
+    <view class="detail-back" bindtap="onBackToGrove">← 所有声音</view>
+
+    <!-- 快捷切换其他小径胶囊 -->
+    <scroll-view wx:if="{{categories.length > 0}}" scroll-x class="cat-scroll">
+      <view class="cat-row">
+        <view
+          wx:for="{{categories}}"
+          wx:key="id"
+          class="cat-chip {{activeCategoryId === item.id ? 'is-active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onSelectCategory"
+        >{{item.label}}</view>
+      </view>
+    </scroll-view>
+
+    <!-- 当前小径介绍 -->
+    <view wx:if="{{activeCategory}}" class="cat-intro-card">
+      <text class="cat-intro-title nf-serif">{{activeCategory.heroTitle || activeCategory.label}}</text>
+      <text wx:if="{{activeCategory.highlight}}" class="cat-highlight">{{activeCategory.highlight}}</text>
+      <text wx:if="{{activeCategory.description}}" class="cat-intro-desc">{{activeCategory.description}}</text>
+      <view wx:if="{{activeCategory.teacherName}}" class="cat-teacher">
+        <text class="nf-pill">{{activeCategory.teacherName}}</text>
+        <text wx:if="{{activeCategory.teacherCredential}}" class="nf-muted">{{activeCategory.teacherCredential}}</text>
+      </view>
+    </view>
+
+    <!-- 节气影像（按需点击加载） -->
+    <view wx:if="{{activeCategory && activeCategory.kind === 'film'}}" class="films-list">
+      <view wx:for="{{visibleTracks}}" wx:key="id" class="track-paper-card film-card">
+        <view wx:if="{{loadedFilms[item.id] && item.videoUrl}}" class="film-player-wrap">
+          <video
+            class="film-video"
+            src="{{item.videoUrl}}"
+            poster="{{item.posterUrl || ''}}"
+            controls
+            autoplay
+            show-fullscreen-btn
+          />
+        </view>
+        <view wx:else class="film-poster-wrap" data-id="{{item.id}}" bindtap="onActivateFilm">
+          <image wx:if="{{item.posterUrl}}" class="film-poster" src="{{item.posterUrl}}" mode="aspectFill" />
+          <view class="film-play-mask">
+            <text class="film-play-btn">▶ 点击播放节气影像</text>
+          </view>
+        </view>
+        <text class="film-title nf-serif">{{item.title}}</text>
+        <text wx:if="{{item.intention}}" class="nf-body">{{item.intention}}</text>
+      </view>
+    </view>
+
+    <!-- 引导音频 / 自然声景 / 陪伴营 -->
+    <view wx:else class="tracks-list">
       <view
-        wx:for="{{categories}}"
+        wx:for="{{visibleTracks}}"
         wx:key="id"
-        class="cat-chip {{activeCategoryId === item.id ? 'is-active' : ''}}"
-        data-id="{{item.id}}"
-        bindtap="onSelectCategory"
-      >{{item.label}}</view>
-    </view>
-  </scroll-view>
-
-  <!-- 当前分类介绍 -->
-  <view wx:if="{{activeCategory}}" class="nf-card cat-intro">
-    <text class="nf-title-md">{{activeCategory.heroTitle || activeCategory.label}}</text>
-    <text wx:if="{{activeCategory.highlight}}" class="cat-highlight">{{activeCategory.highlight}}</text>
-    <text wx:if="{{activeCategory.description}}" class="nf-body" style="margin-top:10rpx;display:block;">{{activeCategory.description}}</text>
-    <view wx:if="{{activeCategory.teacherName}}" class="cat-teacher">
-      <text class="nf-pill">{{activeCategory.teacherName}}</text>
-      <text wx:if="{{activeCategory.teacherCredential}}" class="nf-muted">{{activeCategory.teacherCredential}}</text>
-    </view>
-  </view>
-
-  <!-- 节气影像板块（按需点击加载，保护流量与带宽） -->
-  <view wx:if="{{activeCategory && activeCategory.kind === 'film'}}" class="films-list">
-    <view wx:for="{{visibleTracks}}" wx:key="id" class="nf-card film-card">
-      <view wx:if="{{loadedFilms[item.id] && item.videoUrl}}" class="film-player-wrap">
-        <video
-          class="film-video"
-          src="{{item.videoUrl}}"
-          poster="{{item.posterUrl || ''}}"
-          controls
-          autoplay
-          show-fullscreen-btn
-        />
-      </view>
-      <view wx:else class="film-poster-wrap" data-id="{{item.id}}" bindtap="onActivateFilm">
-        <image wx:if="{{item.posterUrl}}" class="film-poster" src="{{item.posterUrl}}" mode="aspectFill" />
-        <view class="film-play-mask">
-          <text class="film-play-btn">▶ 点击播放节气影像</text>
+        class="track-paper-card track-row {{playingTrack && playingTrack.id === item.id ? 'is-playing' : ''}}"
+        data-track="{{item}}"
+        bindtap="onTapTrack"
+      >
+        <view class="track-main">
+          <view class="track-title-line">
+            <text class="track-title nf-serif">{{item.title}}</text>
+            <text wx:if="{{item.locked}}" class="track-lock">完整版解锁</text>
+            <text wx:elif="{{!item.hasAudio}}" class="track-soon">整理中</text>
+          </view>
+          <text wx:if="{{item.intention}}" class="track-desc">{{item.intention}}</text>
+          <text wx:if="{{item.duration || item.stage}}" class="nf-muted">
+            {{item.stage}}{{item.stage && item.duration ? ' · ' : ''}}{{item.duration}}
+          </text>
+        </view>
+        <view class="track-btn">
+          <text wx:if="{{playingTrack && playingTrack.id === item.id && isPlaying}}">暂停</text>
+          <text wx:elif="{{item.locked}}">解锁</text>
+          <text wx:elif="{{item.hasAudio}}">收听</text>
+          <text wx:else>待上线</text>
         </view>
       </view>
-      <text class="film-title">{{item.title}}</text>
-      <text wx:if="{{item.intention}}" class="nf-body">{{item.intention}}</text>
+    </view>
+
+    <!-- 陪伴营网页解锁引导 -->
+    <view wx:if="{{activeCategory && activeCategory.kind === 'program'}}" class="program-guide">
+      <text class="nf-body">部分付费陪伴营章节与打卡进度可在手机或电脑浏览器完整版中解锁并同步保存。</text>
+      <button class="nf-btn-outline" style="margin-top:20rpx;" bindtap="onCopyProgramWeb">复制正念页面网址去解锁</button>
     </view>
   </view>
 
-  <!-- 引导音频 / 自然声景 / 陪伴营列表 -->
-  <view wx:else class="tracks-list">
-    <view
-      wx:for="{{visibleTracks}}"
-      wx:key="id"
-      class="nf-card track-row {{playingTrack && playingTrack.id === item.id ? 'is-playing' : ''}}"
-      data-track="{{item}}"
-      bindtap="onTapTrack"
-    >
-      <view class="track-main">
-        <view class="track-title-line">
-          <text class="track-title">{{item.title}}</text>
-          <text wx:if="{{item.locked}}" class="track-lock">完整版解锁</text>
-          <text wx:elif="{{!item.hasAudio}}" class="track-soon">整理中</text>
-        </view>
-        <text wx:if="{{item.intention}}" class="track-desc">{{item.intention}}</text>
-        <text wx:if="{{item.duration || item.stage}}" class="nf-muted">
-          {{item.stage}}{{item.stage && item.duration ? ' · ' : ''}}{{item.duration}}
-        </text>
-      </view>
-      <view class="track-btn">
-        <text wx:if="{{playingTrack && playingTrack.id === item.id && isPlaying}}">暂停</text>
-        <text wx:elif="{{item.locked}}">解锁</text>
-        <text wx:elif="{{item.hasAudio}}">收听</text>
-        <text wx:else>待上线</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- 陪伴营引导 -->
-  <view wx:if="{{activeCategory && activeCategory.kind === 'program'}}" class="program-guide">
-    <text class="nf-body">部分付费陪伴营章节与打卡进度可在手机或电脑浏览器完整版中解锁并同步保存。</text>
-    <button class="nf-btn-outline" style="margin-top:18rpx;" bindtap="onCopyProgramWeb">复制正念页面网址去解锁</button>
-  </view>
-
-  <!-- 底部悬浮迷你播放器 -->
+  <!-- ══ 公共底部悬浮迷你播放器（跨视图持续控制） ══ -->
   <view wx:if="{{playingTrack}}" class="mini-player">
     <view class="player-top">
       <view class="player-info">
