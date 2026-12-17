@@ -1,9 +1,12 @@
+const http = require('http');
+const https = require('https');
+const { URL } = require('url');
 const cloud = require('wx-server-sdk');
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 const DEFAULT_ORIGIN = 'https://nearby-forest.club';
-const MINIAPP_TIMEOUT_MS = 12000;
+const MINIAPP_TIMEOUT_MS = 15000;
 const PHIL_COACH_TIMEOUT_MS = 55000;
 
 /**
@@ -56,6 +59,85 @@ function sanitizePhilCoachBody(rawBody) {
   return { pathId, messages };
 }
 
+/**
+ * 使用 Node.js 原生 https/http 模块发起请求：
+ * 兼容微信云开发默认 Nodejs16.13（无全局 fetch / AbortController）及更高版本，
+ * 并用 Buffer.concat 拼接字节流，确保多字节中文分包绝不乱码。
+ */
+function sendHttpRequest({ urlString, method, headers, bodyString, timeoutMs, redirectsLeft = 2 }) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(urlString);
+    const isHttps = parsed.protocol === 'https:';
+    const transport = isHttps ? https : http;
+
+    const reqHeaders = Object.assign({}, headers);
+    let bodyBuf = null;
+    if (bodyString) {
+      bodyBuf = Buffer.from(bodyString, 'utf8');
+      reqHeaders['Content-Length'] = String(bodyBuf.length);
+    }
+
+    const req = transport.request(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: parsed.port || (isHttps ? 443 : 80),
+        path: `${parsed.pathname}${parsed.search}`,
+        method,
+        headers: reqHeaders,
+      },
+      (res) => {
+        const statusCode = res.statusCode || 502;
+        const location = res.headers && res.headers.location;
+        if (
+          redirectsLeft > 0 &&
+          location &&
+          (statusCode === 301 || statusCode === 302 || statusCode === 307 || statusCode === 308)
+        ) {
+          res.resume();
+          const nextUrl = new URL(location, urlString).toString();
+          const nextMethod = (statusCode === 301 || statusCode === 302) ? 'GET' : method;
+          sendHttpRequest({
+            urlString: nextUrl,
+            method: nextMethod,
+            headers,
+            bodyString: nextMethod === 'GET' ? null : bodyString,
+            timeoutMs,
+            redirectsLeft: redirectsLeft - 1,
+          }).then(resolve, reject);
+          return;
+        }
+
+        const chunks = [];
+        res.on('data', (chunk) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        });
+        res.on('end', () => {
+          const text = Buffer.concat(chunks).toString('utf8');
+          resolve({
+            ok: statusCode >= 200 && statusCode < 300,
+            status: statusCode,
+            text,
+          });
+        });
+      },
+    );
+
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error('request-timeout'));
+    });
+
+    req.on('error', (err) => {
+      reject(err);
+    });
+
+    if (bodyBuf) {
+      req.write(bodyBuf);
+    }
+    req.end();
+  });
+}
+
 exports.main = async (event) => {
   const spec = resolveSafeRequest(event);
   if (!spec) {
@@ -76,35 +158,32 @@ exports.main = async (event) => {
   const headers = {
     Accept: 'application/json',
     Cookie: 'nf_lang=zh',
-    'User-Agent': 'NearbyForest-MiniApp-CloudProxy/1.0.1',
+    'User-Agent': 'NearbyForest-MiniApp-CloudProxy/1.0.2',
   };
 
   if (event && typeof event.token === 'string' && event.token.trim()) {
     headers.Authorization = `Bearer ${event.token.trim()}`;
   }
 
-  const fetchOptions = {
-    method: spec.method,
-    headers,
-  };
-
+  let bodyString = null;
   if (spec.method === 'POST') {
-    headers['Content-Type'] = 'application/json';
-    fetchOptions.body = JSON.stringify(sanitizePhilCoachBody(event && event.body));
+    headers['Content-Type'] = 'application/json; charset=utf-8';
+    bodyString = JSON.stringify(sanitizePhilCoachBody(event && event.body));
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), spec.timeoutMs);
-  fetchOptions.signal = controller.signal;
-
   try {
-    const res = await fetch(url.toString(), fetchOptions);
-    const text = await res.text();
+    const res = await sendHttpRequest({
+      urlString: url.toString(),
+      method: spec.method,
+      headers,
+      bodyString,
+      timeoutMs: spec.timeoutMs,
+    });
     let data = null;
     try {
-      data = text ? JSON.parse(text) : null;
+      data = res.text ? JSON.parse(res.text) : null;
     } catch {
-      data = { raw: text };
+      data = { raw: res.text };
     }
     return {
       ok: res.ok,
@@ -118,7 +197,5 @@ exports.main = async (event) => {
       error: 'upstream-unreachable',
       message: err && err.message ? err.message : '网络请求超时',
     };
-  } finally {
-    clearTimeout(timer);
   }
 };
