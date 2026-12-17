@@ -6,6 +6,8 @@
     "pages/creators/index",
     "pages/about/index",
     "pages/space/index",
+    "pages/sky/index",
+    "pages/launch/index",
     "pages/webview/index"
   ],
   "window": {

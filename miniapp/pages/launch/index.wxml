@@ -1,0 +1,33 @@
+<view class="nf-page launch-page">
+  <view class="launch-header">
+    <text class="nf-eyebrow">Release Note · 发布说明</text>
+    <text class="nf-title-lg" style="margin-top:14rpx;">{{title}}</text>
+    <text wx:if="{{description}}" class="launch-desc">{{description}}</text>
+    <text wx:if="{{metaLine}}" class="launch-meta">{{metaLine}}</text>
+  </view>
+
+  <view wx:if="{{errorNote}}" class="nf-banner-note">{{errorNote}}</view>
+
+  <view wx:if="{{loading}}" class="launch-loading">
+    <text class="nf-muted">正在翻开手记…</text>
+  </view>
+
+  <view wx:else class="launch-body">
+    <block wx:for="{{blocks}}" wx:key="index">
+      <text wx:if="{{item.type === 'heading'}}" class="launch-h nf-serif">{{item.text}}</text>
+      <text wx:elif="{{item.type === 'quote'}}" class="launch-quote nf-serif">{{item.text}}</text>
+      <view wx:elif="{{item.type === 'image'}}" class="launch-img-wrap" data-src="{{item.url}}" bindtap="onPreviewImage">
+        <image class="launch-img" src="{{item.url}}" mode="widthFix" lazy-load />
+        <text wx:if="{{item.alt}}" class="launch-img-alt">{{item.alt}}</text>
+      </view>
+      <text wx:else class="launch-p">{{item.text}}</text>
+    </block>
+  </view>
+
+  <view class="nf-paper-card launch-cta">
+    <text class="nf-title-md">来种一棵属于你的树吧</text>
+    <text class="nf-body" style="display:block;margin:12rpx 0 24rpx;">在浏览器打开官网填写节点卡，AI 会先替你起好个人空间初稿。</text>
+    <button class="nf-btn-primary" bindtap="onCopyJoin">复制「成为森林的一棵树」链接</button>
+    <text class="launch-web-link" bindtap="onCopyWeb">复制手记网页地址 →</text>
+  </view>
+</view>

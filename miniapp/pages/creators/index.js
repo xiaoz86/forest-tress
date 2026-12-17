@@ -208,6 +208,14 @@ Page({
     wx.navigateTo({ url: `/pages/space/index?${param}` });
   },
 
+  onOpenSky() {
+    wx.navigateTo({ url: '/pages/sky/index' });
+  },
+
+  onOpenLaunch() {
+    wx.navigateTo({ url: '/pages/launch/index' });
+  },
+
   onCopyJoinLink() {
     copyLinkWithToast(`${config.siteUrl}/#join`, '已复制加入森林链接');
   },

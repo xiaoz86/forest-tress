@@ -29,7 +29,7 @@
 }
 
 .square-hero {
-  margin-bottom: 28rpx;
+  margin-bottom: 24rpx;
 }
 
 .square-eyebrow {
@@ -50,6 +50,41 @@
   color: #243229;
 }
 
+/* 社区广场子标签条 */
+.square-subbar {
+  display: flex;
+  gap: 16rpx;
+  padding: 12rpx;
+  border-radius: 32rpx;
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1rpx solid rgba(26, 46, 26, 0.08);
+  margin-bottom: 28rpx;
+}
+
+.subbar-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  height: 76rpx;
+  border-radius: 24rpx;
+  background-color: #f3f1ea;
+  color: #1a2e1a;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+.subbar-btn.is-active {
+  background-color: #1a2e1a;
+  color: #ffffff;
+}
+
+.subbar-count {
+  font-size: 22rpx;
+  opacity: 0.72;
+}
+
 .stack {
   display: flex;
   flex-direction: column;
@@ -57,7 +92,36 @@
 }
 
 .empty-card {
-  padding: 40rpx;
+  padding: 44rpx 38rpx;
+}
+
+.empty-title {
+  display: block;
+  font-size: 34rpx;
+  color: #1e3528;
+}
+
+.empty-actions {
+  margin-top: 28rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.sub-cta-btn {
+  padding: 16rpx 32rpx;
+  border-radius: 999rpx;
+  background-color: #1a2e1a;
+  color: #ffffff;
+  font-size: 25rpx;
+}
+
+.sub-ghost-btn {
+  padding: 16rpx 30rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(26, 46, 26, 0.18);
+  color: #2f513d;
+  font-size: 25rpx;
 }
 
 .event-card {
@@ -111,10 +175,42 @@
   gap: 14rpx;
 }
 
-.share-poster {
+.share-poster,
+.share-video-wrap {
   width: 100%;
-  height: 340rpx;
+  height: 360rpx;
   border-radius: 24rpx;
+  overflow: hidden;
+}
+
+.share-video,
+.share-video-poster,
+.share-poster-inner {
+  width: 100%;
+  height: 100%;
+}
+
+.share-video-poster {
+  position: relative;
+  background-color: #1e3528;
+}
+
+.video-play-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 38, 27, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.video-play-pill {
+  padding: 14rpx 32rpx;
+  border-radius: 999rpx;
+  background-color: rgba(250, 248, 242, 0.94);
+  color: #1e3528;
+  font-size: 25rpx;
+  font-weight: 600;
 }
 
 .share-badge {
@@ -143,12 +239,36 @@
 }
 
 .article-box {
-  margin-top: 14rpx;
-  padding-top: 18rpx;
+  margin-top: 16rpx;
+  padding-top: 22rpx;
   border-top: 1rpx dashed #dad2bf;
   display: flex;
   flex-direction: column;
-  gap: 18rpx;
+  gap: 20rpx;
+}
+
+.article-h {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 34rpx;
+  color: #1e3528;
+  line-height: 1.4;
+}
+
+.article-quote {
+  display: block;
+  padding: 18rpx 22rpx;
+  border-left: 4rpx solid #2f513d;
+  background-color: rgba(238, 242, 231, 0.6);
+  color: #2f513d;
+  font-size: 27rpx;
+  line-height: 1.8;
+}
+
+.article-img {
+  width: 100%;
+  border-radius: 20rpx;
+  display: block;
 }
 
 .article-para {
@@ -170,6 +290,7 @@
   font-weight: 500;
 }
 
+/* 生态社区 · 森林来处 */
 .origin-hero {
   padding: 16rpx 6rpx 10rpx;
 }
@@ -186,8 +307,24 @@
   margin-bottom: 14rpx;
 }
 
+.origin-para.is-highlight {
+  padding-left: 20rpx;
+  border-left: 3rpx solid #e8a88e;
+  color: #1e3528;
+  font-size: 30rpx;
+}
+
 .origin-para:last-child {
   margin-bottom: 0;
+}
+
+.phil-index {
+  display: block;
+  font-size: 21rpx;
+  letter-spacing: 0.2em;
+  color: #6b8f5e;
+  font-weight: 600;
+  margin-bottom: 8rpx;
 }
 
 .phil-title {
@@ -197,8 +334,192 @@
   margin-bottom: 10rpx;
 }
 
+/* 连接故事深林绿卡片组 */
+.voices-band {
+  margin-top: 44rpx;
+  padding: 46rpx 36rpx;
+  border-radius: 44rpx;
+  background: linear-gradient(155deg, #1a2e1a 0%, #1f3a1f 52%, #2d4a2d 100%);
+  color: #ffffff;
+}
+
+.voices-eyebrow {
+  display: block;
+  font-size: 21rpx;
+  letter-spacing: 0.2em;
+  color: #e8a88e;
+  font-weight: 600;
+}
+
+.voices-title {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 40rpx;
+  color: #ffffff;
+}
+
+.voices-desc {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.voices-list {
+  margin-top: 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 22rpx;
+}
+
+.voice-card {
+  padding: 32rpx 28rpx;
+  border-radius: 28rpx;
+  background-color: rgba(255, 255, 255, 0.06);
+  border: 1rpx solid rgba(255, 255, 255, 0.10);
+}
+
+.voice-label {
+  display: block;
+  font-size: 21rpx;
+  letter-spacing: 0.12em;
+  color: #e8a88e;
+}
+
+.voice-text {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 27rpx;
+  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.voice-foot {
+  margin-top: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.voice-names {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.voice-tag {
+  padding: 4rpx 18rpx;
+  border-radius: 999rpx;
+  background-color: rgba(212, 160, 160, 0.16);
+  color: #e8a88e;
+  font-size: 21rpx;
+}
+
 .step-card {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+.step-tags {
+  margin-top: 16rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.step-tag {
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background-color: #f0f5ec;
+  border: 1rpx solid #d4e4cf;
+  color: #2d4a2d;
+  font-size: 22rpx;
+}
+
+.offline-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.offline-card {
+  padding: 34rpx 32rpx;
+}
+
+.net-card {
+  margin-top: 36rpx;
+}
+
+.net-lead {
+  display: block;
+  margin: 18rpx 0;
+  font-size: 30rpx;
+  line-height: 1.75;
+  color: #1e3528;
+  white-space: pre-line;
+}
+
+.net-quote {
+  display: block;
+  margin-top: 18rpx;
+  padding: 20rpx 24rpx;
+  border-radius: 20rpx;
+  background-color: #eef2e7;
+  color: #2f513d;
+  font-size: 27rpx;
+  line-height: 1.75;
+}
+
+/* 社群与两位创始人二维码 */
+.community-card {
+  margin-top: 32rpx;
+}
+
+.contact-divider {
+  margin: 28rpx 0;
+  height: 1rpx;
+  background-color: rgba(26, 46, 26, 0.10);
+}
+
+.founders-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20rpx;
+}
+
+.founder-qr-card {
+  padding: 24rpx 18rpx;
+  border-radius: 28rpx;
+  background-color: #f5f1e8;
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.founder-qr-img {
+  width: 240rpx;
+  height: 260rpx;
+  border-radius: 18rpx;
+  background-color: #ffffff;
+}
+
+.founder-qr-name {
+  margin-top: 14rpx;
+  font-size: 30rpx;
+  color: #1e3528;
+}
+
+.founder-qr-role {
+  margin-top: 4rpx;
+  font-size: 21rpx;
+  color: #646b5b;
+}
+
+.founder-qr-tip {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: #2f513d;
 }

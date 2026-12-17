@@ -430,11 +430,325 @@
 
 .section-link-row {
   margin-top: 32rpx;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
 }
 
 .section-link-text {
   font-size: 28rpx;
   color: #2f513d;
+  font-weight: 500;
+}
+
+.section-link-sky {
+  font-size: 26rpx;
+  color: #1e3528;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: rgba(30, 53, 40, 0.08);
+}
+
+/* [5] 森林故事 & 关系网络 */
+.stories-stack {
+  margin-top: 28rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.story-card {
+  border-radius: 44rpx;
+  padding: 40rpx 38rpx;
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1rpx solid rgba(26, 46, 26, 0.08);
+}
+
+.story-card.is-lead {
+  background-color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 18rpx 50rpx rgba(42, 59, 47, 0.06);
+}
+
+.story-type {
+  display: block;
+  font-size: 21rpx;
+  letter-spacing: 0.18em;
+  color: #6b8f5e;
+  font-weight: 600;
+}
+
+.story-card.is-lead .story-type {
+  color: #d4836b;
+}
+
+.story-quote {
+  display: block;
+  margin-top: 22rpx;
+  font-size: 28rpx;
+  line-height: 1.9;
+  color: #5c675f;
+}
+
+.story-card.is-lead .story-quote {
+  font-size: 32rpx;
+  color: #1a2e1a;
+}
+
+.story-footer {
+  display: block;
+  margin-top: 26rpx;
+  font-size: 23rpx;
+  color: #5c675f;
+}
+
+.rel-wrap {
+  margin-top: 64rpx;
+}
+
+.rel-head {
+  text-align: center;
+  margin-bottom: 24rpx;
+}
+
+.rel-eyebrow {
+  display: block;
+  font-size: 22rpx;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #2f513d;
+  line-height: 1.8;
+}
+
+.rel-canvas {
+  position: relative;
+  width: 100%;
+  height: 540rpx;
+  border-radius: 44rpx;
+  background-color: rgba(250, 248, 242, 0.85);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  overflow: hidden;
+}
+
+.rel-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1rpx dashed rgba(47, 81, 61, 0.18);
+  pointer-events: none;
+}
+
+.rel-ring.r1 {
+  width: 240rpx;
+  height: 240rpx;
+}
+
+.rel-ring.r2 {
+  width: 400rpx;
+  height: 400rpx;
+}
+
+.rel-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 4;
+}
+
+.rel-center-img,
+.rel-center-glyph {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 50%;
+  border: 4rpx solid #2f513d;
+  box-shadow: 0 8rpx 24rpx rgba(47, 81, 61, 0.18);
+}
+
+.rel-center-glyph {
+  background-color: #2f513d;
+  color: #f5f1e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+}
+
+.rel-center-name {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #1e3528;
+  background-color: rgba(250, 248, 242, 0.9);
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+}
+
+.rel-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 3;
+}
+
+.rel-node-img,
+.rel-node-glyph {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  border: 2rpx solid #e1dccd;
+  background-color: #faf8f2;
+}
+
+.rel-node-glyph {
+  color: #2f513d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+}
+
+.rel-node-name {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: #46574b;
+  white-space: nowrap;
+}
+
+.rel-caption {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 25rpx;
+  line-height: 1.85;
+  color: #646b5b;
+}
+
+.rel-caption-name {
+  font-weight: 600;
+  color: #1e3528;
+}
+
+.rel-links {
+  margin-top: 20rpx;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28rpx;
+}
+
+.film-glass-btn {
+  position: absolute;
+  left: 36rpx;
+  bottom: 32rpx;
+  padding: 16rpx 34rpx;
+  border-radius: 999rpx;
+  background-color: rgba(250, 248, 242, 0.92);
+  color: #1e3528;
+  font-size: 25rpx;
+  font-weight: 600;
+  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.18);
+}
+
+.film-modal {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(14, 22, 17, 0.96);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 40rpx 32rpx;
+}
+
+.film-modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.film-modal-brand {
+  font-size: 32rpx;
+  color: #ffffff;
+  margin-right: 14rpx;
+}
+
+.film-modal-sub {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.film-modal-close {
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  font-size: 24rpx;
+}
+
+.film-modal-video {
+  width: 100%;
+  height: 440rpx;
+  border-radius: 24rpx;
+}
+
+/* [8] 种下你的种子尾章 */
+.join-section {
+  margin-top: 76rpx;
+  padding: 0 36rpx;
+}
+
+.join-card {
+  border-radius: 48rpx;
+  padding: 52rpx 42rpx;
+  background: linear-gradient(180deg, #faf8f2 0%, #efe9dc 100%);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  text-align: center;
+}
+
+.join-heading {
+  display: block;
+  font-size: 44rpx;
+  color: #1e3528;
+  line-height: 1.32;
+}
+
+.join-lede {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 27rpx;
+  color: #5c675f;
+}
+
+.join-benefits {
+  display: block;
+  margin-top: 26rpx;
+  font-size: 26rpx;
+  line-height: 1.85;
+  color: #46574b;
+}
+
+.join-accent {
+  color: #2f513d;
+  font-weight: 600;
+}
+
+.join-cta-btn {
+  margin-top: 34rpx;
+  padding: 24rpx 36rpx;
+  border-radius: 999rpx;
+  background-color: #2f513d;
+  color: #f5f1e8;
+  font-size: 27rpx;
   font-weight: 500;
 }
 

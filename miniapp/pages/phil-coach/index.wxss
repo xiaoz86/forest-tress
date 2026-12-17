@@ -314,6 +314,13 @@
   text-decoration: underline;
 }
 
+.pc-web-bridge {
+  margin-top: 18rpx;
+  font-size: 24rpx;
+  color: #4f4580;
+  line-height: 1.7;
+}
+
 .pc-session-actions {
   margin-top: 26rpx;
   display: flex;

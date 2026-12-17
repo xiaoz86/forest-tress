@@ -43,7 +43,7 @@
     </view>
   </view>
 
-  <!-- [2] FOUR WAYS IN · 四个入口（单列 52rpx 大圆角纸感卡，对齐手机网页端） -->
+  <!-- [2] FOUR WAYS IN · 四个入口 -->
   <view id="entrances" class="home-section">
     <text class="nf-eyebrow">Four Ways In · 四个入口</text>
     <view class="entrances-stack">
@@ -143,8 +143,9 @@
       </view>
     </view>
 
-    <view class="section-link-row" data-id="creators" bindtap="onTapEntrance">
-      <text class="section-link-text">进入创造者平台 →</text>
+    <view class="section-link-row">
+      <text class="section-link-text" data-id="creators" bindtap="onTapEntrance">进入创造者平台 →</text>
+      <text class="section-link-sky" bindtap="onGoSky">✦ 去附近星空看看 →</text>
     </view>
   </view>
 
@@ -168,12 +169,80 @@
     </view>
   </view>
 
-  <!-- [5] WHY NEARBY FOREST · 山坡独树意象与来处 -->
+  <!-- [5] STORIES IN THE FOREST · 森林故事 + 连接共振关系网 -->
+  <view class="home-section">
+    <text class="nf-eyebrow">Stories in the Forest</text>
+    <view class="stories-stack">
+      <view
+        wx:for="{{forestStories}}"
+        wx:key="type"
+        class="story-card {{item.isLead ? 'is-lead' : ''}}"
+      >
+        <text class="story-type">{{item.type}}</text>
+        <text class="story-quote nf-serif">「{{item.quote}}」</text>
+        <text class="story-footer">{{item.footer}}</text>
+      </view>
+    </view>
+
+    <!-- 连接 · 共振 关系网络 -->
+    <view wx:if="{{relationGraphView}}" class="rel-wrap">
+      <view class="rel-head">
+        <text class="rel-eyebrow">连接 · 共振</text>
+        <text class="rel-eyebrow">关系网络</text>
+      </view>
+
+      <view class="rel-canvas">
+        <view class="rel-ring r1"></view>
+        <view class="rel-ring r2"></view>
+
+        <!-- 中心：最新加入的伙伴 -->
+        <view
+          class="rel-center"
+          data-id="{{relationGraphView.center.id}}"
+          data-slug="{{relationGraphView.center.slug || ''}}"
+          bindtap="onTapCreator"
+        >
+          <image wx:if="{{relationGraphView.center.avatarUrl}}" class="rel-center-img" src="{{relationGraphView.center.avatarUrl}}" mode="aspectFill" />
+          <view wx:else class="rel-center-glyph nf-serif">{{relationGraphView.center.glyph}}</view>
+          <text class="rel-center-name">{{relationGraphView.center.name}}</text>
+        </view>
+
+        <!-- 周围可能相遇的树 -->
+        <view
+          wx:for="{{relationGraphView.neighbors}}"
+          wx:key="id"
+          class="rel-node"
+          style="left:{{item.leftPct}};top:{{item.topPct}};"
+          data-id="{{item.id}}"
+          data-slug="{{item.slug || ''}}"
+          bindtap="onTapCreator"
+        >
+          <image wx:if="{{item.avatarUrl}}" class="rel-node-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <view wx:else class="rel-node-glyph nf-serif">{{item.glyph}}</view>
+          <text class="rel-node-name">{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="rel-caption">
+        <text>这是 </text>
+        <text class="rel-caption-name">{{relationGraphView.center.name}}</text>
+        <text> 加入后，森林里浮现出的 {{relationGraphView.count}} 棵可能相遇的树。</text>
+      </view>
+      <view class="rel-links">
+        <text class="section-link-text" data-id="creators" bindtap="onTapEntrance">看看整片森林 →</text>
+        <text class="section-link-sky" bindtap="onGoSky">仰望附近星空 →</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- [6] WHY NEARBY FOREST · 山坡独树意象、理念片与来处 -->
   <view class="home-section">
     <view class="origin-art-card">
       <view class="origin-trunk"></view>
       <view class="origin-canopy"></view>
-      <text class="origin-art-caption nf-serif">一棵独立生长的树，rooting in the nearby</text>
+      <view class="film-glass-btn" bindtap="onOpenFilm">
+        <text>▶ 观看理念片</text>
+      </view>
     </view>
 
     <view class="origin-copy">
@@ -190,7 +259,7 @@
     </view>
   </view>
 
-  <!-- [6] 广场共创与 Aha Moment 轻引导 -->
+  <!-- [7] 广场共创与 Aha Moment 轻引导 -->
   <view wx:if="{{upcomingEvents.length > 0 || featuredShare}}" class="home-section">
     <view wx:if="{{upcomingEvents.length > 0}}" class="upcoming-wrap">
       <view class="nf-section-head" style="margin-top:0;">
@@ -222,10 +291,41 @@
     </view>
   </view>
 
+  <!-- [8] 种下你的种子（对齐主站 #join 尾章） -->
+  <view class="join-section">
+    <view class="join-card">
+      <text class="join-heading nf-serif">每一棵树，都从一颗种子开始</text>
+      <text class="join-lede">把正在发芽的自己，轻轻放进森林</text>
+      <text class="join-benefits">
+        种下后你会拥有：自己的节点卡与同频伙伴 AI 推荐、<text class="join-accent">个性化 phil-coach</text>——记得你的专属虚拟陪伴教练，以及更多正在生长的服务。
+      </text>
+      <view class="join-cta-btn" bindtap="onCopyJoin">复制官网网址，去成为一棵树 →</view>
+    </view>
+  </view>
+
   <!-- 页底品牌与完整版复制链接 -->
   <view class="home-footer">
     <text class="home-footer-brand nf-serif">附近森林 · Nearby Forest</text>
     <text class="home-footer-tag">让独立的个体彼此连接、流动、共创。</text>
     <text class="home-footer-copy" bindtap="onCopySite">复制官网链接（{{brand.displayDomain}}）→</text>
+  </view>
+
+  <!-- 理念片按需播放浮层 -->
+  <view wx:if="{{showFilmModal}}" class="film-modal">
+    <view class="film-modal-bar">
+      <view>
+        <text class="film-modal-brand nf-serif">附近森林</text>
+        <text class="film-modal-sub">理念片</text>
+      </view>
+      <view class="film-modal-close" bindtap="onCloseFilm">关闭</view>
+    </view>
+    <video
+      class="film-modal-video"
+      src="{{heroFilmUrl}}"
+      poster="{{heroImageUrl}}"
+      controls
+      autoplay
+      show-fullscreen-btn
+    />
   </view>
 </view>

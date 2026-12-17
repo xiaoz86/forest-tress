@@ -4,6 +4,7 @@
     <text class="nf-title-lg creators-title">每一棵树，都是一位正在创造的人</text>
     <text class="nf-body">走近一棵树，看见 TA 正在做的事；已开放个人网站的，会直接带你进入 TA 的个人空间。</text>
     <text wx:if="{{total > 0}}" class="creators-count">森林里已有 {{total}} 棵树</text>
+    <view class="sky-pill-entry" bindtap="onOpenSky">✦ 抬头看附近星空 →</view>
   </view>
 
   <!-- 搜索栏 -->
@@ -118,6 +119,12 @@
         </view>
       </view>
     </view>
+  </view>
+
+  <view class="shelf-box" bindtap="onOpenLaunch">
+    <text class="shelf-eyebrow">作品书架</text>
+    <text class="shelf-body">公众号、播客、产品、长文和项目片段，会慢慢在每棵树旁边长出来。</text>
+    <text class="shelf-cta">读上线手记 →</text>
   </view>
 
   <view class="join-box">

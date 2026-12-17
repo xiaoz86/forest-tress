@@ -39,8 +39,23 @@
     <text>{{errorText}}</text>
   </view>
 
-  <!-- 匿名 8 轮 / 续期 / 完整档案温柔引导卡片 -->
-  <view wx:if="{{gateType}}" class="pc-gate-card">
+  <!-- 免费体验通道超时 / 匿名 8 轮 / 续期温柔引导卡片 -->
+  <view wx:if="{{gateType === 'timeout'}}" class="pc-gate-card">
+    <text class="pc-gate-eyebrow">需要更充裕的思考时间</text>
+    <text class="pc-gate-title nf-book">去线上浏览器网页，完整畅聊</text>
+    <text class="pc-gate-body">
+      phil-coach 这句回应思考时间稍长，超过了小程序免费体验通道的单次等待上限。你刚才写下的话已原样保留在输入框里，复制官网链接到手机浏览器打开即可无超时深聊，还能使用语音回复与「留住这一段」长期记忆。
+    </text>
+    <view class="pc-gate-actions">
+      <view class="pc-gate-btn is-primary" bindtap="onCopyCoachWeb">复制链接去浏览器打开（推荐）</view>
+      <view wx:if="{{draft || thread.length > 0}}" class="pc-gate-btn" bindtap="onCopyDraftOrThread">
+        {{thread.length > 0 ? '复制整段对话与刚才写的话' : '复制刚才写的话（方便粘贴）'}}
+      </view>
+      <view class="pc-gate-btn" bindtap="onRetrySend">在小程序内再试一次</view>
+    </view>
+  </view>
+
+  <view wx:elif="{{gateType}}" class="pc-gate-card">
     <text class="pc-gate-eyebrow">继续之前</text>
     <text class="pc-gate-title nf-book">
       {{gateType === 'trial-ended' ? '免费试用期已结束' : '先确认是你，再接着聊'}}
@@ -97,11 +112,15 @@
       <text class="pc-trust-text">不是心理咨询 · 对话默认不保存 · </text>
       <text class="pc-trust-link" bindtap="onScrollToAbout">开口之前想知道的 ↓</text>
     </view>
+    <view class="pc-web-bridge" bindtap="onCopyCoachWeb">
+      <text>需要语音陪伴或长思考对话？复制链接去浏览器打开完整版 ↗</text>
+    </view>
   </view>
 
   <!-- 已开口时：带走对话与加入森林操作链 -->
   <view wx:else class="pc-session-actions">
     <text class="pc-action-link" bindtap="onCopyThread">{{copied ? '已复制' : '把这段留给自己'}}</text>
+    <text class="pc-action-plum" bindtap="onCopyCoachWeb">去浏览器打开完整版 ↗</text>
     <text class="pc-action-plum" bindtap="onCopyJoinWeb">成为森林里的一棵树</text>
   </view>
 

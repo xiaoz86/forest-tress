@@ -1,6 +1,6 @@
 <view class="nf-page about-page">
   <view wx:if="{{usingFallback}}" class="nf-banner-note">
-    当前显示森林精选内容。下拉刷新即可查看实时开放报名的广场活动。
+    当前显示森林精选内容。下拉刷新即可查看实时开放报名的广场活动与完整分享。
   </view>
 
   <!-- 顶部温润白底胶囊分段器 -->
@@ -14,7 +14,7 @@
       class="seg-tab {{section === 'origin' ? 'is-active' : ''}}"
       data-section="origin"
       bindtap="onSwitchSection"
-    >森林来处</view>
+    >生态社区 · 来处</view>
   </view>
 
   <!-- ══ 分栏一：社区广场 ══ -->
@@ -25,98 +25,188 @@
       <text class="nf-body">成员发起的活动，与每个人的 Aha Moment：在这里遇见正在发生的事。</text>
     </view>
 
-    <view class="nf-section-head">
-      <text class="nf-title-md">发起吧 · 正在报名的活动</text>
-      <text class="nf-muted">{{square.events.length}} 场</text>
-    </view>
-
-    <view wx:if="{{square.events.length === 0}}" class="nf-paper-card empty-card">
-      <text class="nf-body">近期开放报名的共创活动正在筹备中，也可以直接去「创造者」主页看看伙伴们常设的支持与工作坊。</text>
-    </view>
-
-    <view wx:else class="stack">
+    <!-- 对齐网页端工具条：发起吧 / Aha Moment 子标签切换 -->
+    <view class="square-subbar">
       <view
-        wx:for="{{square.events}}"
-        wx:key="id"
-        class="nf-paper-card event-card"
-        data-id="{{item.host.id}}"
-        bindtap="onOpenHostSpace"
+        class="subbar-btn {{squareTab === 'events' ? 'is-active' : ''}}"
+        data-tab="events"
+        bindtap="onSwitchSquareTab"
       >
-        <image wx:if="{{item.coverUrl}}" class="event-cover" src="{{item.coverUrl}}" mode="aspectFill" />
-        <view class="event-meta-top">
-          <text class="nf-pill">{{item.feeText}} · {{item.modeLabel}}</text>
-          <text class="nf-muted">{{item.timeText}}</text>
-        </view>
-        <text class="event-title nf-serif">{{item.title}}</text>
-        <text class="nf-muted">发起人：{{item.host.name}}{{item.place ? ' · ' + item.place : ''}}</text>
-        <text wx:if="{{item.left !== null}}" class="nf-muted">已报名 {{item.taken}} 人 · 剩余 {{item.left}} 名额</text>
-        <text class="event-go">查看发起人空间 →</text>
+        <text>发起吧</text>
+        <text class="subbar-count">{{square.events.length}}</text>
+      </view>
+      <view
+        class="subbar-btn {{squareTab === 'aha' ? 'is-active' : ''}}"
+        data-tab="aha"
+        bindtap="onSwitchSquareTab"
+      >
+        <text>Aha Moment</text>
+        <text class="subbar-count">{{square.shares.length}}</text>
       </view>
     </view>
 
-    <view class="nf-section-head">
-      <text class="nf-title-md">{{square.shareMeta.eyebrow || 'Aha Moment'}} · 真实分享</text>
-    </view>
-
-    <view class="nf-paper-card intro-card">
-      <text class="share-head-title nf-serif">{{square.shareMeta.title}}</text>
-      <text class="nf-body">{{square.shareMeta.intro}}</text>
-    </view>
-
-    <view class="stack" style="margin-top:22rpx;">
-      <view wx:for="{{square.shares}}" wx:key="id" class="nf-paper-card share-item">
-        <image wx:if="{{item.posterUrl}}" class="share-poster" src="{{item.posterUrl}}" mode="aspectFill" />
-        <text class="share-badge">{{item.badgeLabel}}</text>
-        <text class="share-title nf-serif">{{item.title}}</text>
-        <text wx:if="{{item.question}}" class="share-question nf-serif">「{{item.question}}」</text>
-        <text wx:if="{{item.summary}}" class="nf-body">{{item.summary}}</text>
-        <text wx:if="{{item.note}}" class="share-note">{{item.note}}</text>
-
-        <view wx:if="{{item.hasLongArticle && expandedShareId === item.id}}" class="article-box">
-          <text wx:for="{{item.paragraphs}}" wx:for-item="para" wx:key="*this" class="article-para">{{para}}</text>
+    <!-- 子分栏：发起吧 -->
+    <view wx:if="{{squareTab === 'events'}}">
+      <view wx:if="{{square.events.length === 0}}" class="nf-paper-card empty-card">
+        <text class="empty-title nf-serif">暂时还没有正在报名的活动</text>
+        <text class="nf-body" style="display:block;margin-top:12rpx;">发布自己的个人网站后，成员可以随时发起共创活动并挂到广场上；也可以先切到右侧「Aha Moment」阅读真实分享。</text>
+        <view class="empty-actions">
+          <view class="sub-cta-btn" bindtap="onCopyEventCreate">去网页端发起一场 →</view>
+          <view class="sub-ghost-btn" data-tab="aha" bindtap="onSwitchSquareTab">先看 Aha Moment</view>
         </view>
+      </view>
 
-        <view class="share-actions">
-          <text
-            wx:if="{{item.hasLongArticle}}"
-            class="share-link"
-            data-id="{{item.id}}"
-            bindtap="onToggleArticle"
-          >{{expandedShareId === item.id ? '收起正文' : '展开阅读正文 →'}}</text>
-          <text
-            class="share-link"
-            data-url="{{item.webUrl}}"
-            bindtap="onCopyShareUrl"
-          >复制网页阅读链接</text>
+      <view wx:else class="stack">
+        <view
+          wx:for="{{square.events}}"
+          wx:key="id"
+          class="nf-paper-card event-card"
+          data-id="{{item.host.id}}"
+          bindtap="onOpenHostSpace"
+        >
+          <image wx:if="{{item.coverUrl}}" class="event-cover" src="{{item.coverUrl}}" mode="aspectFill" />
+          <view class="event-meta-top">
+            <text class="nf-pill">{{item.feeText}} · {{item.modeLabel}}</text>
+            <text class="nf-muted">{{item.timeText}}</text>
+          </view>
+          <text class="event-title nf-serif">{{item.title}}</text>
+          <text class="nf-muted">发起人：{{item.host.name}}{{item.place ? ' · ' + item.place : ''}}</text>
+          <text wx:if="{{item.left !== null}}" class="nf-muted">已报名 {{item.taken}} 人 · 剩余 {{item.left}} 名额</text>
+          <text class="event-go">查看发起人空间 →</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 子分栏：Aha Moment -->
+    <view wx:else>
+      <view class="nf-paper-card intro-card">
+        <text class="share-head-title nf-serif">{{square.shareMeta.title}}</text>
+        <text class="nf-body">{{square.shareMeta.intro}}</text>
+      </view>
+
+      <view class="stack" style="margin-top:24rpx;">
+        <view wx:for="{{square.shares}}" wx:key="id" class="nf-paper-card share-item">
+          <!-- 视频播放器（按需点击加载） -->
+          <view wx:if="{{item.isVideo}}" class="share-video-wrap">
+            <video
+              wx:if="{{loadedVideos[item.id]}}"
+              class="share-video"
+              src="{{item.mediaUrl}}"
+              poster="{{item.posterUrl || ''}}"
+              controls
+              autoplay
+              show-fullscreen-btn
+            />
+            <view wx:else class="share-video-poster" data-id="{{item.id}}" bindtap="onActivateShareVideo">
+              <image wx:if="{{item.posterUrl}}" class="share-poster-inner" src="{{item.posterUrl}}" mode="aspectFill" />
+              <view class="video-play-mask">
+                <text class="video-play-pill">▶ 点击播放分享影片</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 封面图片（点击放大预览） -->
+          <image
+            wx:elif="{{item.coverImageUrl}}"
+            class="share-poster"
+            src="{{item.coverImageUrl}}"
+            mode="aspectFill"
+            data-src="{{item.coverImageUrl}}"
+            bindtap="onPreviewImage"
+          />
+
+          <text class="share-badge">{{item.badgeLabel}}</text>
+          <text class="share-title nf-serif">{{item.title}}</text>
+          <text wx:if="{{item.question}}" class="share-question nf-serif">「{{item.question}}」</text>
+          <text wx:if="{{item.summary}}" class="nf-body">{{item.summary}}</text>
+          <text wx:if="{{item.note}}" class="share-note">{{item.note}}</text>
+
+          <!-- 完整富文本长文（标题 / 引用 / 全文段落 / 插图，零截断） -->
+          <view wx:if="{{item.hasLongArticle && expandedShareId === item.id}}" class="article-box">
+            <block wx:for="{{item.blocks}}" wx:for-item="blk" wx:for-index="bIdx" wx:key="bIdx">
+              <text wx:if="{{blk.type === 'heading'}}" class="article-h nf-serif">{{blk.text}}</text>
+              <text wx:elif="{{blk.type === 'quote'}}" class="article-quote nf-serif">{{blk.text}}</text>
+              <image
+                wx:elif="{{blk.type === 'image'}}"
+                class="article-img"
+                src="{{blk.url}}"
+                mode="widthFix"
+                lazy-load
+                data-src="{{blk.url}}"
+                bindtap="onPreviewImage"
+              />
+              <text wx:else class="article-para" user-select>{{blk.text}}</text>
+            </block>
+          </view>
+
+          <view class="share-actions">
+            <text
+              wx:if="{{item.hasLongArticle}}"
+              class="share-link"
+              data-id="{{item.id}}"
+              bindtap="onToggleArticle"
+            >{{expandedShareId === item.id ? '收起正文' : '展开阅读完整图文 →'}}</text>
+            <text
+              class="share-link"
+              data-url="{{item.webUrl}}"
+              bindtap="onCopyShareUrl"
+            >复制网页阅读链接</text>
+          </view>
         </view>
       </view>
     </view>
   </view>
 
-  <!-- ══ 分栏二：森林来处 ══ -->
+  <!-- ══ 分栏二：生态社区 · 森林来处（完整覆盖主站 /about 全部 7 节） ══ -->
   <view wx:else>
+    <!-- 1. 缘起 -->
     <view class="origin-hero">
-      <text class="nf-eyebrow">Origin · 附近森林的来处</text>
-      <text class="nf-title-lg" style="margin-top:16rpx;">{{about.title}}</text>
+      <text class="nf-eyebrow">Origin · 缘起</text>
+      <text class="nf-title-lg" style="margin-top:14rpx;">{{about.title}}</text>
     </view>
 
-    <view class="stack" style="margin-top:28rpx;">
+    <view class="stack" style="margin-top:26rpx;">
       <view wx:for="{{about.originSections}}" wx:key="heading" class="nf-paper-card">
         <text class="origin-heading nf-serif">{{item.heading}}</text>
-        <text wx:for="{{item.paragraphs}}" wx:for-item="p" wx:key="*this" class="nf-body origin-para">{{p}}</text>
+        <text
+          wx:for="{{item.paragraphs}}"
+          wx:for-item="p"
+          wx:key="*this"
+          class="nf-body origin-para {{item.heading === '引言' || item.heading === '核心信念' ? 'is-highlight nf-serif' : ''}}"
+        >{{p}}</text>
       </view>
     </view>
 
+    <!-- 2. 生态理念 -->
     <view class="nf-section-head">
       <text class="nf-title-md">{{about.philosophyTitle}}</text>
     </view>
     <view class="stack">
       <view wx:for="{{about.philosophyItems}}" wx:key="title" class="nf-paper-card">
+        <text class="phil-index">0{{index + 1}}</text>
         <text class="phil-title nf-serif">{{item.title}}</text>
         <text class="nf-body">{{item.description}}</text>
       </view>
     </view>
 
+    <!-- 3. 连接故事 (voices.md) -->
+    <view class="voices-band">
+      <text class="voices-eyebrow">连接故事 · VOICES</text>
+      <text class="voices-title nf-serif">{{about.voicesTitle}}</text>
+      <text wx:if="{{about.voicesDescription}}" class="voices-desc">{{about.voicesDescription}}</text>
+      <view class="voices-list">
+        <view wx:for="{{about.voicesItems}}" wx:key="names" class="voice-card">
+          <text class="voice-label">{{item.label}}</text>
+          <text class="voice-text nf-serif">「{{item.text}}」</text>
+          <view class="voice-foot">
+            <text class="voice-names">{{item.names}}</text>
+            <text wx:if="{{item.tag}}" class="voice-tag">{{item.tag}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 4. 运作方式 (how-it-works.md) -->
     <view class="nf-section-head">
       <text class="nf-title-md">{{about.howItWorksTitle}}</text>
     </view>
@@ -125,13 +215,66 @@
         <text class="nf-pill">第 {{item.step || (index + 1)}} 步</text>
         <text class="phil-title nf-serif" style="margin-top:14rpx;">{{item.title}}</text>
         <text class="nf-body">{{item.description}}</text>
+        <view wx:if="{{item.tags && item.tags.length > 0}}" class="step-tags">
+          <text wx:for="{{item.tags}}" wx:for-item="tg" wx:key="*this" class="step-tag">{{tg}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 5. 线下发生 (offline.md) -->
+    <view class="nf-section-head">
+      <text class="nf-title-md">{{about.offlineTitle}}</text>
+    </view>
+    <text wx:if="{{about.offlineDescription}}" class="nf-muted" style="display:block;margin-bottom:20rpx;">{{about.offlineDescription}}</text>
+    <view class="offline-grid">
+      <view wx:for="{{about.offlineItems}}" wx:key="title" class="nf-paper-card offline-card">
+        <text class="phil-index">0{{index + 1}}</text>
+        <text class="phil-title nf-serif">{{item.title}}</text>
+        <text class="nf-body">{{item.description}}</text>
+      </view>
+    </view>
+
+    <!-- 6. 织一张网 -->
+    <view class="nf-paper-card net-card">
+      <text class="nf-eyebrow">织一张网</text>
+      <text class="nf-title-md" style="margin-top:12rpx;">{{about.netTitle}}</text>
+      <text class="net-lead nf-serif">{{about.netLead}}</text>
+      <text wx:for="{{about.netParagraphs}}" wx:key="*this" class="nf-body origin-para">{{item}}</text>
+      <text class="net-quote nf-serif">{{about.netQuote}}</text>
+    </view>
+
+    <!-- 7. 社群联结 & 联系两位创始人（点击放大可长按识别微信二维码） -->
+    <view class="nf-paper-card community-card">
+      <text class="nf-eyebrow">社群联结 · 联系我们</text>
+      <text class="nf-title-md" style="margin-top:12rpx;">{{about.community.title}}</text>
+      <view style="margin-top:16rpx;">
+        <text wx:for="{{about.community.paragraphs}}" wx:key="*this" class="nf-body origin-para">{{item}}</text>
+      </view>
+
+      <view class="contact-divider"></view>
+      <text class="phil-title nf-serif">{{about.community.contactTitle}}</text>
+      <text class="nf-body" style="display:block;margin-bottom:24rpx;">{{about.community.contactDesc}}</text>
+
+      <view class="founders-grid">
+        <view
+          wx:for="{{about.community.founders}}"
+          wx:key="name"
+          class="founder-qr-card"
+          data-src="{{item.qrUrl}}"
+          bindtap="onPreviewFounderQr"
+        >
+          <image class="founder-qr-img" src="{{item.qrUrl}}" mode="aspectFit" />
+          <text class="founder-qr-name nf-serif">{{item.name}}</text>
+          <text class="founder-qr-role">{{item.role}}</text>
+          <text class="founder-qr-tip">点击放大长按识别 ↗</text>
+        </view>
       </view>
     </view>
 
     <view class="nf-paper-card" style="margin-top:34rpx;background:#ebe6d8;">
       <text class="phil-title nf-serif">来到完整版附近森林</text>
       <text class="nf-body" style="display:block;margin-bottom:24rpx;">在浏览器打开官网，可以注册你的节点树、体验带长期记忆与语音陪伴的 phil-coach，以及用「小芽」整理个人网站。</text>
-      <button class="nf-btn-primary" bindtap="onCopySite">复制官网链接（nearby-forest.club）</button>
+      <button class="nf-btn-primary" bindtap="onCopySite">复制「种下一棵树」官网链接</button>
     </view>
   </view>
 </view>

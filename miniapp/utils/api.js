@@ -240,6 +240,16 @@ function requestViaCloud({ method = 'GET', path, query, body, token, timeoutMs =
         if (settled) return;
         settled = true;
         clearTimeout(timer);
+        const msg = String((err && (err.errMsg || err.message)) || '');
+        const isTimeout = /TIME_LIMIT_EXCEEDED|-504003|504003|timed?\s*out|timeout/i.test(msg);
+        if (isTimeout) {
+          reject(Object.assign(new Error('cloud-timeout'), {
+            status: 504,
+            apiError: 'cloud-timeout',
+            rawErr: err,
+          }));
+          return;
+        }
         reject(err || new Error('cloud-call-failed'));
       },
     });
@@ -308,8 +318,13 @@ async function postPhilCoach({ pathId, messages }) {
       timeoutMs: 58000,
     });
   } catch (cloudErr) {
-    // 业务闸门（如匿名满 8 轮 / 限流 / 参数校验）直接向上抛出，不走无谓重试
-    if (cloudErr && cloudErr.status && cloudErr.status < 500 && cloudErr.status !== 404) {
+    // 业务闸门或免费体验云函数 3 秒超时：立即抛出由页面直接呈现温柔的浏览器打开引导，不做无效等待
+    const apiErr = (cloudErr && (cloudErr.apiError || cloudErr.message)) || '';
+    if (
+      apiErr === 'cloud-timeout' ||
+      apiErr === 'timeout' ||
+      (cloudErr && cloudErr.status && cloudErr.status < 500 && cloudErr.status !== 404)
+    ) {
       throw cloudErr;
     }
     if (getEnvVersion() === 'develop') {

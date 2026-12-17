@@ -1,0 +1,147 @@
+<view class="sky-page">
+  <view class="sky-hero">
+    <text class="sky-eyebrow">CREATOR SKY · 附近森林上空</text>
+    <text class="sky-title nf-serif">创造者星空</text>
+    <text class="sky-lead">我们聚在一起，就像星辰。在行动与成长间越发明亮，也在别人的光与温暖间，交相辉映。</text>
+    <text wx:if="{{total > 0}}" class="sky-status">今夜，附近森林上空有 {{total}} 颗星正在发光。</text>
+  </view>
+
+  <!-- 搜星 -->
+  <view class="sky-search-row">
+    <input
+      class="sky-search-input"
+      placeholder="寻找一颗星：名字、城市、正在做的事..."
+      placeholder-style="color:rgba(218,228,236,0.45);"
+      value="{{query}}"
+      bindinput="onSearchInput"
+    />
+    <view wx:if="{{query || lens !== 'all'}}" class="sky-reset-btn" bindtap="onResetSearch">重置</view>
+  </view>
+
+  <!-- 观星镜头切换 -->
+  <scroll-view scroll-x class="lens-scroll">
+    <view class="lens-row">
+      <view class="lens-chip {{lens === 'all' ? 'is-active' : ''}}" data-lens="all" bindtap="onSelectLens">全部星辰</view>
+      <view class="lens-chip {{lens === 'nearby' ? 'is-active' : ''}}" data-lens="nearby" bindtap="onSelectLens">今夜靠近的星</view>
+      <view class="lens-chip {{lens === 'constellation' ? 'is-active' : ''}}" data-lens="constellation" bindtap="onSelectLens">正在形成的星座</view>
+      <view class="lens-chip {{lens === 'rising' ? 'is-active' : ''}}" data-lens="rising" bindtap="onSelectLens">新升起的星</view>
+    </view>
+  </scroll-view>
+
+  <view wx:if="{{errorNote}}" class="sky-error">{{errorNote}}</view>
+
+  <!-- 镜头说明 & 星座选择 -->
+  <view wx:if="{{lens === 'nearby'}}" class="lens-note">
+    <text>{{nearbyTopicsText}}</text>
+  </view>
+  <view wx:elif="{{lens === 'rising'}}" class="lens-note">
+    <text>最近来到森林的人。他们的光刚从地平线上亮起来，还在找自己的位置。</text>
+  </view>
+  <view wx:elif="{{lens === 'constellation' && constellations.length > 0}}" class="const-list">
+    <view
+      wx:for="{{constellations}}"
+      wx:key="id"
+      class="const-card {{activeConstellationId === item.id ? 'is-active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectConstellation"
+    >
+      <view class="const-head">
+        <text class="const-name nf-serif">✦ {{item.name}}</text>
+        <text class="const-count">{{item.memberCount}} 颗星</text>
+      </view>
+      <text wx:if="{{item.note}}" class="const-note">{{item.note}}</text>
+    </view>
+  </view>
+
+  <!-- 夜空交互画布 -->
+  <view class="sky-canvas">
+    <view class="sky-glow-a"></view>
+    <view class="sky-glow-b"></view>
+
+    <view wx:if="{{loading}}" class="sky-loading">
+      <text>正在仰望今夜的星空…</text>
+    </view>
+
+    <view
+      wx:for="{{stars}}"
+      wx:key="id"
+      class="star-node {{item.lit ? 'is-lit' : 'is-dim'}} {{item.isSelected ? 'is-selected' : ''}}"
+      style="left:{{item.xPct}};top:{{item.yPct}};"
+      data-id="{{item.id}}"
+      bindtap="onTapStar"
+    >
+      <view class="star-dot" style="width:{{item.starSize}};height:{{item.starSize}};"></view>
+      <text wx:if="{{item.lit}}" class="star-name">{{item.name}}</text>
+    </view>
+  </view>
+
+  <!-- 选中星光详情抽屉 -->
+  <view wx:if="{{selectedStar}}" class="star-panel">
+    <view class="panel-top">
+      <view>
+        <text class="panel-sub">正在生长的创造者</text>
+        <text class="panel-name nf-serif">{{selectedStar.name}}{{selectedStar.city ? ' · ' + selectedStar.city : ''}}</text>
+      </view>
+      <view class="panel-close" bindtap="onClosePanel">关闭</view>
+    </view>
+
+    <view wx:if="{{selectedStar.doing}}" class="panel-sec">
+      <text class="panel-label">最近正在做什么</text>
+      <text class="panel-text">{{selectedStar.doing}}</text>
+    </view>
+    <view wx:if="{{selectedStar.offer}}" class="panel-sec">
+      <text class="panel-label">可以提供什么</text>
+      <text class="panel-text">{{selectedStar.offer}}</text>
+    </view>
+    <view wx:if="{{selectedStar.seeking}}" class="panel-sec">
+      <text class="panel-label">愿意连接什么</text>
+      <text class="panel-text">{{selectedStar.seeking}}</text>
+    </view>
+    <view wx:if="{{selectedStar.moment}}" class="panel-sec">
+      <text class="panel-label">TA 生命里的一个美的时刻</text>
+      <text class="panel-text panel-quote nf-serif">「{{selectedStar.moment}}」</text>
+    </view>
+    <view wx:if="{{selectedStar.create}}" class="panel-sec">
+      <text class="panel-label">TA 想创造或守护的</text>
+      <text class="panel-text">{{selectedStar.create}}</text>
+    </view>
+    <view wx:if="{{selectedStar.seed}}" class="panel-sec">
+      <text class="panel-label">TA 心里的那颗种子</text>
+      <text class="panel-text">{{selectedStar.seed}}</text>
+    </view>
+    <view wx:if="{{selectedStar.keywordsLine}}" class="panel-sec">
+      <text class="panel-label">TA 的星轨</text>
+      <text class="panel-orbit">{{selectedStar.keywordsLine}}</text>
+    </view>
+
+    <view class="panel-cta" bindtap="onOpenSpace">查看 TA 的森林主页 →</view>
+  </view>
+
+  <!-- 亮起的星列表（方便直接点击名字查看） -->
+  <view wx:if="{{highlightedStars.length > 0}}" class="star-list-sec">
+    <text class="star-list-title">点一颗星走近看看（{{highlightedStars.length}}）</text>
+    <view class="star-pills">
+      <view
+        wx:for="{{highlightedStars}}"
+        wx:key="id"
+        class="star-pill {{selectedStar && selectedStar.id === item.id ? 'is-selected' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onTapStar"
+      >
+        <text class="star-pill-dot">✦</text>
+        <text>{{item.name}}</text>
+        <text wx:if="{{item.city}}" class="star-pill-city">· {{item.city}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部致谢与互通入口 -->
+  <view class="sky-closing">
+    <text class="sky-quote nf-serif">树向下扎根，星向上发光。</text>
+    <text class="sky-fair-note">星的位置、大小、明暗均由创造者标识稳定生成，视觉大小只模拟夜空里的微光感，不表示人气、付费或推荐权重。</text>
+    <view class="sky-footer-actions">
+      <text class="sky-link" bindtap="onGoCreators">也可以走进创造者平台 →</text>
+      <text class="sky-link-warm" bindtap="onCopyJoin">点亮属于我的星</text>
+    </view>
+  </view>
+</view>

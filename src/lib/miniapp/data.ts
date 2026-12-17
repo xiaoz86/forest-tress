@@ -1,13 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import matter from 'gray-matter';
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { getContent } from '@/lib/content';
 import { fetchMeditationContent, prepareClientContent } from '@/lib/meditations';
+import { buildRelationGraph } from '@/lib/network';
 import { fetchListedNodes, isListed } from '@/lib/nodeVisibility';
 import { getSiteOrigin } from '@/lib/notify';
+import { toPublicGraph } from '@/lib/publicNode';
 import { fetchShareContent, getFeaturedShare, getPublishedShares, getShareBadgeLabel, type ShareEntry } from '@/lib/shares';
+import { pickNearby, pickRising, toSkyStars } from '@/lib/sky';
+import { resolveConstellations } from '@/lib/skyConstellations';
 import { fetchMember } from '@/lib/space/access';
 import { creatorLooks } from '@/lib/space/creatorLooks';
 import { listPublicEvents } from '@/lib/space/events';
+import { isDisplayableImage } from '@/lib/space/story';
 import { applySpaceVisibility, applySpaceVisibilityMany } from '@/lib/space/platformVisibility';
 import { defaultSettings, findBySlugOrPrevious, getSettings, spaceMode } from '@/lib/space/settings';
 import { themeOf } from '@/lib/space/share';
@@ -24,6 +32,13 @@ import {
   type MiniappCreatorCard,
   type MiniappSpaceView,
 } from './serialize';
+
+export type MiniappRichBlock = {
+  type: 'heading' | 'quote' | 'paragraph' | 'image';
+  text?: string;
+  url?: string;
+  alt?: string;
+};
 
 async function fetchListedSafe(): Promise<NodeCard[]> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -45,6 +60,76 @@ function toAbsoluteOriginUrl(url: string | null | undefined, origin: string): st
   return null;
 }
 
+function stripInlineMarkdown(s: string): string {
+  return s
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .trim();
+}
+
+function parseMarkdownBlocks(md: string | undefined, origin: string): MiniappRichBlock[] {
+  if (!md) return [];
+  const blocks: MiniappRichBlock[] = [];
+  const lines = md.split('\n');
+  let paragraphBuf: string[] = [];
+
+  const flushParagraph = () => {
+    if (!paragraphBuf.length) return;
+    const text = stripInlineMarkdown(paragraphBuf.join(' ').replace(/\s+/g, ' '));
+    if (text) blocks.push({ type: 'paragraph', text });
+    paragraphBuf = [];
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line === '---') {
+      flushParagraph();
+      continue;
+    }
+
+    const imgMatch = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/.exec(line);
+    if (imgMatch) {
+      flushParagraph();
+      const absUrl = toAbsoluteOriginUrl(imgMatch[2], origin);
+      if (absUrl) {
+        blocks.push({ type: 'image', url: absUrl, alt: imgMatch[1].trim() });
+      }
+      continue;
+    }
+
+    const hMatch = /^#{1,4}\s+(.+)$/.exec(line);
+    if (hMatch) {
+      flushParagraph();
+      const text = stripInlineMarkdown(hMatch[1]);
+      if (text) blocks.push({ type: 'heading', text });
+      continue;
+    }
+
+    if (line.startsWith('>')) {
+      flushParagraph();
+      const text = stripInlineMarkdown(line.replace(/^>\s?/, ''));
+      if (text) blocks.push({ type: 'quote', text });
+      continue;
+    }
+
+    // 表格跳过，保留文字列表与正文
+    if (/^\|.*\|$/.test(line)) {
+      flushParagraph();
+      continue;
+    }
+
+    const normalized = line
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+      .replace(/^[-*]\s+/, '· ')
+      .trim();
+    if (normalized) {
+      paragraphBuf.push(normalized);
+    }
+  }
+  flushParagraph();
+  return blocks;
+}
+
 function markdownToParagraphs(md: string | undefined): string[] {
   if (!md) return [];
   return md
@@ -59,11 +144,14 @@ function markdownToParagraphs(md: string | undefined): string[] {
         .replace(/\n+/g, ' ')
         .trim(),
     )
-    .filter(Boolean)
-    .slice(0, 12);
+    .filter(Boolean);
 }
 
 function serializeShareItem(share: ShareEntry, origin: string) {
+  const mediaUrl = toAbsoluteOriginUrl(share.mediaUrl, origin);
+  const posterUrl = toAbsoluteOriginUrl(share.posterUrl, origin);
+  const coverImageUrl = posterUrl || (share.mediaKind !== 'video' ? mediaUrl : null);
+
   return {
     id: share.id,
     title: share.title,
@@ -74,16 +162,19 @@ function serializeShareItem(share: ShareEntry, origin: string) {
     note: share.note,
     tags: share.tags,
     mediaKind: share.mediaKind,
-    posterUrl: toAbsoluteOriginUrl(share.posterUrl, origin),
+    mediaUrl,
+    posterUrl,
+    coverImageUrl,
     webUrl: toAbsoluteOriginUrl(share.href, origin) || `${origin.replace(/\/+$/, '')}/shares/${encodeURIComponent(share.id)}`,
     hasLongArticle: Boolean(share.articleBody),
     paragraphs: markdownToParagraphs(share.articleBody),
+    blocks: parseMarkdownBlocks(share.articleBody, origin),
   };
 }
 
-function parseListItems(content: string): Array<{ title: string; description: string; step?: string; tags?: string[] }> {
-  const items: Array<{ title: string; description: string; step?: string; tags?: string[] }> = [];
-  let current: { title: string; description: string; step?: string; tags?: string[] } | null = null;
+function parseListItems(content: string): Array<Record<string, string | string[]>> {
+  const items: Array<Record<string, string | string[]>> = [];
+  let current: Record<string, string | string[]> | null = null;
 
   for (const line of content.split('\n')) {
     const trimmed = line.trim();
@@ -96,22 +187,22 @@ function parseListItems(content: string): Array<{ title: string; description: st
     const val = body.slice(colon + 1).trim();
 
     if (isNew) {
-      if (current && current.title) items.push(current);
-      current = { title: '', description: '' };
+      if (current && Object.keys(current).length > 0) items.push(current);
+      current = {};
     }
     if (!current) continue;
 
-    if (key === 'tags' && val.startsWith('[') && val.endsWith(']')) {
-      current.tags = val
+    if (val.startsWith('[') && val.endsWith(']')) {
+      current[key] = val
         .slice(1, -1)
         .split(',')
         .map(s => s.trim().replace(/^["']|["']$/g, ''))
         .filter(Boolean);
-    } else if (key === 'title' || key === 'description' || key === 'step') {
+    } else {
       current[key] = val.replace(/^["']|["']$/g, '');
     }
   }
-  if (current && current.title) items.push(current);
+  if (current && Object.keys(current).length > 0) items.push(current);
   return items;
 }
 
@@ -188,7 +279,8 @@ export async function getMiniappCreators(
 
 export async function getMiniappHome(viewer: MiniappViewer) {
   const origin = getSiteOrigin();
-  const [creatorsRes, shareContent, events, meditationContent] = await Promise.all([
+  const [listed, creatorsRes, shareContent, events, meditationContent] = await Promise.all([
+    fetchListedSafe(),
     getMiniappCreators(viewer),
     fetchShareContent().catch(() => null),
     listSquareEvents(viewer, 'soon'),
@@ -199,6 +291,44 @@ export async function getMiniappHome(viewer: MiniappViewer) {
   const publishedShareCount = shareContent ? getPublishedShares(shareContent).length : 0;
   const safeMeditations = prepareClientContent(meditationContent, 'zh');
 
+  // 与 src/app/page.tsx 保持一致：基于最新加入且可见的在册成员构建首页共振关系网
+  const visiblePool = listed.filter(n => !n.name?.startsWith('___'));
+  const centerNode = visiblePool[0] || null;
+  const looks = centerNode ? await creatorLooks(visiblePool) : new Map();
+  let relationGraph: {
+    center: { id: string; name: string; city: string; avatarUrl: string | null; slug: string | null };
+    neighbors: Array<{ id: string; name: string; city: string; avatarUrl: string | null; slug: string | null; strength: string }>;
+  } | null = null;
+
+  if (centerNode && centerNode.id && visiblePool.length > 1) {
+    const rawGraph = buildRelationGraph(centerNode, visiblePool, Math.min(8, visiblePool.length - 1));
+    const pub = toPublicGraph(rawGraph);
+    const slugOf = (id?: string) => {
+      const href = id ? looks.get(id)?.spaceHref : null;
+      const m = href?.match(/^\/@([^/?#]+)/);
+      return m ? m[1] : null;
+    };
+    relationGraph = {
+      center: {
+        id: pub.center.id || centerNode.id,
+        name: pub.center.name || '新朋友',
+        city: pub.center.city || '',
+        avatarUrl: isDisplayableImage(pub.center.avatar_url) ? pub.center.avatar_url! : null,
+        slug: slugOf(pub.center.id || centerNode.id),
+      },
+      neighbors: pub.neighbors
+        .filter(n => !!n.id)
+        .map(n => ({
+          id: n.id!,
+          name: n.name || '森林伙伴',
+          city: n.city || '',
+          avatarUrl: isDisplayableImage(n.avatar_url) ? n.avatar_url! : null,
+          slug: slugOf(n.id),
+          strength: n.strength,
+        })),
+    };
+  }
+
   return {
     brand: {
       name: '附近森林',
@@ -207,6 +337,7 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       subtitle: '连接万千有温度的超级创造者——种下一棵树，让真正创造价值的人彼此看见、相遇、共创。',
       siteUrl: origin,
       displayDomain: origin.replace(/^https?:\/\//, ''),
+      heroFilmUrl: `${origin}/hero-film.mp4`,
       creatorCount: creatorsRes.total,
       eventCount: events.length,
       shareCount: publishedShareCount,
@@ -247,6 +378,7 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       },
     ],
     featuredCreators: creatorsRes.cards.slice(0, 6),
+    relationGraph,
     featuredShare: featuredShare ? serializeShareItem(featuredShare, origin) : null,
     upcomingEvents: events.slice(0, 3).map(e => ({
       id: e.id,
@@ -261,6 +393,90 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       hostId: e.host.id,
     })),
   };
+}
+
+export async function getMiniappSky(viewer: MiniappViewer) {
+  const listed = await fetchListedSafe();
+  if (!listed.length) {
+    return {
+      total: 0,
+      stars: [],
+      constellations: [],
+      nearbyIds: [] as string[],
+      nearbyMeta: { sharedTopics: [] as string[] },
+      risingIds: [] as string[],
+      slugMap: {} as Record<string, string>,
+    };
+  }
+
+  const [visibleNodes, looks] = await Promise.all([
+    applySpaceVisibilityMany(listed, viewer),
+    creatorLooks(listed),
+  ]);
+
+  const ordered = [...visibleNodes].sort((a, b) =>
+    String(a.created_at || '').localeCompare(String(b.created_at || '')),
+  );
+  const stars = toSkyStars(ordered);
+  const me = stars.find(s => s.id === viewer.viewerId) || null;
+  const constellations = await resolveConstellations(stars);
+  const nearby = pickNearby(stars, me);
+  const risingIds = pickRising(stars);
+
+  const slugMap: Record<string, string> = {};
+  for (const s of stars) {
+    const href = looks.get(s.id)?.spaceHref;
+    const m = href?.match(/^\/@([^/?#]+)/);
+    if (m) slugMap[s.id] = m[1];
+  }
+
+  return {
+    total: stars.length,
+    stars,
+    constellations,
+    nearbyIds: nearby.ids,
+    nearbyMeta: {
+      sharedTopics: nearby.sharedTopics,
+      complementary: nearby.complementary,
+      sameCity: nearby.sameCity,
+      personal: nearby.personal,
+    },
+    risingIds,
+    slugMap,
+  };
+}
+
+export async function getMiniappLaunch() {
+  const origin = getSiteOrigin();
+  const articlePath = path.join(process.cwd(), 'docs', 'launch-announcement.md');
+  try {
+    const raw = fs.readFileSync(articlePath, 'utf8');
+    const normalized = raw.replace(/\.\.\/public\/launch-screenshots\//g, '/launch-screenshots/');
+    const { data, content } = matter(normalized);
+    return {
+      title: typeof data.title === 'string' ? data.title : '附近森林 · 秋天这一版',
+      description: typeof data.description === 'string' ? data.description : '',
+      date: typeof data.date === 'string' ? data.date : '',
+      audience: typeof data.audience === 'string' ? data.audience : '',
+      blocks: parseMarkdownBlocks(content, origin),
+      webUrl: `${origin}/launch`,
+    };
+  } catch {
+    return {
+      title: '附近森林 · 每一位创造者，都有了自己的网站',
+      description: '六条小径：林间探索、向内对话、社区广场、创造者平台、附近星空、生态社区。',
+      date: '2026-10-08',
+      audience: '用户 / 创造者 / 主理人',
+      blocks: [
+        { type: 'heading' as const, text: '每一位创造者，都有了一个属于自己的网站' },
+        {
+          type: 'paragraph' as const,
+          text: '网站分成三章——我这个人、走过的路、一起做点什么。你可以在官网打开电脑端编辑器，AI 先替你起好初稿，再调成自己的样子。',
+        },
+      ],
+      webUrl: `${origin}/launch`,
+    };
+  }
 }
 
 export async function getMiniappSpace(
@@ -385,7 +601,9 @@ export async function getMiniappSquareAndAbout(viewer: MiniappViewer) {
 
   const originMd = getContent('origin');
   const philosophyMd = getContent('philosophy');
+  const voicesMd = getContent('voices');
   const howItWorksMd = getContent('how-it-works');
+  const offlineMd = getContent('offline');
 
   const publishedShares = getPublishedShares(shareContent).map(s => serializeShareItem(s, origin));
 
@@ -422,11 +640,62 @@ export async function getMiniappSquareAndAbout(viewer: MiniappViewer) {
     about: {
       title: String(originMd.frontmatter.title || '为什么要种这片森林'),
       originSections: parseOriginSections(originMd.content),
-      philosophyTitle: String(philosophyMd.frontmatter.title || '核心理念'),
+      philosophyTitle: '每一棵树，都以自己的方式生长',
       philosophyDescription: String(philosophyMd.frontmatter.description || ''),
-      philosophyItems: parseListItems(philosophyMd.content),
-      howItWorksTitle: String(howItWorksMd.frontmatter.title || '从个体到节点，从节点到森林'),
-      howItWorksSteps: parseListItems(howItWorksMd.content),
+      philosophyItems: parseListItems(philosophyMd.content).map(it => ({
+        title: String(it.title || ''),
+        description: String(it.description || ''),
+      })),
+      voicesTitle: String(voicesMd.frontmatter.title || '在这片森林里，连接正在发生'),
+      voicesDescription: String(voicesMd.frontmatter.description || ''),
+      voicesItems: parseListItems(voicesMd.content).map(it => ({
+        label: String(it.label || ''),
+        text: String(it.text || ''),
+        names: String(it.names || ''),
+        tag: String(it.tag || ''),
+      })),
+      howItWorksTitle: String(howItWorksMd.frontmatter.title || '从一棵树，到一片森林'),
+      howItWorksSteps: parseListItems(howItWorksMd.content).map(it => ({
+        step: String(it.step || ''),
+        title: String(it.title || ''),
+        description: String(it.description || ''),
+        tags: Array.isArray(it.tags) ? it.tags : [],
+      })),
+      offlineTitle: String(offlineMd.frontmatter.title || '让爱落到现实中'),
+      offlineDescription: String(offlineMd.frontmatter.description || ''),
+      offlineItems: parseListItems(offlineMd.content).map(it => ({
+        title: String(it.title || ''),
+        description: String(it.description || ''),
+      })),
+      netTitle: '让光继续传递',
+      netLead: '附近森林不是一个人能做成的事。\n它是很多人一起在做的一件事。',
+      netParagraphs: [
+        '我能做的其实很少：把自己经历过的、学到的东西分享出来。如果刚好对谁有一点用，那就是最好的事了。',
+        '慢慢地，让更多人找到彼此。也让这片森林，一点一点地长出来。',
+      ],
+      netQuote: '在一个容易让人各自待着的世界里，重新把一些人连在一起。',
+      community: {
+        title: '附近森林生态社区生长社群',
+        paragraphs: [
+          '附近森林生态社区生长社群，是给注册和使用附近森林、愿意陪伴社区最新作品一起成长的超级创造者们，一个相聚、走近彼此的附近社群。',
+          '我们希望这里既是大家走近附近、交流联结的地方，也是可以自在共享想法的地方。',
+          '也期待听到大家使用 phil-coach 等社区作品时，任何体验上的反馈。',
+        ],
+        contactTitle: '从一次真实的招呼开始',
+        contactDesc: '想进一步了解、加入社群，或分享使用中的感受，可以添加两位创始人的微信（点击二维码放大后长按识别）。',
+        founders: [
+          {
+            name: '小 Z',
+            role: '附近森林发起人',
+            qrUrl: `${origin}/community/founder-xiaoz-wechat.png`,
+          },
+          {
+            name: 'Wendy',
+            role: '附近森林联合发起人',
+            qrUrl: `${origin}/community/founder-wendy-wechat.jpg`,
+          },
+        ],
+      },
     },
   };
 }

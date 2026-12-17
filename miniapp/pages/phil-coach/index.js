@@ -244,6 +244,14 @@ Page({
       this.scrollToBottom();
     } catch (err) {
       const apiErr = (err && (err.apiError || err.message)) || '';
+      const rawMsg = String((err && (err.errMsg || err.message)) || '');
+      const isTimeoutLike =
+        apiErr === 'cloud-timeout' ||
+        apiErr === 'timeout' ||
+        apiErr === 'upstream-unreachable' ||
+        apiErr === 'llm-failed' ||
+        /TIME_LIMIT_EXCEEDED|-504003|504003|timed?\s*out|timeout/i.test(rawMsg);
+
       if (apiErr === 'member-required' || apiErr === 'trial-ended' || apiErr === 'profile-required') {
         // 触发温和续聊引导：把刚才没发出去的那句放回草稿，保留之前全部对话
         this.setData({
@@ -253,6 +261,17 @@ Page({
           loading: false,
           canSend: text.length > 0,
           gateType: apiErr,
+        });
+        this.saveSession(prevThread, this.data.selectedPathId, this.data.openingIndex);
+      } else if (isTimeoutLike) {
+        // 微信免费云通道 3 秒超时或上游长思考：原样保留输入与对话，引导复制去线上浏览器完整版继续
+        this.setData({
+          thread: prevThread,
+          sessionStarted: prevThread.length > 0,
+          draft: text,
+          loading: false,
+          canSend: text.length > 0,
+          gateType: 'timeout',
         });
         this.saveSession(prevThread, this.data.selectedPathId, this.data.openingIndex);
       } else if (apiErr === 'rate-limited') {
@@ -271,8 +290,9 @@ Page({
           draft: text,
           loading: false,
           canSend: text.length > 0,
-          errorText: '刚才这段话没有顺利送达。你可以再试一次，或先点击下方「把这段留给自己」保存。',
+          gateType: 'timeout',
         });
+        this.saveSession(prevThread, this.data.selectedPathId, this.data.openingIndex);
       }
     } finally {
       this.isSending = false;
@@ -345,8 +365,51 @@ Page({
     });
   },
 
+  onCopyDraftOrThread() {
+    const draft = (this.data.draft || '').trim();
+    const hasThread = this.data.thread.length > 0;
+    let content = draft;
+    if (hasThread) {
+      const lines = [`phil-coach：${this.data.openingText}`];
+      for (const item of this.data.thread) {
+        const prefix = item.kind === 'me' ? '我：' : 'phil-coach：';
+        lines.push(`${prefix}${item.text}`);
+      }
+      if (draft) lines.push(`我：${draft}`);
+      content = lines.join('\n\n');
+    }
+    if (!content) return;
+    wx.setClipboardData({
+      data: content,
+      success: () => {
+        wx.showToast({
+          title: hasThread ? '已复制整段对话与刚才写的话' : '已复制刚才写的话',
+          icon: 'none',
+        });
+      },
+    });
+  },
+
   onCopyCoachWeb() {
-    copyLinkWithToast(`${config.siteUrl}/phil-coach`, '已复制向内对话网页链接');
+    const target = `${config.siteUrl}/phil-coach`;
+    wx.setClipboardData({
+      data: target,
+      success() {
+        wx.showModal({
+          title: '已复制向内对话网页链接',
+          content: `已复制 ${target}\n\n请打开手机浏览器（如 Safari / 系统浏览器）粘贴访问，即可无超时与 phil-coach 深度对话，并支持语音陪伴与「留住这一段」长期记忆。`,
+          showCancel: false,
+          confirmText: '知道了',
+        });
+      },
+    });
+  },
+
+  onRetrySend() {
+    if (this.data.loading) return;
+    this.setData({ gateType: '', errorText: '' }, () => {
+      this.onSend();
+    });
   },
 
   onCopyJoinWeb() {

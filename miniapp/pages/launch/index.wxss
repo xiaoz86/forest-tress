@@ -1,0 +1,93 @@
+.launch-page {
+  padding-left: 38rpx;
+  padding-right: 38rpx;
+}
+
+.launch-header {
+  padding-bottom: 36rpx;
+  margin-bottom: 32rpx;
+  border-bottom: 1rpx solid rgba(26, 46, 26, 0.10);
+}
+
+.launch-desc {
+  display: block;
+  margin-top: 20rpx;
+  font-size: 28rpx;
+  line-height: 1.85;
+  color: #5c675f;
+}
+
+.launch-meta {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 23rpx;
+  color: #81927d;
+}
+
+.launch-loading {
+  padding: 80rpx 0;
+  text-align: center;
+}
+
+.launch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 24rpx;
+}
+
+.launch-h {
+  display: block;
+  margin-top: 24rpx;
+  font-size: 38rpx;
+  color: #1e3528;
+  line-height: 1.38;
+}
+
+.launch-quote {
+  display: block;
+  padding: 20rpx 26rpx;
+  border-left: 4rpx solid #2f513d;
+  background-color: rgba(250, 248, 242, 0.72);
+  color: #2f513d;
+  font-size: 28rpx;
+  line-height: 1.8;
+}
+
+.launch-p {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.95;
+  color: #243229;
+}
+
+.launch-img-wrap {
+  margin: 8rpx 0;
+  border-radius: 24rpx;
+  overflow: hidden;
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  background-color: #faf8f2;
+}
+
+.launch-img {
+  width: 100%;
+  display: block;
+}
+
+.launch-img-alt {
+  display: block;
+  padding: 12rpx 20rpx;
+  font-size: 22rpx;
+  color: #646b5b;
+}
+
+.launch-cta {
+  margin-top: 56rpx;
+  text-align: center;
+}
+
+.launch-web-link {
+  display: inline-block;
+  margin-top: 22rpx;
+  font-size: 25rpx;
+  color: #2f513d;
+}
