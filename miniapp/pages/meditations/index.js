@@ -369,6 +369,10 @@ Page({
     copyLinkWithToast(this.data.siteUrl, '已复制正念频道链接');
   },
 
+  onOpenXiaoya() {
+    wx.navigateTo({ url: '/pages/xiaoya/index?from=%2Fmeditations' });
+  },
+
   onShareAppMessage() {
     return {
       title: '附近森林 · 声音林与二十四节气影像',

@@ -8,6 +8,7 @@
     "pages/space/index",
     "pages/sky/index",
     "pages/launch/index",
+    "pages/xiaoya/index",
     "pages/webview/index"
   ],
   "window": {

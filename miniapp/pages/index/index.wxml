@@ -45,6 +45,11 @@
 
   <!-- [2] FOUR WAYS IN · 四个入口 -->
   <view id="entrances" class="home-section">
+    <view class="xiaoya-home-bar" bindtap="onOpenXiaoya">
+      <text class="xiaoya-home-icon">🌱</text>
+      <text class="xiaoya-home-text">刚来到这里不知道先去哪？问问 AI 森林园丁「小芽」</text>
+      <text class="xiaoya-home-arrow">→</text>
+    </view>
     <text class="nf-eyebrow">Four Ways In · 四个入口</text>
     <view class="entrances-stack">
       <view

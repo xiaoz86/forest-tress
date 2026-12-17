@@ -23,6 +23,7 @@
       <text class="square-eyebrow">Community Square · 社区广场</text>
       <text class="square-headline nf-serif">看看大家正在发起什么</text>
       <text class="nf-body">成员发起的活动，与每个人的 Aha Moment：在这里遇见正在发生的事。</text>
+      <view class="about-xiaoya-pill" bindtap="onOpenXiaoya">🌱 问问小芽：怎么发起活动或投稿？ →</view>
     </view>
 
     <!-- 对齐网页端工具条：发起吧 / Aha Moment 子标签切换 -->
@@ -163,6 +164,7 @@
     <view class="origin-hero">
       <text class="nf-eyebrow">Origin · 缘起</text>
       <text class="nf-title-lg" style="margin-top:14rpx;">{{about.title}}</text>
+      <view class="about-xiaoya-pill" bindtap="onOpenXiaoya">🌱 问问小芽：如何加入附近森林生态社区？ →</view>
     </view>
 
     <view class="stack" style="margin-top:26rpx;">

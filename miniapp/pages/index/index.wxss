@@ -165,6 +165,35 @@
 }
 
 /* [2] FOUR WAYS IN · 单列大圆角纸卡（1:1 对齐用户截图一） */
+.xiaoya-home-bar {
+  margin-bottom: 32rpx;
+  padding: 20rpx 28rpx;
+  border-radius: 999rpx;
+  background-color: rgba(228, 234, 219, 0.72);
+  border: 1rpx solid rgba(47, 81, 61, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.xiaoya-home-icon {
+  font-size: 28rpx;
+  flex-shrink: 0;
+}
+
+.xiaoya-home-text {
+  flex: 1;
+  font-size: 24rpx;
+  color: #2f513d;
+  line-height: 1.4;
+}
+
+.xiaoya-home-arrow {
+  font-size: 24rpx;
+  color: #2f513d;
+  flex-shrink: 0;
+}
+
 .entrances-stack {
   margin-top: 30rpx;
   display: flex;

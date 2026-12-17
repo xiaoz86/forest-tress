@@ -21,13 +21,29 @@
   margin-top: 4rpx;
 }
 
-.sky-pill-entry {
-  align-self: flex-start;
+.creators-head-actions {
   margin-top: 10rpx;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.sky-pill-entry {
   padding: 12rpx 28rpx;
   border-radius: 999rpx;
   background: linear-gradient(135deg, #0d1c29 0%, #1a2f40 100%);
   color: #efc39d;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.xiaoya-pill-entry {
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  background-color: #e4eadb;
+  border: 1rpx solid rgba(47, 81, 61, 0.16);
+  color: #2f513d;
   font-size: 24rpx;
   font-weight: 500;
 }

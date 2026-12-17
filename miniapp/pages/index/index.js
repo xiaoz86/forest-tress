@@ -255,6 +255,10 @@ Page({
     wx.navigateTo({ url: '/pages/sky/index' });
   },
 
+  onOpenXiaoya() {
+    wx.navigateTo({ url: '/pages/xiaoya/index?from=%2F' });
+  },
+
   onOpenFilm() {
     this.setData({ showFilmModal: true });
   },

@@ -7,12 +7,24 @@ cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV });
 
 const DEFAULT_ORIGIN = 'https://nearby-forest.club';
 const MINIAPP_TIMEOUT_MS = 15000;
-const PHIL_COACH_TIMEOUT_MS = 55000;
+const AI_TIMEOUT_MS = 55000;
+const SAFE_XIAOYA_PATHS = new Set([
+  '/',
+  '/about',
+  '/creators',
+  '/meditations',
+  '/shares',
+  '/sky',
+  '/phil-coach',
+  '/launch',
+  '/login',
+]);
 
 /**
  * 严格白名单校验：仅允许
  * - GET /api/miniapp/* （只读公开数据接口）
  * - POST /api/phil-coach （向内对话实时 AI 接口）
+ * - POST /api/xiaoya/chat （AI 森林园丁「小芽」问答接口）
  * 禁止任意 URL 或方法透传，防止云函数被滥用为开放代理（SSRF）。
  */
 function resolveSafeRequest(event) {
@@ -26,25 +38,24 @@ function resolveSafeRequest(event) {
   if (trimmed.includes('..') || /[\r\n\s\\]/.test(trimmed)) return null;
 
   if (rawMethod === 'GET' && trimmed.startsWith('/api/miniapp/')) {
-    return { method: 'GET', path: trimmed, timeoutMs: MINIAPP_TIMEOUT_MS };
+    return { method: 'GET', path: trimmed, timeoutMs: MINIAPP_TIMEOUT_MS, mode: 'json' };
   }
 
   if (rawMethod === 'POST' && trimmed === '/api/phil-coach') {
-    return { method: 'POST', path: '/api/phil-coach', timeoutMs: PHIL_COACH_TIMEOUT_MS };
+    return { method: 'POST', path: '/api/phil-coach', timeoutMs: AI_TIMEOUT_MS, mode: 'json' };
+  }
+
+  if (rawMethod === 'POST' && trimmed === '/api/xiaoya/chat') {
+    return { method: 'POST', path: '/api/xiaoya/chat', timeoutMs: AI_TIMEOUT_MS, mode: 'xiaoya' };
   }
 
   return null;
 }
 
-function sanitizePhilCoachBody(rawBody) {
-  const body = rawBody && typeof rawBody === 'object' ? rawBody : {};
-  const pathId = typeof body.pathId === 'string' && body.pathId.trim()
-    ? body.pathId.trim().slice(0, 32)
-    : 'open';
-
-  const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+function sanitizeChatMessages(rawMessages, maxCount) {
+  const list = Array.isArray(rawMessages) ? rawMessages : [];
   const messages = [];
-  for (const item of rawMessages.slice(-20)) {
+  for (const item of list.slice(-maxCount)) {
     if (!item || typeof item !== 'object') continue;
     const role = item.role;
     const content = typeof item.content === 'string' ? item.content.trim() : '';
@@ -55,8 +66,74 @@ function sanitizePhilCoachBody(rawBody) {
       });
     }
   }
+  return messages;
+}
 
-  return { pathId, messages };
+function sanitizePhilCoachBody(rawBody) {
+  const body = rawBody && typeof rawBody === 'object' ? rawBody : {};
+  const pathId = typeof body.pathId === 'string' && body.pathId.trim()
+    ? body.pathId.trim().slice(0, 32)
+    : 'open';
+  return {
+    pathId,
+    messages: sanitizeChatMessages(body.messages, 20),
+  };
+}
+
+function sanitizeXiaoyaBody(rawBody) {
+  const body = rawBody && typeof rawBody === 'object' ? rawBody : {};
+  const ctx = body.pageContext && typeof body.pageContext === 'object' ? body.pageContext : {};
+  const rawPathname = typeof ctx.pathname === 'string' ? ctx.pathname.trim() : '/';
+  const pathname = SAFE_XIAOYA_PATHS.has(rawPathname) ? rawPathname : '/';
+  const pageContext = {
+    pathname,
+    locale: 'zh',
+  };
+  if (typeof ctx.category === 'string' && /^[a-z0-9_-]{1,40}$/i.test(ctx.category.trim())) {
+    pageContext.category = ctx.category.trim();
+  }
+  return {
+    locale: 'zh',
+    pageContext,
+    messages: sanitizeChatMessages(body.messages, 12),
+  };
+}
+
+function parseXiaoyaNdjson(rawText) {
+  const lines = String(rawText || '').split('\n');
+  let reply = '';
+  let suggestions = [];
+  let streamError = '';
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const evt = JSON.parse(trimmed);
+      if (!evt || typeof evt !== 'object') continue;
+      if (evt.type === 'delta' && typeof evt.text === 'string') {
+        reply += evt.text;
+      } else if ((evt.type === 'meta' || evt.type === 'done') && Array.isArray(evt.suggestions)) {
+        suggestions = evt.suggestions
+          .filter(s => s && typeof s.label === 'string' && s.label.trim())
+          .map(s => ({
+            label: s.label.trim(),
+            href: typeof s.href === 'string' ? s.href.trim() : '',
+          }))
+          .slice(0, 3);
+      } else if (evt.type === 'error') {
+        streamError = evt.code || evt.message || 'stream-failed';
+      }
+    } catch {
+      // 忽略单行解析异常
+    }
+  }
+
+  return {
+    reply: reply.trim(),
+    suggestions,
+    streamError,
+  };
 }
 
 /**
@@ -156,9 +233,9 @@ exports.main = async (event) => {
   }
 
   const headers = {
-    Accept: 'application/json',
+    Accept: spec.mode === 'xiaoya' ? 'application/x-ndjson, application/json' : 'application/json',
     Cookie: 'nf_lang=zh',
-    'User-Agent': 'NearbyForest-MiniApp-CloudProxy/1.0.2',
+    'User-Agent': 'NearbyForest-MiniApp-CloudProxy/1.0.4',
   };
 
   if (event && typeof event.token === 'string' && event.token.trim()) {
@@ -168,7 +245,11 @@ exports.main = async (event) => {
   let bodyString = null;
   if (spec.method === 'POST') {
     headers['Content-Type'] = 'application/json; charset=utf-8';
-    bodyString = JSON.stringify(sanitizePhilCoachBody(event && event.body));
+    bodyString = JSON.stringify(
+      spec.mode === 'xiaoya'
+        ? sanitizeXiaoyaBody(event && event.body)
+        : sanitizePhilCoachBody(event && event.body),
+    );
   }
 
   try {
@@ -179,6 +260,26 @@ exports.main = async (event) => {
       bodyString,
       timeoutMs: spec.timeoutMs,
     });
+
+    if (spec.mode === 'xiaoya' && res.ok) {
+      const parsed = parseXiaoyaNdjson(res.text);
+      if (!parsed.reply) {
+        return {
+          ok: false,
+          status: 502,
+          error: parsed.streamError || 'empty-reply',
+        };
+      }
+      return {
+        ok: true,
+        status: res.status,
+        data: {
+          reply: parsed.reply,
+          suggestions: parsed.suggestions,
+        },
+      };
+    }
+
     let data = null;
     try {
       data = res.text ? JSON.parse(res.text) : null;

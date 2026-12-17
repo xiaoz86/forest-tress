@@ -247,6 +247,11 @@ Page({
     copyLinkWithToast(`${this.data.siteUrl}/#join`, '已复制加入附近森林链接');
   },
 
+  onOpenXiaoya() {
+    const from = this.data.section === 'origin' ? '/about' : '/shares';
+    wx.navigateTo({ url: `/pages/xiaoya/index?from=${encodeURIComponent(from)}` });
+  },
+
   onShareAppMessage() {
     return {
       title: this.data.section === 'square'

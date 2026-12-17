@@ -7,6 +7,7 @@
       <text class="nf-eyebrow">{{eyebrow}}</text>
       <text class="grove-title nf-serif">{{titleClean}}</text>
       <text wx:if="{{description}}" class="grove-desc">{{description}}</text>
+      <view class="grove-xiaoya-pill" bindtap="onOpenXiaoya">🌱 不知道从哪条声音开始？问问小芽 →</view>
     </view>
 
     <view wx:if="{{loading}}" class="grove-loading">

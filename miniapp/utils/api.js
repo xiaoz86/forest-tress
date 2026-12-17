@@ -356,6 +356,54 @@ async function postPhilCoach({ pathId, messages }) {
   }
 }
 
+/**
+ * AI 森林园丁「小芽」问答接口：
+ * 经由云函数 forestProxy 转发至线上 POST /api/xiaoya/chat（云函数合并 NDJSON 流为标准 JSON）。
+ */
+async function postXiaoyaChat({ pathname, messages }) {
+  const token = wx.getStorageSync('nf_token') || '';
+  const body = {
+    locale: 'zh',
+    pageContext: {
+      pathname: pathname || '/',
+      locale: 'zh',
+    },
+    messages: Array.isArray(messages) ? messages : [],
+  };
+
+  if (config.mode === 'direct') {
+    const base = getEnvVersion() === 'develop' ? config.localApiBaseUrl : config.apiBaseUrl;
+    return requestViaHttp({
+      baseUrl: base,
+      method: 'POST',
+      path: '/api/xiaoya/chat',
+      body,
+      token,
+      timeout: 55000,
+    });
+  }
+
+  try {
+    return await requestViaCloud({
+      method: 'POST',
+      path: '/api/xiaoya/chat',
+      body,
+      token,
+      timeoutMs: 58000,
+    });
+  } catch (cloudErr) {
+    const apiErr = (cloudErr && (cloudErr.apiError || cloudErr.message)) || '';
+    if (
+      apiErr === 'cloud-timeout' ||
+      apiErr === 'timeout' ||
+      (cloudErr && cloudErr.status && cloudErr.status < 500 && cloudErr.status !== 404)
+    ) {
+      throw cloudErr;
+    }
+    throw cloudErr;
+  }
+}
+
 function copyLinkWithToast(url, label) {
   const target = url || config.siteUrl;
   wx.setClipboardData({
@@ -415,6 +463,7 @@ module.exports = {
   FALLBACK_SQUARE,
   requestMiniapp,
   postPhilCoach,
+  postXiaoyaChat,
   copyLinkWithToast,
   formatDateTime,
   themeVarsStyle,

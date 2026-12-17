@@ -216,6 +216,10 @@ Page({
     wx.navigateTo({ url: '/pages/launch/index' });
   },
 
+  onOpenXiaoya() {
+    wx.navigateTo({ url: '/pages/xiaoya/index?from=%2Fcreators' });
+  },
+
   onCopyJoinLink() {
     copyLinkWithToast(`${config.siteUrl}/#join`, '已复制加入森林链接');
   },

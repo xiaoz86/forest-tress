@@ -1,0 +1,333 @@
+.xy-page {
+  min-height: 100vh;
+  padding: 32rpx 36rpx 120rpx;
+  background-color: #f5f1e8;
+  background-image:
+    radial-gradient(circle at 14% 8%, rgba(168, 201, 160, 0.28), transparent 32%),
+    linear-gradient(180deg, #faf8f2 0%, #f5f1e8 100%);
+  color: #243229;
+}
+
+.xy-head {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding-bottom: 26rpx;
+  border-bottom: 1rpx solid rgba(26, 46, 26, 0.08);
+}
+
+.xy-avatar {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 50%;
+  background-color: #e4eadb;
+  border: 1rpx solid rgba(47, 81, 61, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38rpx;
+  flex-shrink: 0;
+}
+
+.xy-head-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.xy-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+}
+
+.xy-name {
+  font-size: 38rpx;
+  color: #1e3528;
+}
+
+.xy-role {
+  font-size: 22rpx;
+  color: #2f513d;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background-color: #e4eadb;
+}
+
+.xy-presence {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #646b5b;
+}
+
+.xy-clear-btn {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(26, 46, 26, 0.15);
+  font-size: 23rpx;
+  color: #46574b;
+}
+
+/* 欢迎卡 */
+.xy-welcome-card {
+  margin-top: 28rpx;
+  padding: 40rpx 36rpx;
+  border-radius: 44rpx;
+  background-color: rgba(255, 255, 255, 0.84);
+  border: 1rpx solid rgba(26, 46, 26, 0.09);
+  box-shadow: 0 12rpx 36rpx rgba(42, 59, 47, 0.05);
+}
+
+.xy-welcome-title {
+  display: block;
+  font-size: 38rpx;
+  color: #1e3528;
+}
+
+.xy-welcome-body {
+  display: block;
+  margin-top: 18rpx;
+  font-size: 27rpx;
+  line-height: 1.85;
+  color: #46574b;
+}
+
+.xy-welcome-hint {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  color: #6b8f5e;
+}
+
+.xy-suggest-wrap {
+  margin-top: 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.xy-suggest-label {
+  font-size: 22rpx;
+  color: #646b5b;
+  letter-spacing: 0.08em;
+}
+
+.xy-prompt-chip {
+  padding: 20rpx 26rpx;
+  border-radius: 26rpx;
+  background-color: #f5f1e8;
+  border: 1rpx solid rgba(47, 81, 61, 0.14);
+  font-size: 26rpx;
+  color: #2f513d;
+}
+
+/* 对话记录 */
+.xy-log {
+  margin-top: 32rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.xy-msg-user {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 20rpx 30rpx;
+  border-radius: 36rpx 36rpx 10rpx 36rpx;
+  background-color: #2f513d;
+  color: #f5f1e8;
+  font-size: 28rpx;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.xy-msg-bot {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 28rpx 30rpx;
+  border-radius: 36rpx 36rpx 36rpx 10rpx;
+  background-color: rgba(255, 255, 255, 0.90);
+  border: 1rpx solid rgba(26, 46, 26, 0.08);
+}
+
+.xy-bot-text {
+  display: block;
+  font-size: 28rpx;
+  line-height: 1.88;
+  color: #243229;
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.xy-nav-pills {
+  margin-top: 22rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.xy-nav-pill {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: #e4eadb;
+  color: #2f513d;
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.xy-thinking {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  font-size: 26rpx;
+  color: #46574b;
+}
+
+@keyframes xyPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.xy-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background-color: #6b8f5e;
+  animation: xyPulse 1.3s ease-in-out infinite;
+}
+
+.xy-alert {
+  margin-top: 24rpx;
+  padding: 20rpx 26rpx;
+  border-radius: 22rpx;
+  background-color: #f6e4de;
+  color: #8f3426;
+  font-size: 25rpx;
+}
+
+/* 超时引导卡 */
+.xy-gate-card {
+  margin-top: 28rpx;
+  padding: 34rpx 30rpx;
+  border-radius: 36rpx;
+  background-color: #fbf9f4;
+  border: 1rpx solid rgba(47, 81, 61, 0.18);
+  box-shadow: 0 12rpx 34rpx rgba(30, 53, 40, 0.06);
+}
+
+.xy-gate-eyebrow {
+  display: block;
+  font-size: 21rpx;
+  color: #2f513d;
+  font-weight: 600;
+}
+
+.xy-gate-title {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 34rpx;
+  color: #1e3528;
+}
+
+.xy-gate-body {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 25rpx;
+  line-height: 1.8;
+  color: #5c675f;
+}
+
+.xy-gate-actions {
+  margin-top: 22rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.xy-gate-btn {
+  text-align: center;
+  padding: 18rpx 26rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid rgba(26, 46, 26, 0.16);
+  background-color: #f5f1e8;
+  color: #1e3528;
+  font-size: 25rpx;
+}
+
+.xy-gate-btn.is-primary {
+  background-color: #2f513d;
+  color: #f5f1e8;
+  border-color: #2f513d;
+  font-weight: 500;
+}
+
+/* 输入框 */
+.xy-composer {
+  margin-top: 34rpx;
+  border-radius: 38rpx;
+  border: 1.5rpx solid rgba(47, 81, 61, 0.35);
+  background-color: #fbf9f4;
+  padding: 24rpx 28rpx 20rpx;
+  box-shadow: 0 14rpx 40rpx rgba(30, 53, 40, 0.06);
+}
+
+.xy-textarea {
+  width: 100%;
+  min-height: 120rpx;
+  font-size: 29rpx;
+  line-height: 1.65;
+  color: #243229;
+}
+
+.xy-composer-bar {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.xy-composer-tip {
+  font-size: 22rpx;
+  color: #646b5b;
+}
+
+.xy-send-btn {
+  padding: 14rpx 36rpx;
+  border-radius: 999rpx;
+  background-color: rgba(47, 81, 61, 0.14);
+  color: #646b5b;
+  font-size: 26rpx;
+  font-weight: 500;
+}
+
+.xy-send-btn.is-ready {
+  background-color: #2f513d;
+  color: #f5f1e8;
+}
+
+.xy-footer-nav {
+  margin-top: 44rpx;
+}
+
+.xy-footer-label {
+  display: block;
+  font-size: 22rpx;
+  color: #646b5b;
+  margin-bottom: 16rpx;
+}
+
+.xy-quick-grid {
+  margin-top: 16rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+
+.xy-quick-chip {
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background-color: rgba(255, 255, 255, 0.78);
+  border: 1rpx solid rgba(26, 46, 26, 0.10);
+  color: #2f513d;
+  font-size: 23rpx;
+}

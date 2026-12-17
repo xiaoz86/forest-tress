@@ -1,0 +1,122 @@
+<view class="xy-page">
+  <!-- 顶部园丁名片 -->
+  <view class="xy-head">
+    <view class="xy-avatar">🌱</view>
+    <view class="xy-head-info">
+      <view class="xy-title-row">
+        <text class="xy-name nf-serif">小芽</text>
+        <text class="xy-role">AI 森林园丁</text>
+      </view>
+      <text class="xy-presence">{{fromLabel}} · 正在森林里</text>
+    </view>
+    <view wx:if="{{messages.length > 0}}" class="xy-clear-btn" bindtap="onReset">新对话</view>
+  </view>
+
+  <!-- 欢迎开场卡（未开始问答前） -->
+  <view wx:if="{{messages.length === 0}}" class="xy-welcome-card">
+    <text class="xy-welcome-title nf-serif">嗨，我是小芽 🌱</text>
+    <text class="xy-welcome-body">
+      我住在附近森林里。如果你刚刚来到这里，不知道先去哪里，可以问我；如果你正在种自己的那棵树，也可以叫我来一起看看。
+    </text>
+    <text class="xy-welcome-hint">你不需要一次做很多。我们可以先从一颗很小的种子开始。</text>
+
+    <view class="xy-suggest-wrap">
+      <text class="xy-suggest-label">你可以这样问我</text>
+      <view
+        wx:for="{{promptChips}}"
+        wx:key="*this"
+        class="xy-prompt-chip"
+        data-text="{{item}}"
+        bindtap="onTapPrompt"
+      >{{item}}</view>
+    </view>
+  </view>
+
+  <!-- 对话记录 -->
+  <view wx:if="{{messages.length > 0 || loading}}" class="xy-log">
+    <block wx:for="{{messages}}" wx:key="index">
+      <view wx:if="{{item.role === 'user'}}" class="xy-msg-user">
+        <text user-select>{{item.content}}</text>
+      </view>
+      <view wx:else class="xy-msg-bot">
+        <text class="xy-bot-text" user-select>{{item.content}}</text>
+        <view wx:if="{{item.suggestions.length > 0}}" class="xy-nav-pills">
+          <view
+            wx:for="{{item.suggestions}}"
+            wx:for-item="sug"
+            wx:key="label"
+            class="xy-nav-pill"
+            data-href="{{sug.href}}"
+            bindtap="onTapSuggestion"
+          >{{sug.label}} ↗</view>
+        </view>
+      </view>
+    </block>
+
+    <view wx:if="{{loading}}" class="xy-thinking">
+      <view class="xy-dot"></view>
+      <text>小芽正在想……</text>
+    </view>
+  </view>
+
+  <!-- 提示 -->
+  <view wx:if="{{errorText}}" class="xy-alert">{{errorText}}</view>
+
+  <!-- 免费体验通道 3 秒超时优雅引导 -->
+  <view wx:if="{{timeoutGate}}" class="xy-gate-card">
+    <text class="xy-gate-eyebrow">小芽还在多翻翻森林资料</text>
+    <text class="xy-gate-title nf-serif">去线上浏览器网页，继续问小芽</text>
+    <text class="xy-gate-body">
+      这句话检索资料超过免费体验通道的短暂等待上限。你刚才的问题已保留在下方输入框；复制到浏览器打开官网右下角「问问小芽」即可流畅问答，或直接点下面捷径前往对应模块：
+    </text>
+    <view class="xy-gate-actions">
+      <view class="xy-gate-btn is-primary" bindtap="onCopyWeb">复制官网链接去浏览器问小芽</view>
+      <view wx:if="{{draft}}" class="xy-gate-btn" bindtap="onCopyQuestion">复制刚才写的问题</view>
+      <view class="xy-gate-btn" bindtap="onRetrySend">再问一次</view>
+    </view>
+    <view class="xy-quick-grid">
+      <view
+        wx:for="{{quickPaths}}"
+        wx:key="href"
+        class="xy-quick-chip"
+        data-href="{{item.href}}"
+        bindtap="onTapSuggestion"
+      >{{item.label}} →</view>
+    </view>
+  </view>
+
+  <!-- 输入框 -->
+  <view id="xy-composer" class="xy-composer">
+    <textarea
+      class="xy-textarea"
+      value="{{draft}}"
+      maxlength="1200"
+      auto-height
+      disabled="{{loading}}"
+      placeholder="想问小芽什么？写下你的问题……"
+      placeholder-style="color:#646b5b;"
+      cursor-spacing="28"
+      bindinput="onDraftInput"
+    />
+    <view class="xy-composer-bar">
+      <text class="xy-composer-tip">问路 · 了解理念 · 找功能入口</text>
+      <view class="xy-send-btn {{canSend ? 'is-ready' : ''}}" bindtap="onSend">
+        {{loading ? '思考中' : '发送'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 页底六条小径直达捷径 -->
+  <view class="xy-footer-nav">
+    <text class="xy-footer-label">或者直接走进这些小径</text>
+    <view class="xy-quick-grid">
+      <view
+        wx:for="{{quickPaths}}"
+        wx:key="href"
+        class="xy-quick-chip"
+        data-href="{{item.href}}"
+        bindtap="onTapSuggestion"
+      >{{item.label}}</view>
+    </view>
+  </view>
+</view>
