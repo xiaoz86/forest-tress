@@ -93,6 +93,34 @@ function loadSession(): Session | null {
   }
 }
 
+type HashSeed = {
+  pathId: string;
+  question: string;
+  seed: string;
+};
+
+/**
+ * 解析并立刻抹掉 URL `#path=...&q=...&seed=...`（小程序携带手记话题跳来时使用）。
+ * 仅在客户端内存读取，绝不把个人思绪留在地址栏或传到服务端访问日志。
+ */
+function consumeHashSeed(): HashSeed | null {
+  if (typeof window === 'undefined') return null;
+  const rawHash = window.location.hash;
+  if (!rawHash || rawHash.length < 2) return null;
+  const params = new URLSearchParams(rawHash.slice(1));
+  const seed = (params.get('seed') ?? '').trim().slice(0, 1200);
+  if (!seed) return null;
+  const rawPath = (params.get('path') ?? '').trim();
+  const pathId = rawPath && getPhilPath(rawPath) ? rawPath : OPEN_PATH_ID;
+  const question = (params.get('q') ?? '').trim().slice(0, 400);
+  try {
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  } catch {
+    /* 忽略受限环境异常 */
+  }
+  return { pathId, question, seed };
+}
+
 function nextOpeningIndex(): number {
   try {
     const stored = Number(localStorage.getItem(OPENING_INDEX_KEY));
@@ -292,6 +320,7 @@ export default function PhilCoachExperience({
   const [session, setSession] = useState<Session | null>(null);
   /** 输入框下面那排小径里选中的一条（可以不选：不选就是 open，直接开口） */
   const [selectedPathId, setSelectedPathId] = useState<string | null>(null);
+  const pendingHashSeedRef = useRef<HashSeed | null>(null);
   /**
    * 页头那句问话用第几句开场白。首屏固定第一句（服务端渲染出来就有字，不闪）；
    * 每开一段新对话轮到下一句。
@@ -717,8 +746,17 @@ export default function PhilCoachExperience({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveVoice.failed]);
 
-  // 挂载时恢复上一次未走完的对话（去登录/注册回来后，聊过的内容不会丢）
+  // 挂载时恢复上一次未走完的对话（去登录/注册回来后，聊过的内容不会丢）；
+  // 若带了小程序 `#seed=` 话题深链，优先记录该话题并由就绪 effect 自动发起深聊
   useEffect(() => {
+    if (!pendingHashSeedRef.current) {
+      pendingHashSeedRef.current = consumeHashSeed();
+    }
+    const hashSeed = pendingHashSeedRef.current;
+    if (hashSeed) {
+      if (hashSeed.pathId !== OPEN_PATH_ID) setSelectedPathId(hashSeed.pathId);
+      return;
+    }
     const restored = loadSession();
     if (restored) {
       setSession(current => current ?? restored);
@@ -728,6 +766,19 @@ export default function PhilCoachExperience({
     // 手机不自动聚焦：一聚焦就弹键盘，盖住半屏，人还没看清这一页是什么
     if (window.matchMedia('(pointer: fine)').matches) textareaRef.current?.focus({ preventScroll: true });
   }, []);
+
+  // 带入 `#seed=` 话题时，等身份就绪立即触发首轮真实对话
+  useEffect(() => {
+    if (!conversationReady) return;
+    const hs = pendingHashSeedRef.current;
+    if (!hs || loading || sendingRef.current || session) return;
+    pendingHashSeedRef.current = null;
+    void deliverMessage(hs.seed, null, {
+      pathId: hs.pathId,
+      openingText: hs.question || heading,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conversationReady]);
 
   // 对话有变化就暂存（仅本次浏览会话）
   useEffect(() => {
@@ -1221,10 +1272,11 @@ export default function PhilCoachExperience({
     return 'ok';
   }
 
-  /** 发送核心：submit（手动）与 sendVoiceMessage（语音直达）共用 */
+  /** 发送核心：submit（手动）、sendVoiceMessage（语音直达）与小程序 #seed 话题首轮直达共用 */
   async function deliverMessage(
     answer: string,
     voiceContext: VoiceAnalysis | null,
+    seedOverride?: { pathId: string; openingText: string },
   ): Promise<boolean> {
     if (loading || sendingRef.current) return false;
 
@@ -1232,13 +1284,15 @@ export default function PhilCoachExperience({
     if (session && path) {
       base = session;
     } else if (!session && conversationReady) {
+      const openText = seedOverride?.openingText || heading;
+      const targetPathId = seedOverride?.pathId || selectedPathId || OPEN_PATH_ID;
       // 第一句话：页头那句问话就是开场白，接上这句，对话就开始了。
       // 没选小径就是 open——由模型从话里听出 ta 此刻需要哪一种陪伴
-      spokenRef.current = heading;   // 开场白已经在屏幕上了，开着朗读也不再念一遍
+      spokenRef.current = openText;   // 开场白已经在屏幕上了，开着朗读也不再念一遍
       setCopied(false);
       setKeepState('idle');
       retryVoiceContextRef.current = null;
-      base = { pathId: selectedPathId ?? OPEN_PATH_ID, thread: [{ kind: 'coach', text: heading }] };
+      base = { pathId: targetPathId, thread: [{ kind: 'coach', text: openText }] };
     } else {
       return false;
     }
