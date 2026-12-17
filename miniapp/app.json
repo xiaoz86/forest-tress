@@ -1,11 +1,11 @@
 {
   "pages": [
     "pages/index/index",
+    "pages/meditations/index",
     "pages/phil-coach/index",
     "pages/creators/index",
-    "pages/space/index",
-    "pages/meditations/index",
     "pages/about/index",
+    "pages/space/index",
     "pages/webview/index"
   ],
   "window": {
@@ -16,22 +16,16 @@
     "backgroundColor": "#f5f1e8"
   },
   "tabBar": {
-    "color": "#5C675F",
+    "color": "#7B8478",
     "selectedColor": "#2F513D",
     "backgroundColor": "#FAF8F2",
     "borderStyle": "black",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "森林",
+        "text": "首页",
         "iconPath": "assets/tabs/home.png",
         "selectedIconPath": "assets/tabs/home-active.png"
-      },
-      {
-        "pagePath": "pages/creators/index",
-        "text": "创造者",
-        "iconPath": "assets/tabs/creators.png",
-        "selectedIconPath": "assets/tabs/creators-active.png"
       },
       {
         "pagePath": "pages/meditations/index",
@@ -40,8 +34,20 @@
         "selectedIconPath": "assets/tabs/meditations-active.png"
       },
       {
+        "pagePath": "pages/phil-coach/index",
+        "text": "向内对话",
+        "iconPath": "assets/tabs/coach.png",
+        "selectedIconPath": "assets/tabs/coach-active.png"
+      },
+      {
+        "pagePath": "pages/creators/index",
+        "text": "创造者",
+        "iconPath": "assets/tabs/creators.png",
+        "selectedIconPath": "assets/tabs/creators-active.png"
+      },
+      {
         "pagePath": "pages/about/index",
-        "text": "广场来处",
+        "text": "社区广场",
         "iconPath": "assets/tabs/about.png",
         "selectedIconPath": "assets/tabs/about-active.png"
       }

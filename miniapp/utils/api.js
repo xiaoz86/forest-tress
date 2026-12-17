@@ -41,7 +41,7 @@ const HOME_ENTRANCES = [
     desc: '一个会记得你的虚拟陪伴教练 phil-coach，支持你整理感受、看见选择，并找到下一步。',
     cta: '开始一次对话',
     target: '/pages/phil-coach/index',
-    isTab: false,
+    isTab: true,
   },
   {
     id: 'creators',

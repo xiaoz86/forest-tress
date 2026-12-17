@@ -159,7 +159,7 @@ Page({
     if (id === 'meditations') {
       wx.switchTab({ url: '/pages/meditations/index' });
     } else if (id === 'phil-coach') {
-      wx.navigateTo({ url: '/pages/phil-coach/index' });
+      wx.switchTab({ url: '/pages/phil-coach/index' });
     } else if (id === 'creators') {
       wx.switchTab({ url: '/pages/creators/index' });
     } else if (id === 'square') {
