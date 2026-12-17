@@ -75,6 +75,7 @@ exports.main = async (event) => {
 
   const headers = {
     Accept: 'application/json',
+    Cookie: 'nf_lang=zh',
     'User-Agent': 'NearbyForest-MiniApp-CloudProxy/1.0.1',
   };
 
