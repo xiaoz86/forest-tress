@@ -158,7 +158,7 @@ export async function matchNodesAI(
   /** 英文界面的人拿到的理由和共创方向要是英文的 */
   locale: Locale = 'zh',
 ): Promise<MatchedNode[]> {
-  if (!getLLMConfig()) return matchNodes(me, others, topN, locale);
+  if (!getLLMConfig('light')) return matchNodes(me, others, topN, locale);
 
   // 先用规则筛出 ≤8 个候选给 AI，避免上下文过长 + 帮 AI 聚焦
   const ruleRanked = others
@@ -290,6 +290,7 @@ ${candidateLines}
     temperature: 0.3,
     responseFormat: { type: 'json_object' },
     timeoutMs: 45000,
+    tier: 'light',
   });
   if (!content) return null;
 
@@ -336,7 +337,7 @@ ${candidateLines}
 export async function translateMatchReason<
   T extends { aiSummary?: string; aiCoCreate?: string; reasons?: string[] },
 >(why: T, target: Locale): Promise<T> {
-  if (!getLLMConfig()) return why;
+  if (!getLLMConfig('light')) return why;
 
   const payload = {
     summary: why.aiSummary || '',
@@ -361,6 +362,7 @@ export async function translateMatchReason<
       temperature: 0.2,
       responseFormat: { type: 'json_object' },
       timeoutMs: 6_000,
+      tier: 'light',
     });
     if (!raw) return why;
 

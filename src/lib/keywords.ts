@@ -9,7 +9,7 @@ export async function generateKeywordsAI(
   node: NodeCard,
   count = 7,
 ): Promise<string[]> {
-  if (!getLLMConfig()) return [];
+  if (!getLLMConfig('light')) return [];
 
   const profile = [
     node.name && `姓名：${node.name}`,
@@ -57,6 +57,7 @@ D. 主题方向/议题：如「教育创新」「AI+成长」「社区营造」
       temperature: 0.2,
       responseFormat: { type: 'json_object' },
       timeoutMs: 30000,
+      tier: 'light',
     });
     if (!content) return [];
 

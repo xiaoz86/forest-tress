@@ -163,7 +163,7 @@ export async function generateConstellationsAI(
   // 并把结论连人名一起公开——漏一个人的代价是他明确拒绝过的那件事照做了。
   // 所以这里不信任入参，自己再筛一遍。
   const nodes = raw.filter(n => isListed(n) && isInSky(n));
-  if (!getLLMConfig() || nodes.length < 6) return null;
+  if (!getLLMConfig('light') || nodes.length < 6) return null;
 
   // 和脚本喂一样的材料。只给 keywords 的话，模型只能聚出类目——
   // keywords 本身已经是「把一个人压缩成 6 个话题词」的结果。
@@ -188,6 +188,7 @@ export async function generateConstellationsAI(
       temperature: 0.4,
       responseFormat: { type: 'json_object' },
       timeoutMs: 40_000,
+      tier: 'light',
     });
     if (!raw) return null;
 

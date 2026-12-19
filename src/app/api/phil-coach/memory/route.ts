@@ -116,6 +116,7 @@ export async function POST(request: NextRequest) {
       temperature: 0.3,
       maxTokens: 80,
       timeoutMs: 15000,
+      tier: 'light',
     });
     if (generated && generated.trim()) takeaway = generated.trim().slice(0, 60);
   } catch {

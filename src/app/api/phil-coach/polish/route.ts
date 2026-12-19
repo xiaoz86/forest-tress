@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
       temperature: 0.2,
       maxTokens: 900,
       timeoutMs: 12000,
+      tier: 'light',
     });
     const value = (polished || '').trim();
     // 长度差太多说明模型自作主张改写或截断了，宁可用原文

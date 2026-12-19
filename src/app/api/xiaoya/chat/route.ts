@@ -137,7 +137,7 @@ export async function POST(request: Request): Promise<Response> {
     return deterministicResponse(requestId, safety.reply, safety.suggestions);
   }
 
-  const llmConfig = getLLMConfig();
+  const llmConfig = getLLMConfig('light');
   if (!llmConfig) {
     logXiaoyaEvent('request_failed', {
       requestId,
@@ -175,6 +175,7 @@ export async function POST(request: Request): Promise<Response> {
     temperature: 0.35,
     maxTokens: 700,
     timeoutMs: 60000,
+    tier: 'light',
   });
   if (!upstream) {
     logXiaoyaEvent('request_failed', {
