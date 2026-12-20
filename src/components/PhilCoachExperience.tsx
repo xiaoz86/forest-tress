@@ -45,9 +45,25 @@ import {
   prepareCoachImage,
   pruneThreadImagesForRequest,
 } from '@/lib/philCoachImage';
+import {
+  buildPromptCacheKey,
+  getClassicPromptDeck,
+  parseMemoryTakeaway,
+  serializeMemoryTakeaway,
+  type ClassicPromptPathId,
+  type PhilPromptCard,
+} from '@/lib/philCoachPrompts';
 
 /** 以字典里的键为准：lib 里加了小径却没配文案，这里会当场编译报错 */
 type PathId = keyof ReturnType<typeof dict>['philCoach']['experience']['paths'];
+
+type SavedMemory = {
+  id: string;
+  content: string;
+  takeaway: string;
+  path_id: string;
+  created_at: string;
+};
 
 type ThreadItem =
   | { kind: 'coach'; text: string }
@@ -361,10 +377,22 @@ export default function PhilCoachExperience({
   const streamMode = stack.streamReply;
   const t = useMemo(() => dict(locale).philCoach.experience, [locale]);
   const pt = useMemo(() => dict(locale).philCoach.page, [locale]);
+  const mt = useMemo(() => dict(locale).philCoach.memories, [locale]);
   const en = locale === 'en';
   const [session, setSession] = useState<Session | null>(null);
   /** 输入框下面那排小径里选中的一条（可以不选：不选就是 open，直接开口） */
   const [selectedPathId, setSelectedPathId] = useState<string | null>(null);
+  /** 方案 A：内省问题卡状态（已登录且有资料/记忆时默认轻展「今日专属一问」；未登录点小径展开经典卡） */
+  const [savedMemories, setSavedMemories] = useState<SavedMemory[]>([]);
+  const [lastKeptMemory, setLastKeptMemory] = useState<SavedMemory | null>(null);
+  const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
+  const [promptDeckKind, setPromptDeckKind] = useState<'personal' | ClassicPromptPathId | null>(null);
+  const promptDeckTouchedRef = useRef(false);
+  const [cardIndex, setCardIndex] = useState(0);
+  const [personalCards, setPersonalCards] = useState<PhilPromptCard[]>([]);
+  const [personalLoading, setPersonalLoading] = useState(false);
+  const [activePromptCard, setActivePromptCard] = useState<PhilPromptCard | null>(null);
+  const promptFetchSeqRef = useRef(0);
   const pendingHashSeedRef = useRef<HashSeed | null>(null);
   /**
    * 页头那句问话用第几句开场白。首屏固定第一句（服务端渲染出来就有字，不闪）；
@@ -573,12 +601,15 @@ export default function PhilCoachExperience({
   const hasConversation = Boolean(session?.thread.length);
   const conversationReady = identityReady && importState !== 'importing';
   /**
-   * 页头那一句大字问话。还没开口时是这一轮的开场白（导入过资料的带称呼）；
+   * 页头那一句大字问话。还没开口时：若用户主动选了问题卡则展示该问题；
+   * 否则是这一轮的开场白（导入过资料的带称呼）。
    * 开口之后就是这段对话的第一句（开场白已经进了对话记录）。
    */
   const heading = session
     ? session.thread[0]?.kind === 'coach' ? session.thread[0].text : ''
-    : getPhilOpening(t.opening, profileKnown ? profileName : '', openingSlot);
+    : activePromptCard
+      ? activePromptCard.question
+      : getPhilOpening(t.opening, profileKnown ? profileName : '', openingSlot);
   /** 页头之下的对话：第一句开场白已经当问话显示了，不再重复 */
   const logItems = session ? (session.thread[0]?.kind === 'coach' ? session.thread.slice(1) : session.thread) : [];
   // 字幕两条路：浏览器听写（Web Speech）逐字出、几乎零延迟；
@@ -957,6 +988,73 @@ export default function PhilCoachExperience({
     }
   }
 
+  function todayStamp(): string {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  /** 拉取/读取今日专属问题卡（按 memberId + locale + 日期 + 最新记忆与 Todo 勾选态缓存） */
+  async function loadPersonalPrompts(
+    memberId: string,
+    memories: SavedMemory[],
+    options: { force?: boolean } = {},
+  ) {
+    if (!memberId) return;
+    const cacheKey = buildPromptCacheKey({
+      memberId,
+      locale,
+      day: todayStamp(),
+      memories,
+    });
+    if (!options.force) {
+      try {
+        const cached = localStorage.getItem(cacheKey);
+        if (cached) {
+          const parsed = JSON.parse(cached) as PhilPromptCard[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setPersonalCards(parsed);
+            if (!promptDeckTouchedRef.current) {
+              setPromptDeckKind('personal');
+              setCardIndex(0);
+            }
+            return;
+          }
+        }
+      } catch {
+        /* 缓存读取失败则走网络生成 */
+      }
+    }
+
+    const seq = ++promptFetchSeqRef.current;
+    setPersonalLoading(true);
+    try {
+      const res = await fetch('/api/phil-coach/prompts', { method: 'POST' });
+      if (!res.ok) return;
+      const json = (await res.json().catch(() => ({}))) as { cards?: PhilPromptCard[] };
+      if (seq !== promptFetchSeqRef.current) return;
+      const cards = Array.isArray(json.cards) ? json.cards : [];
+      setPersonalCards(cards);
+      if (cards.length > 0) {
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(cards));
+        } catch {
+          /* 忽略 localStorage 配额异常 */
+        }
+        if (!promptDeckTouchedRef.current || options.force) {
+          setPromptDeckKind('personal');
+          setCardIndex(0);
+        }
+      }
+    } catch {
+      /* 专属问句生成失败时静默降级，不影响正常对话与经典问句卡 */
+    } finally {
+      if (seq === promptFetchSeqRef.current) setPersonalLoading(false);
+    }
+  }
+
   /**
    * 服务器会话是登录态的唯一来源；记忆接口只负责资料和记忆。
    * 这样即使记忆表临时查询失败，也不会把已有登录会话误判成游客。
@@ -971,6 +1069,8 @@ export default function PhilCoachExperience({
       setMyMemberId(memberId);
       if (!memberId) {
         updateAccess(null);
+        setSavedMemories([]);
+        setPersonalCards([]);
         return false;
       }
 
@@ -981,10 +1081,17 @@ export default function PhilCoachExperience({
         setProfileName(normalizePhilProfileName(json.profileName));
         setProfileComplete(Boolean(json.profileComplete));
         updateAccess(json.access ?? null);
-        const mems: { path_id?: string }[] = json.memories ?? [];
-        setProfileKnown(mems.some(m => m.path_id === PROFILE_PATH));
+        const mems: SavedMemory[] = Array.isArray(json.memories) ? json.memories : [];
+        const hasProfile = mems.some(m => m.path_id === PROFILE_PATH);
+        const dialogMems = mems.filter(m => m.path_id !== PROFILE_PATH);
+        setProfileKnown(hasProfile);
+        setSavedMemories(dialogMems);
         // 第一次：还没有任何记忆时，默认把注册资料导入为「关于我」种子
-        if (mems.length === 0) await importProfile();
+        if (mems.length === 0) {
+          await importProfile(memberId);
+        } else if (hasProfile || dialogMems.length > 0) {
+          void loadPersonalPrompts(memberId, dialogMems);
+        }
       } catch {
         // 记忆服务失败只让个性化暂时降级，不改变已确认的登录态。
       }
@@ -1098,7 +1205,7 @@ export default function PhilCoachExperience({
   }, [previewImage]);
 
   /** 把注册资料导入/刷新为 phil-coach 的「关于我」种子（默认导入 & 重新导入共用） */
-  function importProfile(): Promise<void> {
+  function importProfile(memberIdHint?: string): Promise<void> {
     if (importPromiseRef.current) return importPromiseRef.current;
 
     const request = (async () => {
@@ -1108,7 +1215,11 @@ export default function PhilCoachExperience({
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error('import-failed');
         setProfileName(normalizePhilProfileName(json.profileName));
-        if (json.memory) setProfileKnown(true);
+        if (json.memory) {
+          setProfileKnown(true);
+          const targetId = memberIdHint || myMemberId;
+          if (targetId) void loadPersonalPrompts(targetId, savedMemories, { force: true });
+        }
         setImportState('done');
       } catch {
         setImportState('error');
@@ -1148,6 +1259,14 @@ export default function PhilCoachExperience({
     voiceIn.cancel();
     setSession(null);
     setSelectedPathId(null);
+    setActivePromptCard(null);
+    setLastKeptMemory(null);
+    setCardIndex(0);
+    if (personalCards.length > 0 && !promptDeckTouchedRef.current) {
+      setPromptDeckKind('personal');
+    } else if (!personalCards.length) {
+      setPromptDeckKind(null);
+    }
     // 轮到下一句开场白。计数器是全浏览器共用的，可能正好轮回到眼前这一句，那就再往后挪一句
     let next = nextOpeningIndex();
     if (next % 4 === openingSlot % 4) next = nextOpeningIndex();
@@ -1267,9 +1386,86 @@ export default function PhilCoachExperience({
         }),
       });
       if (!res.ok) throw new Error('keep-failed');
+      const json = (await res.json().catch(() => ({}))) as { memory?: SavedMemory };
+      if (json.memory) {
+        const saved = json.memory;
+        setLastKeptMemory(saved);
+        setSavedMemories(prev => [saved, ...prev.filter(m => m.id !== saved.id)]);
+      }
       setKeepState('saved');
     } catch {
       setKeepState('error');
+    }
+  }
+
+  /** 勾选/取消勾选某条记忆里的微行动（Todo） */
+  async function toggleMemoryTodo(memoryId: string, nextDone: boolean) {
+    const target = savedMemories.find(m => m.id === memoryId);
+    if (!target) return;
+    const parsed = parseMemoryTakeaway(target.takeaway);
+    if (!parsed.todo) return;
+    const prevTakeaway = target.takeaway;
+    const optimistic = serializeMemoryTakeaway({
+      insight: parsed.insight,
+      todo: parsed.todo,
+      todoDone: nextDone,
+    });
+    const applyTakeaway = (value: string) => {
+      setSavedMemories(prev => prev.map(m => (m.id === memoryId ? { ...m, takeaway: value } : m)));
+      setLastKeptMemory(prev => (prev && prev.id === memoryId ? { ...prev, takeaway: value } : prev));
+    };
+    applyTakeaway(optimistic);
+    try {
+      const res = await fetch('/api/phil-coach/memory', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: memoryId, todoDone: nextDone }),
+      });
+      if (!res.ok) {
+        applyTakeaway(prevTakeaway);
+        return;
+      }
+      const json = (await res.json().catch(() => ({}))) as { takeaway?: string };
+      if (typeof json.takeaway === 'string') applyTakeaway(json.takeaway);
+    } catch {
+      applyTakeaway(prevTakeaway);
+    }
+  }
+
+  async function removeMemory(memoryId: string) {
+    if (deletingMemoryId) return;
+    setDeletingMemoryId(memoryId);
+    try {
+      const res = await fetch(`/api/phil-coach/memory?id=${encodeURIComponent(memoryId)}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setSavedMemories(prev => prev.filter(m => m.id !== memoryId));
+        setLastKeptMemory(prev => (prev && prev.id === memoryId ? null : prev));
+      }
+    } finally {
+      setDeletingMemoryId(null);
+    }
+  }
+
+  function continueFromMemory(mem: SavedMemory) {
+    if (session?.thread.some(item => item.kind === 'me') && !window.confirm(t.restartConfirm)) return;
+    const parsed = parseMemoryTakeaway(mem.takeaway);
+    const seedText = parsed.todo || parsed.insight || mem.content.slice(0, 60);
+    if (!seedText) return;
+    reset();
+    const isClassic = ['heard', 'untangle', 'choice', 'mirror'].includes(mem.path_id);
+    const targetPath = isClassic ? (mem.path_id as ClassicPromptPathId) : 'open';
+    setSelectedPathId(isClassic ? targetPath : null);
+    setActivePromptCard({
+      id: `resume-${mem.id}`,
+      pathId: targetPath,
+      question: t.records.continueOpening(seedText),
+      subHint: '',
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (window.matchMedia('(pointer: fine)').matches) {
+      setTimeout(() => textareaRef.current?.focus({ preventScroll: true }), 120);
     }
   }
 
@@ -2039,6 +2235,35 @@ export default function PhilCoachExperience({
     ? t.paths[session.pathId as PathId]?.label ?? ''
     : '';
   const selectedPath = selectedPathId ? t.paths[selectedPathId as PathId] : null;
+  const hasPersonalContext = loggedIn && (profileKnown || savedMemories.length > 0);
+  const currentPromptDeck: PhilPromptCard[] = useMemo(() => {
+    if (!promptDeckKind) return [];
+    if (promptDeckKind === 'personal') return personalCards;
+    return getClassicPromptDeck(promptDeckKind, locale);
+  }, [promptDeckKind, personalCards, locale]);
+  const safeCardIndex = currentPromptDeck.length > 0 ? cardIndex % currentPromptDeck.length : 0;
+  const visiblePromptCard = currentPromptDeck[safeCardIndex] ?? null;
+  const pendingTodoCount = useMemo(
+    () =>
+      savedMemories.filter(m => {
+        const parsed = parseMemoryTakeaway(m.takeaway);
+        return Boolean(parsed.todo && !parsed.todoDone);
+      }).length,
+    [savedMemories],
+  );
+  const isVisibleCardActive = Boolean(
+    visiblePromptCard && activePromptCard && activePromptCard.question === visiblePromptCard.question,
+  );
+  const lastKeptParsed = lastKeptMemory ? parseMemoryTakeaway(lastKeptMemory.takeaway) : null;
+
+  function applyPromptCardAsOpening(card: PhilPromptCard) {
+    setActivePromptCard(card);
+    if (card.pathId !== 'open') setSelectedPathId(card.pathId);
+    if (window.matchMedia('(pointer: fine)').matches) {
+      textareaRef.current?.focus({ preventScroll: true });
+    }
+    composerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 
   // 书名：中文竖排，像书封；英文横排（竖排的拉丁字母读不了）。
   // 宽屏上竖排的书名挂在对话那一栏的左边，不占那一栏的高度
@@ -2109,15 +2334,26 @@ export default function PhilCoachExperience({
         </div>
       )}
 
-      {/* 书名 + 那一句问话（开场白）。手机上两样并排，问话贴着书名的下沿 */}
+      {/* 书名 + 那一句问话（开场白 / 选中的问题卡）。手机上两样并排，问话贴着书名的下沿 */}
       <div className={en ? '' : 'flex items-end gap-5 lg:block'}>
         {title}
-        <p
-          id="pc-question"
-          className="m-0 min-w-0 font-book text-[20px] leading-[1.6] text-pc-ink lg:text-[28px] lg:leading-[1.5]"
-        >
-          {heading}
-        </p>
+        <div className="min-w-0">
+          <p
+            id="pc-question"
+            className="m-0 min-w-0 font-book text-[20px] leading-[1.6] text-pc-ink lg:text-[28px] lg:leading-[1.5]"
+          >
+            {heading}
+          </p>
+          {!session && activePromptCard && (
+            <button
+              type="button"
+              onClick={() => setActivePromptCard(null)}
+              className="mt-2 inline-flex items-center text-[12px] text-pc-ink-3 underline decoration-pc-ink/20 underline-offset-4 transition-colors hover:text-pc-ink"
+            >
+              {t.prompts.resetOpening}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 对话记录。phil-coach 的话不加气泡，像书里的字；自己的话放在淡紫的气泡里 */}
@@ -2407,7 +2643,13 @@ export default function PhilCoachExperience({
               maxLength={1200}
               aria-labelledby={session ? undefined : 'pc-question'}
               aria-label={session ? t.replyLabel : undefined}
-              placeholder={dictating ? t.voice.dictatingPlaceholder : t.voice.draftPlaceholder}
+              placeholder={
+                dictating
+                  ? t.voice.dictatingPlaceholder
+                  : !session && activePromptCard?.subHint
+                    ? activePromptCard.subHint
+                    : t.voice.draftPlaceholder
+              }
               className={`block w-full resize-none rounded-[22px] border-0 bg-transparent px-4 pb-1 text-[16px] leading-[1.65] text-pc-ink placeholder:text-pc-ink-3 focus:outline-none disabled:opacity-60 lg:px-5 lg:text-[17px] ${
                 draftImages.length > 0 || imagePreparing ? 'pt-2' : 'pt-3.5'
               }`}
@@ -2567,14 +2809,51 @@ export default function PhilCoachExperience({
           <div className="mt-4">
             <p id="pc-paths" className="m-0 mb-2.5 text-[12.5px] text-pc-ink-2">{t.start.pathsLabel}</p>
             <div className="flex flex-wrap gap-2" role="group" aria-labelledby="pc-paths">
+              {hasPersonalContext && (personalCards.length > 0 || personalLoading) && (
+                <button
+                  type="button"
+                  aria-pressed={promptDeckKind === 'personal'}
+                  onClick={() => {
+                    promptDeckTouchedRef.current = true;
+                    if (promptDeckKind === 'personal') {
+                      setPromptDeckKind(null);
+                    } else {
+                      setSelectedPathId(null);
+                      setPromptDeckKind('personal');
+                      setCardIndex(0);
+                      if (personalCards.length === 0 && !personalLoading) {
+                        void loadPersonalPrompts(myMemberId, savedMemories);
+                      }
+                    }
+                  }}
+                  className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-4 text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pc-plum lg:min-h-10 ${
+                    promptDeckKind === 'personal'
+                      ? 'border-pc-plum bg-pc-plum text-pc-paper'
+                      : 'border-pc-plum/35 bg-pc-veil/70 text-pc-plum hover:border-pc-plum'
+                  }`}
+                >
+                  <span aria-hidden="true">✦</span>
+                  {t.prompts.personalPill}
+                </button>
+              )}
               {PHIL_PATHS.map(p => {
-                const on = selectedPathId === p.id;
+                const on = selectedPathId === p.id && promptDeckKind !== 'personal';
                 return (
                   <button
                     key={p.id}
                     type="button"
                     aria-pressed={on}
-                    onClick={() => setSelectedPathId(on ? null : p.id)}
+                    onClick={() => {
+                      promptDeckTouchedRef.current = true;
+                      if (on && promptDeckKind === p.id) {
+                        setSelectedPathId(null);
+                        setPromptDeckKind(null);
+                      } else {
+                        setSelectedPathId(p.id);
+                        setPromptDeckKind(p.id as ClassicPromptPathId);
+                        setCardIndex(0);
+                      }
+                    }}
                     className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pc-plum lg:min-h-10 ${
                       on
                         ? 'border-pc-ink bg-pc-ink text-pc-ivory'
@@ -2586,8 +2865,89 @@ export default function PhilCoachExperience({
                 );
               })}
             </div>
-            {selectedPath?.hint && (
-              <p className="m-0 mt-2.5 text-[12.5px] text-pc-ink-2">{selectedPath.hint}</p>
+            {promptDeckKind === 'personal' ? (
+              <p className="m-0 mt-2.5 text-[12.5px] text-pc-ink-2">{t.prompts.personalHint}</p>
+            ) : (
+              selectedPath?.hint && (
+                <p className="m-0 mt-2.5 text-[12.5px] text-pc-ink-2">{selectedPath.hint}</p>
+              )
+            )}
+
+            {/* 内省问题卡：克制地只露一张，可翻页 / 换一题 / 点选设为开场问题 */}
+            {promptDeckKind === 'personal' && personalLoading && currentPromptDeck.length === 0 && (
+              <div className="mt-3 rounded-2xl border border-pc-line/80 bg-pc-paper/80 px-5 py-4 text-[13px] text-pc-ink-2">
+                {t.prompts.refreshing}
+              </div>
+            )}
+            {visiblePromptCard && (
+              <div className="mt-3 rounded-2xl border border-pc-line/85 bg-pc-paper/90 px-5 py-4 shadow-[0_6px_22px_rgba(60,52,90,0.06)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-pc-ink-3">
+                  <span className="font-medium text-pc-plum">
+                    {promptDeckKind === 'personal'
+                      ? t.prompts.personalBadge(visiblePromptCard.badge ?? '', safeCardIndex + 1, currentPromptDeck.length)
+                      : t.prompts.classicBadge(
+                          promptDeckKind ? t.paths[promptDeckKind].label : '',
+                          safeCardIndex + 1,
+                          currentPromptDeck.length,
+                        )}
+                  </span>
+                  <div className="flex items-center gap-3">
+                    {promptDeckKind === 'personal' && (
+                      <button
+                        type="button"
+                        disabled={personalLoading}
+                        onClick={() => void loadPersonalPrompts(myMemberId, savedMemories, { force: true })}
+                        className="text-pc-ink-3 transition-colors hover:text-pc-plum disabled:opacity-40"
+                      >
+                        {personalLoading ? t.prompts.refreshing : t.prompts.refreshPersonal}
+                      </button>
+                    )}
+                    {currentPromptDeck.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setCardIndex((safeCardIndex - 1 + currentPromptDeck.length) % currentPromptDeck.length)}
+                          className="text-pc-ink-2 transition-colors hover:text-pc-ink"
+                        >
+                          {t.prompts.prev}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setCardIndex((safeCardIndex + 1) % currentPromptDeck.length)}
+                          className="text-pc-ink-2 transition-colors hover:text-pc-ink"
+                        >
+                          {t.prompts.next}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => applyPromptCardAsOpening(visiblePromptCard)}
+                  className="mt-2.5 block w-full text-left font-book text-[17.5px] leading-[1.65] text-pc-ink transition-colors hover:text-pc-plum"
+                >
+                  {visiblePromptCard.question}
+                </button>
+                {visiblePromptCard.subHint && (
+                  <p className="m-0 mt-1.5 text-[12.5px] leading-[1.7] text-pc-ink-2">
+                    {visiblePromptCard.subHint}
+                  </p>
+                )}
+                <div className="mt-3 flex items-center justify-end">
+                  <button
+                    type="button"
+                    onClick={() => applyPromptCardAsOpening(visiblePromptCard)}
+                    className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
+                      isVisibleCardActive
+                        ? 'bg-pc-veil text-pc-plum'
+                        : 'border border-pc-plum/30 text-pc-plum hover:bg-pc-veil/70'
+                    }`}
+                  >
+                    {isVisibleCardActive ? t.prompts.usingCard : t.prompts.useCard}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 
@@ -2607,7 +2967,7 @@ export default function PhilCoachExperience({
                   ? t.profile.known
                   : t.profile.unknown}{' '}
               <button
-                onClick={importProfile}
+                onClick={() => void importProfile()}
                 disabled={importState === 'importing'}
                 type="button"
                 className="text-pc-plum underline decoration-pc-plum/40 underline-offset-4 hover:decoration-pc-plum disabled:opacity-50"
@@ -2664,6 +3024,33 @@ export default function PhilCoachExperience({
             而且刻意做成一行浅色小字 + 一个链接——不弹窗、不拦人、不预勾选，
             可以完全忽略。刚聊完一场好对话的人答应的意愿，远高于在墙上被拦住的那一秒。
           */}
+          {lastKeptMemory && lastKeptParsed && (
+            <div className="mt-3 rounded-xl border border-pc-line/80 bg-pc-paper/85 px-4 py-3 text-[13px] text-pc-ink">
+              <div className="text-[11px] font-medium tracking-wider text-pc-plum">
+                {t.records.justKeptTitle}
+              </div>
+              {lastKeptParsed.insight && (
+                <p className="m-0 mt-1 leading-[1.7] text-pc-ink">{lastKeptParsed.insight}</p>
+              )}
+              {lastKeptParsed.todo && (
+                <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-pc-ink-2">
+                  <input
+                    type="checkbox"
+                    checked={lastKeptParsed.todoDone}
+                    onChange={e => void toggleMemoryTodo(lastKeptMemory.id, e.target.checked)}
+                    className="mt-1 h-4 w-4 accent-[#6b5d8c]"
+                  />
+                  <span className={lastKeptParsed.todoDone ? 'line-through opacity-65' : ''}>
+                    <span className="mr-1.5 rounded bg-pc-veil px-1.5 py-0.5 text-[10.5px] font-medium text-pc-plum">
+                      {t.records.todoLabel}
+                    </span>
+                    {lastKeptParsed.todo}
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+
           {loggedIn && !profileComplete && coachTurns >= INVITE_AFTER_TURNS && (
             <div className="mt-6 rounded-2xl border border-pc-ink/10 bg-pc-paper/70 px-5 py-4">
               <p className="m-0 text-[13.5px] leading-[1.9] text-pc-ink-2">{t.inviteAfterClose}</p>
@@ -2676,6 +3063,99 @@ export default function PhilCoachExperience({
             </div>
           )}
         </>
+      )}
+
+      {/* 方案 1：页内「我留住的觉察与小行动」折叠区，形成 起点→对话→记录→再出发 闭环 */}
+      {loggedIn && savedMemories.length > 0 && (
+        <details className="group mt-8 rounded-2xl border border-pc-ink/10 bg-pc-paper/70 px-5 py-3">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 text-[13.5px] text-pc-ink [&::-webkit-details-marker]:hidden">
+            <span className="flex flex-wrap items-center gap-2 font-medium">
+              <span>{t.records.title(savedMemories.length)}</span>
+              {pendingTodoCount > 0 && (
+                <span className="rounded-full bg-pc-veil px-2 py-0.5 text-[11px] font-medium text-pc-plum">
+                  {t.records.pendingTodos(pendingTodoCount)}
+                </span>
+              )}
+            </span>
+            <span
+              aria-hidden="true"
+              className="text-[18px] font-light leading-none text-pc-plum transition-transform duration-200 group-open:rotate-45"
+            >
+              +
+            </span>
+          </summary>
+          <ul className="m-0 mt-3 list-none space-y-3 border-t border-pc-ink/10 pb-2 pt-3 pl-0">
+            {savedMemories.map(mem => {
+              const parsed = parseMemoryTakeaway(mem.takeaway);
+              const d = new Date(mem.created_at);
+              const dateText = Number.isNaN(d.getTime())
+                ? ''
+                : mt.date(d.getFullYear(), d.getMonth() + 1, d.getDate());
+              const memPathLabel = t.paths[mem.path_id as PathId]?.label ?? '';
+              return (
+                <li
+                  key={mem.id}
+                  className="rounded-xl border border-pc-ink/8 bg-white/80 px-4 py-3 text-[13px]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="m-0 leading-[1.7] text-pc-ink">
+                        {parsed.insight || mem.content.slice(0, 60)}
+                      </p>
+                      {parsed.todo && (
+                        <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-pc-ink-2">
+                          <input
+                            type="checkbox"
+                            checked={parsed.todoDone}
+                            onChange={e => void toggleMemoryTodo(mem.id, e.target.checked)}
+                            className="mt-0.5 h-4 w-4 shrink-0 accent-[#6b5d8c]"
+                          />
+                          <span className={parsed.todoDone ? 'line-through opacity-65' : ''}>
+                            <span className="mr-1.5 rounded bg-pc-veil px-1.5 py-0.5 text-[10.5px] font-medium text-pc-plum">
+                              {t.records.todoLabel}
+                            </span>
+                            {parsed.todo}
+                          </span>
+                        </label>
+                      )}
+                      <p className="m-0 mt-2 text-[11px] text-pc-ink-3">
+                        {dateText}
+                        {memPathLabel ? ` · ${memPathLabel}` : ''}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={deletingMemoryId === mem.id}
+                      onClick={() => void removeMemory(mem.id)}
+                      className="shrink-0 text-[11.5px] text-pc-ink-3 transition-colors hover:text-pc-brick disabled:opacity-40"
+                    >
+                      {deletingMemoryId === mem.id ? mt.removing : mt.remove}
+                    </button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-4 text-[12px]">
+                    <button
+                      type="button"
+                      onClick={() => continueFromMemory(mem)}
+                      className="font-medium text-pc-plum underline decoration-pc-plum/35 underline-offset-4 transition-colors hover:decoration-pc-plum"
+                    >
+                      {t.records.continueChat}
+                    </button>
+                    {mem.content && (
+                      <details className="min-w-0">
+                        <summary className="cursor-pointer list-none text-pc-ink-3 hover:text-pc-ink [&::-webkit-details-marker]:hidden">
+                          {mt.expand}
+                        </summary>
+                        <pre className="mt-2 max-h-56 w-full overflow-y-auto whitespace-pre-wrap rounded-lg bg-[#f4f1ea] p-3 text-[12px] leading-[1.85] text-pc-ink-2">
+                          {mem.content}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
     </div>
   );

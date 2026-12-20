@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { dict } from '@/i18n';
 import type { Locale } from '@/lib/locale';
 import { PROFILE_PATH } from '@/lib/philCoach';
+import { parseMemoryTakeaway, serializeMemoryTakeaway } from '@/lib/philCoachPrompts';
 
 type Memory = {
   id: string;
@@ -61,6 +62,39 @@ export default function PhilMemoriesManager({ locale }: { locale: Locale }) {
     }
   }
 
+  async function toggleTodo(memoryId: string, nextDone: boolean) {
+    const target = memories?.find(m => m.id === memoryId);
+    if (!target) return;
+    const parsed = parseMemoryTakeaway(target.takeaway);
+    if (!parsed.todo) return;
+    const prevTakeaway = target.takeaway;
+    const optimistic = serializeMemoryTakeaway({
+      insight: parsed.insight,
+      todo: parsed.todo,
+      todoDone: nextDone,
+    });
+    setMemories(prev => (prev ? prev.map(m => (m.id === memoryId ? { ...m, takeaway: optimistic } : m)) : prev));
+    try {
+      const res = await fetch('/api/phil-coach/memory', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: memoryId, todoDone: nextDone }),
+      });
+      if (!res.ok) {
+        setMemories(prev => (prev ? prev.map(m => (m.id === memoryId ? { ...m, takeaway: prevTakeaway } : m)) : prev));
+        return;
+      }
+      const json = (await res.json().catch(() => ({}))) as { takeaway?: string };
+      if (typeof json.takeaway === 'string') {
+        setMemories(prev =>
+          prev ? prev.map(m => (m.id === memoryId ? { ...m, takeaway: json.takeaway! } : m)) : prev,
+        );
+      }
+    } catch {
+      setMemories(prev => (prev ? prev.map(m => (m.id === memoryId ? { ...m, takeaway: prevTakeaway } : m)) : prev));
+    }
+  }
+
   if (memories === null) return null; // 加载中不占位
 
   return (
@@ -86,7 +120,9 @@ export default function PhilMemoriesManager({ locale }: { locale: Locale }) {
         </p>
       ) : (
         <ul className="mt-5 space-y-3">
-          {memories.map(m => (
+          {memories.map(m => {
+            const parsed = parseMemoryTakeaway(m.takeaway);
+            return (
             <li
               key={m.id}
               className="rounded-xl border border-black/[0.06] bg-white px-4 py-3.5"
@@ -94,8 +130,24 @@ export default function PhilMemoriesManager({ locale }: { locale: Locale }) {
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <p className="text-[14px] leading-relaxed text-forest-deep">
-                    {m.takeaway || m.content.slice(0, 60)}
+                    {parsed.insight || m.content.slice(0, 60)}
                   </p>
+                  {parsed.todo && (
+                    <label className="mt-2 flex cursor-pointer items-start gap-2 text-[12.5px] text-text-secondary">
+                      <input
+                        type="checkbox"
+                        checked={parsed.todoDone}
+                        onChange={e => void toggleTodo(m.id, e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-[#2f513d]"
+                      />
+                      <span className={parsed.todoDone ? 'line-through opacity-60' : ''}>
+                        <span className="mr-1.5 rounded bg-[#edf2ec] px-1.5 py-0.5 text-[10.5px] font-medium text-forest-deep">
+                          {t.todoLabel}
+                        </span>
+                        {parsed.todo}
+                      </span>
+                    </label>
+                  )}
                   <p className="mt-1.5 text-[11px] text-text-light">
                     {fmtDate(m.created_at, d)}
                     {pathLabel(m.path_id, d) ? ` · ${pathLabel(m.path_id, d)}` : ''}
@@ -121,7 +173,8 @@ export default function PhilMemoriesManager({ locale }: { locale: Locale }) {
                 </details>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </section>

@@ -191,6 +191,32 @@ export const philCoach: typeof zhPhilCoach = {
       failed: 'Didn’t save. Try again',
     },
 
+    prompts: {
+      personalPill: 'For you today',
+      personalHint: 'Tailored from your profile and recent reflections or micro-actions',
+      classicBadge: (pathLabel: string, index: number, total: number) =>
+        `${pathLabel} · ${index} / ${total}`,
+      personalBadge: (badge: string, index: number, total: number) =>
+        `${badge || 'For you'} · ${index} / ${total}`,
+      prev: '← Prev',
+      next: 'Next ↻',
+      refreshPersonal: 'Refresh',
+      refreshing: 'Preparing tailored questions for you…',
+      useCard: 'Start with this ↑',
+      usingCard: 'Set as opening question',
+      resetOpening: 'Back to greeting',
+    },
+
+    records: {
+      title: (count: number) => `Reflections & micro-actions I kept (${count})`,
+      pendingTodos: (count: number) => `${count} to try`,
+      todoLabel: 'Micro-action',
+      continueChat: 'Continue from this →',
+      continueOpening: (text: string) =>
+        `Last time you kept this: “${text}” — how has it been sitting with you since?`,
+      justKeptTitle: 'Just kept for you',
+    },
+
     inviteAfterClose: 'That went somewhere today. Shall we let PhilCoach know you from here on, and bring you closer to Nearby Forest?',
     inviteAfterCloseCta: 'Complete my profile',
     join: 'Become a tree in the forest',
@@ -352,6 +378,7 @@ export const philCoach: typeof zhPhilCoach = {
       after: 'and you reach something that matters, tap “Keep this part”.',
     },
     fromProfile: 'From your profile',
+    todoLabel: 'Micro-action',
     expand: 'Open this conversation',
     remove: 'Delete',
     removing: 'Deleting…',

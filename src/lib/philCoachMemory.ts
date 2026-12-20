@@ -4,6 +4,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { PROFILE_PATH } from './philCoach';
+import { parseMemoryTakeaway } from './philCoachPrompts';
 
 export type PhilMemory = {
   id: string;
@@ -105,12 +106,17 @@ export async function fetchMemoryBlock(nodeId: string, maxItems = 3): Promise<st
       const lines = memRows.map(row => {
         const d = new Date(row.created_at);
         const when = `${d.getMonth() + 1}月${d.getDate()}日`;
-        const gist = (row.takeaway || row.content || '').slice(0, 80);
+        const parsed = parseMemoryTakeaway(row.takeaway);
+        const gist = (parsed.insight || row.content || '').slice(0, 80);
+        if (parsed.todo) {
+          const status = parsed.todoDone ? '已完成' : '尚未勾选完成';
+          return `- （${when}）${gist}｜当时想试的小行动（${status}）：${parsed.todo}`;
+        }
         return `- （${when}）${gist}`;
       });
       block += `\n\n【ta 之前留住的话】以下是 ta 在以前的对话里亲手选择留下的记录，从新到旧：\n${lines.join(
         '\n',
-      )}\n使用方式：只在开场问候、或话题自然相关时，轻轻接上其中最相关的一条（比如「上次你说……后来呢？」）；一次最多提一条，无关时完全不提。`;
+      )}\n使用方式：只在开场问候、或话题自然相关时，轻轻接上其中最相关的一条（比如「上次你说……后来呢？」）；一次最多提一条，无关时完全不提。若提到尚未勾选完成的小行动，只带着好奇关心这几天的真实体验，绝不像催交作业一样追问「做没做到」。`;
     }
     return block;
   } catch {

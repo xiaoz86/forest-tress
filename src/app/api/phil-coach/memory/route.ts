@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { isProfileComplete } from '@/lib/memberTrust';
 import type { NodeCard } from '@/lib/supabase';
 import { getAuthenticatedMemberId } from '@/lib/session';
+import { getLocale } from '@/lib/locale';
 import { loadAccess } from '@/lib/philCoachAccess';
 import { createChatCompletion } from '@/lib/llm';
 import { PROFILE_PATH, normalizePhilProfileName } from '@/lib/philCoach';
@@ -10,6 +11,7 @@ import {
   MAX_MEMORY_CONTENT,
   memoryClient,
 } from '@/lib/philCoachMemory';
+import { parseMemoryTakeaway, serializeMemoryTakeaway } from '@/lib/philCoachPrompts';
 
 export const runtime = 'nodejs';
 
@@ -100,36 +102,102 @@ export async function POST(request: NextRequest) {
     content = `…（前文略）\n${content.slice(-MAX_MEMORY_CONTENT)}`;
   }
 
-  // 生成一句话 takeaway（失败时回落到最后一条用户消息）
+  // 生成一句话 insight + 可选微行动 todo（零 DDL 双行格式，失败时回落到最后一条用户消息）
+  const locale = await getLocale();
   const lastUser = [...turns].reverse().find(t => t.role === '我')?.content ?? '';
-  let takeaway = lastUser.slice(0, 40);
+  let insight = lastUser.slice(0, 45);
+  let todo = '';
   try {
+    const systemPrompt =
+      locale === 'en'
+        ? 'You will read a coaching conversation. Return a JSON object with exactly two string fields: {"insight":"...","todo":"..."}. "insight": one concise first-person sentence (<=25 words) capturing what the user noticed or wants to hold onto, staying close to their own words. "todo": ONLY if the user explicitly named a concrete small next step they want to try, summarize it in first person (<=20 words); otherwise return an empty string "". Never invent a task for the user.'
+        : '你会看到一段教练对话。请只输出 JSON 对象：{"insight":"...","todo":"..."}。1) insight：用一句话（不超过45字）记下这位用户自己看见的核心觉察或想带走的东西，尽量用 ta 自己的原话措辞，以第一人称写。2) todo：仅当用户在对话里明确提到接下来想试的一个具体小行动或打算时，用第一人称简短记下（不超过36字）；如果用户没有提到具体行动打算，todo 必须输出空字符串 ""，绝不替用户硬编任务。';
     const generated = await createChatCompletion({
       messages: [
-        {
-          role: 'system',
-          content:
-            '你会看到一段教练对话。请用一句话（不超过40字）记下这位用户想带走的东西——一个觉察或一个行动打算，尽量用 ta 自己的原话措辞，以 ta 的第一人称写。只输出这一句，不要引号和解释。',
-        },
+        { role: 'system', content: systemPrompt },
         { role: 'user', content },
       ],
       temperature: 0.3,
+      responseFormat: { type: 'json_object' },
       // core 档走 google/gemini-3.8-flash 时 max_tokens 含隐藏 reasoning tokens，留足余量防正文被截断为空
-      maxTokens: 500,
+      maxTokens: 600,
       timeoutMs: 30000,
     });
-    if (generated && generated.trim()) takeaway = generated.trim().slice(0, 60);
+    if (generated && generated.trim()) {
+      const cleaned = generated
+        .trim()
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      try {
+        const parsed = JSON.parse(cleaned) as { insight?: unknown; todo?: unknown };
+        if (typeof parsed.insight === 'string' && parsed.insight.trim()) {
+          insight = parsed.insight.trim();
+        }
+        if (typeof parsed.todo === 'string' && parsed.todo.trim()) {
+          todo = parsed.todo.trim();
+        }
+      } catch {
+        insight = cleaned.replace(/^["'“”]+|["'“”]+$/g, '').slice(0, 60);
+      }
+    }
   } catch {
     /* 回落已就位 */
   }
+  const takeaway = serializeMemoryTakeaway({ insight, todo, todoDone: false });
 
   const { data, error } = await sb
     .from('phil_coach_memories')
     .insert({ node_id: memberId, content, takeaway, path_id: pathId })
-    .select('id, takeaway, path_id, created_at')
+    .select('id, content, takeaway, path_id, created_at')
     .single();
   if (error) return NextResponse.json({ error: 'insert-failed' }, { status: 500 });
   return NextResponse.json({ memory: data });
+}
+
+/** PATCH /api/phil-coach/memory —— 勾选/取消勾选某条记忆里的微行动（Todo） */
+export async function PATCH(request: NextRequest) {
+  const memberId = await requireMember();
+  if (!memberId) return NextResponse.json({ error: 'not-logged-in' }, { status: 401 });
+  const sb = memoryClient();
+  if (!sb) return NextResponse.json({ error: 'not-configured' }, { status: 500 });
+
+  let body: { id?: unknown; todoDone?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'bad-json' }, { status: 400 });
+  }
+
+  const id = typeof body.id === 'string' ? body.id.trim() : '';
+  if (!id) return NextResponse.json({ error: 'missing-id' }, { status: 400 });
+
+  const { data: row, error: fetchError } = await sb
+    .from('phil_coach_memories')
+    .select('id, takeaway')
+    .eq('id', id)
+    .eq('node_id', memberId)
+    .maybeSingle();
+  if (fetchError) return NextResponse.json({ error: 'query-failed' }, { status: 500 });
+  if (!row) return NextResponse.json({ error: 'not-found' }, { status: 404 });
+
+  const parsed = parseMemoryTakeaway(row.takeaway);
+  if (!parsed.todo) return NextResponse.json({ error: 'no-todo' }, { status: 400 });
+
+  const takeaway = serializeMemoryTakeaway({
+    insight: parsed.insight,
+    todo: parsed.todo,
+    todoDone: Boolean(body.todoDone),
+  });
+
+  const { error: updateError } = await sb
+    .from('phil_coach_memories')
+    .update({ takeaway })
+    .eq('id', id)
+    .eq('node_id', memberId);
+  if (updateError) return NextResponse.json({ error: 'update-failed' }, { status: 500 });
+
+  return NextResponse.json({ ok: true, takeaway });
 }
 
 /** DELETE /api/phil-coach/memory?id=… —— 删除自己的一条记忆 */

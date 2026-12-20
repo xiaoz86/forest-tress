@@ -187,6 +187,34 @@ export const philCoach = {
       failed: '没留上，再试一次',
     },
 
+    // 内省问题卡（A 方案：经典 20 卡 + 已登录社员专属 3 卡）
+    prompts: {
+      personalPill: '今日专属一问',
+      personalHint: '结合你的资料与近期留住的觉察 / 小行动，为你准备的切入口',
+      classicBadge: (pathLabel: string, index: number, total: number) =>
+        `${pathLabel} · 第 ${index} / ${total} 问`,
+      personalBadge: (badge: string, index: number, total: number) =>
+        `${badge || '今日专属'} · ${index} / ${total}`,
+      prev: '← 上一题',
+      next: '换一题 ↻',
+      refreshPersonal: '重新生成',
+      refreshing: '正在结合你的近况准备专属问题…',
+      useCard: '就聊这一题 ↑',
+      usingCard: '已选为开场问题',
+      resetOpening: '换回默认问候',
+    },
+
+    // 页内「我留住的觉察与小行动」记录区（方案 1）
+    records: {
+      title: (count: number) => `我留住的觉察与小行动（${count}）`,
+      pendingTodos: (count: number) => `${count} 项待尝试`,
+      todoLabel: '小行动',
+      continueChat: '接着这句聊 →',
+      continueOpening: (text: string) =>
+        `上次你留住了一句：「${text}」——这几天下来，想从哪里接着聊聊？`,
+      justKeptTitle: '刚为你留住的觉察',
+    },
+
     /**
      * 对话走到自然收尾之后、道别之前的一句邀请。
      * 只对「卡片还薄」的成员出现，语气要轻到可以完全忽略——
@@ -391,6 +419,7 @@ export const philCoach = {
     empty: { before: '还没有留住的对话。下次在', link: '向内对话', after: '聊到重要处，点一下「留住这一段」。' },
     /** 由注册资料导进去的那条，不属于任何一条小径 */
     fromProfile: '来自你的资料',
+    todoLabel: '小行动',
     expand: '展开这段对话',
     remove: '删除',
     removing: '删除中…',
