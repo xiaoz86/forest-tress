@@ -38,13 +38,19 @@ import {
   getPhilPath,
   normalizePhilProfileName,
 } from '@/lib/philCoach';
+import {
+  MAX_IMAGES_PER_MESSAGE,
+  formatTurnTextForArchive,
+  prepareCoachImage,
+  pruneThreadImagesForRequest,
+} from '@/lib/philCoachImage';
 
 /** 以字典里的键为准：lib 里加了小径却没配文案，这里会当场编译报错 */
 type PathId = keyof ReturnType<typeof dict>['philCoach']['experience']['paths'];
 
 type ThreadItem =
   | { kind: 'coach'; text: string }
-  | { kind: 'me'; text: string };
+  | { kind: 'me'; text: string; images?: string[] };
 
 type Session = {
   pathId: string;
@@ -68,10 +74,23 @@ const CAPTION_WATCHDOG_MS = 2500;
 const MIC_STARVE_CHECK_MS = 1200;   // 浏览器听写出第一个字之后，给自己的采音这么久证明它也活着
 const MIC_ALIVE_LEVEL = 0.02;       // 电平低于这个就是没收到声音
 
-function saveSession(s: Session | null) {
+function saveSession(s: Session | null, locale: Locale = 'zh') {
   try {
     if (s && s.thread.some(item => item.kind === 'me')) {
-      sessionStorage.setItem(DRAFT_SESSION_KEY, JSON.stringify(s));
+      try {
+        sessionStorage.setItem(DRAFT_SESSION_KEY, JSON.stringify(s));
+      } catch {
+        // 多张图片可能撑爆 sessionStorage 配额：退化为仅保存文字与发图标记，确保登录跳转不丢文字
+        const textOnly: Session = {
+          ...s,
+          thread: s.thread.map(item =>
+            item.kind === 'me' && item.images?.length
+              ? { kind: 'me', text: formatTurnTextForArchive(item.text, item.images.length, locale) }
+              : item,
+          ),
+        };
+        sessionStorage.setItem(DRAFT_SESSION_KEY, JSON.stringify(textOnly));
+      }
     } else {
       sessionStorage.removeItem(DRAFT_SESSION_KEY);
     }
@@ -240,6 +259,16 @@ function CloseIcon() {
   );
 }
 
+function ImageIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} shrink-0 fill-none stroke-current`}>
+      <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" strokeWidth="1.7" />
+      <circle cx="9" cy="10" r="1.4" strokeWidth="1.6" />
+      <path d="M4.5 16.5l4.4-4.1a1.4 1.4 0 0 1 2 0l2.6 2.5 2.2-2.1a1.4 1.4 0 0 1 2 0L20.5 15.5" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function formatSeconds(total: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
@@ -328,6 +357,13 @@ export default function PhilCoachExperience({
   const [openingSlot, setOpeningSlot] = useState(0);
   const [draft, setDraft] = useState('');
   const draftRef = useRef('');
+  const [draftImages, setDraftImages] = useState<string[]>([]);
+  const draftImagesRef = useRef<string[]>([]);
+  const [imagePreparing, setImagePreparing] = useState(false);
+  const [imageNotice, setImageNotice] = useState('');
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [voiceInputNotice, setVoiceInputNotice] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -714,6 +750,10 @@ export default function PhilCoachExperience({
     draftRef.current = draft;
   }, [draft]);
 
+  useEffect(() => {
+    draftImagesRef.current = draftImages;
+  }, [draftImages]);
+
   // 半句话（interim）也算浏览器听写还活着。
   // 只认定稿的话，连续说话的人前几秒往往只有 interim，看门狗会误判成「装死」，
   // 白白退回服务端、多花一串请求。
@@ -782,8 +822,8 @@ export default function PhilCoachExperience({
 
   // 对话有变化就暂存（仅本次浏览会话）
   useEffect(() => {
-    saveSession(session);
-  }, [session]);
+    saveSession(session, locale);
+  }, [session, locale]);
 
   useEffect(() => {
     if (!session) return;
@@ -1030,6 +1070,15 @@ export default function PhilCoachExperience({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showGate, gateBusy]);
 
+  useEffect(() => {
+    if (!previewImage) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewImage(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewImage]);
+
   /** 把注册资料导入/刷新为 phil-coach 的「关于我」种子（默认导入 & 重新导入共用） */
   function importProfile(): Promise<void> {
     if (importPromiseRef.current) return importPromiseRef.current;
@@ -1086,6 +1135,12 @@ export default function PhilCoachExperience({
     if (next % 4 === openingSlot % 4) next = nextOpeningIndex();
     setOpeningSlot(next);
     setDraft('');
+    draftImagesRef.current = [];
+    setDraftImages([]);
+    setImagePreparing(false);
+    setImageNotice('');
+    setPreviewImage(null);
+    setDragOver(false);
     setVoiceInputNotice('');
     setCopied(false);
     setLoading(false);
@@ -1093,6 +1148,73 @@ export default function PhilCoachExperience({
     setKeepState('idle');
     pendingVoiceContextRef.current = null;
     retryVoiceContextRef.current = null;
+  }
+
+  async function addImages(files: File[]) {
+    if (!files.length) return;
+    const remaining = MAX_IMAGES_PER_MESSAGE - draftImagesRef.current.length;
+    if (remaining <= 0) {
+      setImageNotice(t.image.limitReached);
+      return;
+    }
+
+    const picked = files.slice(0, remaining);
+    let notice = files.length > remaining ? t.image.limitReached : '';
+    setImagePreparing(true);
+    setImageNotice('');
+    try {
+      const prepared: string[] = [];
+      for (const file of picked) {
+        const res = await prepareCoachImage(file);
+        if (res.ok) {
+          prepared.push(res.dataUrl);
+        } else if (!notice) {
+          notice = res.reason === 'too-large' ? t.image.tooLarge : t.image.unsupported;
+        }
+      }
+      if (prepared.length > 0) {
+        setDraftImages(current => {
+          const next = [...current, ...prepared].slice(0, MAX_IMAGES_PER_MESSAGE);
+          draftImagesRef.current = next;
+          return next;
+        });
+      }
+      if (notice) setImageNotice(notice);
+    } finally {
+      setImagePreparing(false);
+    }
+  }
+
+  function removeDraftImage(index: number) {
+    setDraftImages(current => {
+      const next = current.filter((_, i) => i !== index);
+      draftImagesRef.current = next;
+      return next;
+    });
+    setImageNotice('');
+  }
+
+  function handlePasteImages(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    const files: File[] = [];
+    for (const item of Array.from(items)) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) files.push(file);
+      }
+    }
+    if (!files.length) return;
+    e.preventDefault();
+    void addImages(files);
+  }
+
+  function handleComposerDrop(e: React.DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragOver(false);
+    if (loading || voicePanel || dictating) return;
+    const files = Array.from(e.dataTransfer?.files ?? []).filter(f => f.type.startsWith('image/'));
+    if (files.length > 0) void addImages(files);
   }
 
   /** 明示同意的「留住」：把当前对话存进自己的记忆（仅注册用户） */
@@ -1107,7 +1229,10 @@ export default function PhilCoachExperience({
           pathId: path.id,
           messages: session.thread.map(item => ({
             role: item.kind === 'coach' ? 'assistant' : 'user',
-            content: item.text,
+            content:
+              item.kind === 'me'
+                ? formatTurnTextForArchive(item.text, item.images?.length ?? 0, locale)
+                : item.text,
           })),
         }),
       });
@@ -1151,14 +1276,18 @@ export default function PhilCoachExperience({
   ): Promise<'ok' | 'gate' | 'stale'> {
     const requestedAt = Date.now();
     vdebug('reply', 'request started');
+    const requestMessages = pruneThreadImagesForRequest(
+      thread.map(item => ({
+        role: (item.kind === 'coach' ? 'assistant' : 'user') as 'assistant' | 'user',
+        content: item.text,
+        ...(item.kind === 'me' && item.images?.length ? { images: item.images } : {}),
+      })),
+    );
     const request = buildReplyRequest(
       streamMode,
       {
         pathId,
-        messages: thread.map(item => ({
-          role: item.kind === 'coach' ? 'assistant' : 'user',
-          content: item.text,
-        })),
+        messages: requestMessages,
         ...(voiceContext ? { voiceContext } : {}),
       },
       voiceOut.enabled,
@@ -1277,8 +1406,10 @@ export default function PhilCoachExperience({
     answer: string,
     voiceContext: VoiceAnalysis | null,
     seedOverride?: { pathId: string; openingText: string },
+    images: string[] = [],
   ): Promise<boolean> {
     if (loading || sendingRef.current) return false;
+    if (!answer && images.length === 0) return false;
 
     let base: Session;
     if (session && path) {
@@ -1299,9 +1430,15 @@ export default function PhilCoachExperience({
 
     sendingRef.current = true;
     const gen = genRef.current;
-    const nextThread: ThreadItem[] = [...base.thread, { kind: 'me', text: answer }];
+    const nextThread: ThreadItem[] = [
+      ...base.thread,
+      { kind: 'me', text: answer, ...(images.length > 0 ? { images } : {}) },
+    ];
     setSession({ ...base, thread: nextThread });
     setDraft('');
+    draftImagesRef.current = [];
+    setDraftImages([]);
+    setImageNotice('');
     setVoiceInputNotice('');
     setError('');
     setLoading(true);
@@ -1315,10 +1452,11 @@ export default function PhilCoachExperience({
       } else if (r === 'ok') {
         retryVoiceContextRef.current = null;
       }
-    } catch {
+    } catch (err) {
       if (gen === genRef.current) {
         retryVoiceContextRef.current = null;
-        setError(t.error.send);
+        const code = err instanceof Error ? err.message : '';
+        setError(code === 'vision-not-configured' ? t.image.visionUnavailable : t.error.send);
       }
     } finally {
       // 已经开了新对话：loading 和 sendingRef 在 reset() 里放开过了，别去动新对话的状态
@@ -1357,28 +1495,35 @@ export default function PhilCoachExperience({
   async function submit() {
     if (
       loading ||
+      imagePreparing ||
       liveVoice.listening ||
       voiceIn.requesting ||
       voiceIn.recording ||
       voiceIn.transcribing
     ) return;
     const answer = draft.trim();
-    if (!answer) return;
+    const images = draftImagesRef.current;
+    if (!answer && images.length === 0) return;
     // 点发送（或 ⌘/Ctrl+Enter）这一下是用户手势：回复几秒后才到，趁现在解锁播放
     if (voiceOut.enabled) voiceOut.prime();
     const voiceContext = pendingVoiceContextRef.current;
     pendingVoiceContextRef.current = null;
-    await deliverMessage(answer, voiceContext);
+    await deliverMessage(answer, voiceContext, undefined, images);
   }
 
-  /** 语音直达：转写完成后直接发送；发不出去时退回输入框，话不能丢 */
+  /** 语音直达：转写完成后直接发送（若框里已挂图片也一并带上）；发不出去时退回输入框，话和图都不能丢 */
   async function sendVoiceMessage(answer: string, voiceContext: VoiceAnalysis | null) {
-    if (!answer) return;
-    const delivered = await deliverMessage(answer, voiceContext);
+    const images = draftImagesRef.current;
+    if (!answer && images.length === 0) return;
+    const delivered = await deliverMessage(answer, voiceContext, undefined, images);
     if (!delivered) {
       const merged = mergeTranscript(draftRef.current, answer);
       draftRef.current = merged.text;
       setDraft(merged.text);
+      if (images.length > 0 && draftImagesRef.current.length === 0) {
+        draftImagesRef.current = images;
+        setDraftImages(images);
+      }
       pendingVoiceContextRef.current = voiceContext;
     }
   }
@@ -1545,7 +1690,11 @@ export default function PhilCoachExperience({
   async function copyThread() {
     if (!session) return;
     const text = session.thread
-      .map(item => (item.kind === 'coach' ? `${t.copyPrefix.coach}${item.text}` : `${t.copyPrefix.me}${item.text}`))
+      .map(item =>
+        item.kind === 'coach'
+          ? `${t.copyPrefix.coach}${item.text}`
+          : `${t.copyPrefix.me}${formatTurnTextForArchive(item.text, item.images?.length ?? 0, locale)}`,
+      )
       .join('\n\n');
     try {
       await navigator.clipboard.writeText(text);
@@ -1816,8 +1965,9 @@ export default function PhilCoachExperience({
   ) : null;
 
   const busyVoice = liveVoice.listening || voiceIn.requesting || voiceIn.recording || voiceIn.transcribing;
-  /** 发不了的时候：正在回应 / 正在录音 / 框里没字 / 还没开口而身份还没确认完 */
-  const sendDisabled = loading || busyVoice || !draft.trim() || (!session && !conversationReady);
+  /** 发不了的时候：正在回应 / 正在处理图片 / 正在录音 / 没字也没图 / 还没开口而身份还没确认完 */
+  const sendDisabled =
+    loading || imagePreparing || busyVoice || (!draft.trim() && draftImages.length === 0) || (!session && !conversationReady);
   const pathLabel = session && session.pathId !== OPEN_PATH_ID
     ? t.paths[session.pathId as PathId]?.label ?? ''
     : '';
@@ -1842,9 +1992,36 @@ export default function PhilCoachExperience({
 
   const toolbarBtn = 'grid shrink-0 place-items-center transition-colors disabled:opacity-40';
 
+  const imageLightbox = previewImage ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.image.previewClose}
+      onClick={() => setPreviewImage(null)}
+      className="fixed inset-0 z-[220] flex items-center justify-center bg-pc-ink/80 p-4 backdrop-blur-sm"
+    >
+      <button
+        type="button"
+        onClick={() => setPreviewImage(null)}
+        aria-label={t.image.previewClose}
+        className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-pc-paper/90 text-pc-ink shadow-md transition-colors hover:bg-white"
+      >
+        <CloseIcon />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={previewImage}
+        alt=""
+        onClick={e => e.stopPropagation()}
+        className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
+      />
+    </div>
+  ) : null;
+
   return (
     <div className="relative">
       {gateOverlay}
+      {imageLightbox}
       <VoiceDebugPanel />
 
       {/* 开口之后：这是哪一种对话、不会被保存；右边随时可以重新开始 */}
@@ -1890,12 +2067,32 @@ export default function PhilCoachExperience({
               {item.text}
             </div>
           ) : (
-            <div
-              key={i}
-              className="max-w-[82%] self-end whitespace-pre-wrap rounded-[20px] rounded-br-md bg-pc-veil px-4 py-2.5 text-[16px] leading-[1.8] text-pc-ink [overflow-wrap:anywhere]"
-            >
-              <span className="sr-only">{t.me}：</span>
-              {item.text}
+            <div key={i} className="flex max-w-[82%] flex-col items-end gap-2 self-end">
+              {item.images && item.images.length > 0 && (
+                <div className={`flex flex-wrap justify-end gap-2 ${item.images.length === 1 ? 'max-w-[240px]' : 'max-w-[320px]'}`}>
+                  {item.images.map((url, imgIdx) => (
+                    <button
+                      key={imgIdx}
+                      type="button"
+                      onClick={() => setPreviewImage(url)}
+                      className="overflow-hidden rounded-2xl border border-pc-line/80 bg-pc-paper shadow-sm transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pc-plum"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt={t.image.sentAlt(imgIdx + 1)}
+                        className={item.images!.length === 1 ? 'max-h-[220px] max-w-[240px] object-cover' : 'h-24 w-24 object-cover'}
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {item.text && (
+                <div className="whitespace-pre-wrap rounded-[20px] rounded-br-md bg-pc-veil px-4 py-2.5 text-[16px] leading-[1.8] text-pc-ink [overflow-wrap:anywhere]">
+                  <span className="sr-only">{t.me}：</span>
+                  {item.text}
+                </div>
+              )}
             </div>
           ),
         )}
@@ -1928,13 +2125,16 @@ export default function PhilCoachExperience({
         )}
       </div>
 
-      {/* 提示：发送失败、麦克风、自动播放 */}
-      {(error || voiceIn.error || voiceInputNotice || voiceOut.error || voiceOut.playbackBlocked) && (
+      {/* 提示：发送失败、图片提示、麦克风、自动播放 */}
+      {(error || imageNotice || voiceIn.error || voiceInputNotice || voiceOut.error || voiceOut.playbackBlocked) && (
         <div className="mt-6 space-y-2">
           {error && (
             <div role="alert" className="rounded-xl border border-pc-brick/25 bg-pc-brick-bg px-4 py-3 text-[13.5px] text-pc-brick">
               {error}
             </div>
+          )}
+          {imageNotice && (
+            <div role="status" className="text-[13px] text-pc-ink-2">{imageNotice}</div>
           )}
           {voiceIn.error && (
             <div role="alert" className="text-[13px] text-pc-brick">
@@ -1981,12 +2181,42 @@ export default function PhilCoachExperience({
       {/* 输入框：进来就在这里，不用往下翻 */}
       <div
         ref={composerRef}
-        className={`mt-6 scroll-mb-6 rounded-[22px] border shadow-[0_10px_36px_rgba(60,52,90,0.10)] transition-colors lg:mt-7 ${
+        onDragOver={e => {
+          if (loading || voicePanel || dictating) return;
+          if (!Array.from(e.dataTransfer?.types ?? []).includes('Files')) return;
+          e.preventDefault();
+          if (!dragOver) setDragOver(true);
+        }}
+        onDragLeave={e => {
+          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+          setDragOver(false);
+        }}
+        onDrop={handleComposerDrop}
+        className={`relative mt-6 scroll-mb-6 rounded-[22px] border shadow-[0_10px_36px_rgba(60,52,90,0.10)] transition-colors lg:mt-7 ${
           voicePanel || dictating
             ? 'border-pc-plum bg-[#f1eef6]'
-            : 'border-pc-line bg-pc-paper focus-within:border-pc-plum focus-within:ring-2 focus-within:ring-pc-plum/20'
+            : dragOver
+              ? 'border-pc-plum bg-[#f5f2fa] ring-2 ring-pc-plum/25'
+              : 'border-pc-line bg-pc-paper focus-within:border-pc-plum focus-within:ring-2 focus-within:ring-pc-plum/20'
         }`}
       >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={e => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            if (files.length > 0) void addImages(files);
+          }}
+        />
+        {dragOver && (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[22px] bg-[#f5f2fa]/90 text-[14px] font-medium text-pc-plum">
+            {t.image.dropHint}
+          </div>
+        )}
         {voicePanel ? (
           /* 录音态：一整块都能点，再点一次就结束——手指不用去瞄小按钮 */
           <div className="relative">
@@ -2047,6 +2277,40 @@ export default function PhilCoachExperience({
           </div>
         ) : (
           <>
+            {(draftImages.length > 0 || imagePreparing) && (
+              <div className="flex flex-wrap items-center gap-2 px-4 pt-3.5 lg:px-5">
+                {draftImages.map((url, idx) => (
+                  <div key={idx} className="relative h-16 w-16 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewImage(url)}
+                      className="block h-full w-full overflow-hidden rounded-xl border border-pc-line bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pc-plum"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={t.image.sentAlt(idx + 1)} className="h-full w-full object-cover" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeDraftImage(idx)}
+                      disabled={loading}
+                      aria-label={t.image.removeLabel}
+                      title={t.image.removeLabel}
+                      className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-pc-ink text-[12px] leading-none text-pc-ivory shadow-sm transition-opacity hover:opacity-85 disabled:opacity-40"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                {imagePreparing && (
+                  <div
+                    role="status"
+                    className="flex h-16 items-center rounded-xl border border-dashed border-pc-line px-3 text-[12px] text-pc-ink-2"
+                  >
+                    {t.image.preparing}
+                  </div>
+                )}
+              </div>
+            )}
             <textarea
               ref={textareaRef}
               value={displayedDraft}
@@ -2056,6 +2320,7 @@ export default function PhilCoachExperience({
                 setVoiceInputNotice('');
                 pendingVoiceContextRef.current = null;
               }}
+              onPaste={handlePasteImages}
               onKeyDown={e => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) void submit();
               }}
@@ -2128,6 +2393,23 @@ export default function PhilCoachExperience({
                           : t.voice.readStateOn
                         : t.voice.readStateOff}
                     </span>
+                  </button>
+                  {/* 添加图片：拍照/选图，也可直接粘贴截图或拖进输入框 */}
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={loading || voiceBusy || imagePreparing || draftImages.length >= MAX_IMAGES_PER_MESSAGE}
+                    type="button"
+                    aria-label={t.image.addLabel}
+                    title={t.image.addLabel}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-pc-ink/15 px-3 text-[12.5px] text-pc-ink-2 transition-colors hover:border-pc-ink/30 hover:text-pc-ink disabled:opacity-40"
+                  >
+                    <ImageIcon />
+                    <span className="max-sm:sr-only">{t.image.addShort}</span>
+                    {draftImages.length > 0 && (
+                      <span className="text-[11px] font-medium text-pc-plum">
+                        {draftImages.length}/{MAX_IMAGES_PER_MESSAGE}
+                      </span>
+                    )}
                   </button>
                   {/* 换嗓音：只在开着朗读时出现，一颗按钮在两个嗓音之间轮换 */}
                   {voiceOut.enabled && (

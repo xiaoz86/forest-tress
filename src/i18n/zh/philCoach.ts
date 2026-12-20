@@ -204,6 +204,21 @@ export const philCoach = {
       interrupted: '回复说到一半断了，前面的部分先留着。可以接着说，或稍后再试。',
     },
 
+    // —— 图片 ——
+    image: {
+      addLabel: '添加图片（可拍照、选图或粘贴截图，最多 3 张）',
+      addShort: '图片',
+      removeLabel: '移除这张图片',
+      preparing: '正在处理图片…',
+      limitReached: '一次最多添加 3 张图片。',
+      unsupported: '这张图片格式暂不支持，试试 JPG、PNG 或 WebP。',
+      tooLarge: '图片太大了，压缩后仍超出限制，换一张试试。',
+      visionUnavailable: '当前环境暂时无法看图，先用文字或语音聊聊吧。',
+      sentAlt: (index: number) => `已分享的图片 ${index}`,
+      previewClose: '关闭预览',
+      dropHint: '松开即可添加图片',
+    },
+
     // —— 语音 ——
     voice: {
       /** 录音/听写把字塞进输入框时撞上 1200 字上限 */

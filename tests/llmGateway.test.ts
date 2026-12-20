@@ -4,6 +4,7 @@ import {
   createChatCompletion,
   createChatCompletionStream,
   getLLMConfig,
+  hasVisionLLMConfig,
 } from '../src/lib/llm.ts';
 
 const ENV_KEYS = [
@@ -317,6 +318,144 @@ test('显式设置 LLM_PROVIDER=gateway 时，light 档也服从全局覆盖走 
     assert.equal(getLLMConfig('core')?.provider, 'gateway');
     assert.equal(getLLMConfig('light')?.provider, 'gateway');
   } finally {
+    restoreEnv(saved);
+  }
+});
+
+test('多模态消息：gateway 原样透传 image_url，且 hasVisionLLMConfig 正确判定', async () => {
+  const saved = snapshotEnv();
+  const previousFetch = globalThis.fetch;
+  process.env.AI_GATEWAY_API_KEY = 'gw-test-key';
+  process.env.DEEPSEEK_API_KEY = 'ds-test-key';
+
+  let capturedBody: Record<string, unknown> = {};
+  globalThis.fetch = async (_input, init) => {
+    capturedBody = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: '看到你拍下的画面了。' } }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  try {
+    assert.equal(hasVisionLLMConfig(), true);
+    const imgUrl = `data:image/jpeg;base64,${'A'.repeat(64)}`;
+    const reply = await createChatCompletion({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: '看看这张' },
+            { type: 'image_url', image_url: { url: imgUrl } },
+          ],
+        },
+      ],
+      timeoutMs: 1000,
+    });
+    assert.equal(reply, '看到你拍下的画面了。');
+    const msgs = capturedBody.messages as Array<{ role: string; content: unknown }>;
+    assert.ok(Array.isArray(msgs[0].content));
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreEnv(saved);
+  }
+});
+
+test('多模态消息：最新用户消息含图且 gateway 失败时，不回退到纯文本 deepseek', async () => {
+  const saved = snapshotEnv();
+  const previousFetch = globalThis.fetch;
+  process.env.AI_GATEWAY_API_KEY = 'gw-test-key';
+  process.env.DEEPSEEK_API_KEY = 'ds-test-key';
+
+  const calls: string[] = [];
+  globalThis.fetch = async input => {
+    calls.push(String(input));
+    return new Response('gateway error', { status: 502 });
+  };
+
+  try {
+    const imgUrl = `data:image/jpeg;base64,${'B'.repeat(64)}`;
+    const reply = await createChatCompletion({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: '帮我看看' },
+            { type: 'image_url', image_url: { url: imgUrl } },
+          ],
+        },
+      ],
+      timeoutMs: 1000,
+    });
+    assert.equal(reply, null);
+    assert.equal(calls.length, 1);
+    assert.match(calls[0], /ai-gateway\.vercel\.sh/);
+
+    const stream = await createChatCompletionStream({
+      messages: [
+        {
+          role: 'user',
+          content: [{ type: 'image_url', image_url: { url: imgUrl } }],
+        },
+      ],
+      timeoutMs: 1000,
+    });
+    assert.equal(stream, null);
+    assert.equal(calls.length, 2);
+    assert.match(calls[1], /ai-gateway\.vercel\.sh/);
+  } finally {
+    globalThis.fetch = previousFetch;
+    restoreEnv(saved);
+  }
+});
+
+test('多模态历史：仅历史含图、最新纯文字且 gateway 失败时，剥离历史图片后回退 deepseek', async () => {
+  const saved = snapshotEnv();
+  const previousFetch = globalThis.fetch;
+  process.env.AI_GATEWAY_API_KEY = 'gw-test-key';
+  process.env.DEEPSEEK_API_KEY = 'ds-test-key';
+
+  const calls: string[] = [];
+  let deepseekBody: Record<string, unknown> = {};
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.includes('ai-gateway.vercel.sh')) {
+      return new Response('gateway down', { status: 503 });
+    }
+    deepseekBody = JSON.parse(String(init?.body || '{}')) as Record<string, unknown>;
+    return new Response(
+      JSON.stringify({ choices: [{ message: { content: '继续聊聊。' } }] }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  };
+
+  try {
+    const imgUrl = `data:image/jpeg;base64,${'C'.repeat(64)}`;
+    const reply = await createChatCompletion({
+      messages: [
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: '之前那张图' },
+            { type: 'image_url', image_url: { url: imgUrl } },
+          ],
+        },
+        { role: 'assistant', content: '我记得那个氛围。' },
+        { role: 'user', content: '我想再说说感受' },
+      ],
+      timeoutMs: 1000,
+    });
+    assert.equal(reply, '继续聊聊。');
+    assert.equal(calls.length, 2);
+    assert.match(calls[0], /ai-gateway\.vercel\.sh/);
+    assert.match(calls[1], /api\.deepseek\.com/);
+    const msgs = deepseekBody.messages as Array<{ role: string; content: unknown }>;
+    assert.equal(typeof msgs[0].content, 'string');
+    assert.equal(msgs[0].content, '[此前分享了 1 张图片]\n之前那张图');
+    assert.equal(msgs[2].content, '我想再说说感受');
+  } finally {
+    globalThis.fetch = previousFetch;
     restoreEnv(saved);
   }
 });

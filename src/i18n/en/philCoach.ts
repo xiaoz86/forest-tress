@@ -201,6 +201,20 @@ export const philCoach: typeof zhPhilCoach = {
       interrupted: 'The reply got cut off partway. What came through is kept—you can carry on, or try again in a moment.',
     },
 
+    image: {
+      addLabel: 'Add images (photo, gallery, or paste a screenshot; up to 3)',
+      addShort: 'Photo',
+      removeLabel: 'Remove this image',
+      preparing: 'Preparing image…',
+      limitReached: 'You can attach up to 3 images at a time.',
+      unsupported: 'That image format isn’t supported yet. Try JPG, PNG, or WebP.',
+      tooLarge: 'That image is still too large after compressing. Try another one.',
+      visionUnavailable: 'Image reading isn’t available right now. Please continue with text or voice.',
+      sentAlt: (index: number) => `Shared image ${index}`,
+      previewClose: 'Close preview',
+      dropHint: 'Drop to attach image',
+    },
+
     voice: {
       overflowAll: 'The box is at 1200 characters, so this recording wasn’t added.',
       overflowPart: 'The box is at 1200 characters, so only the first part of this was added.',

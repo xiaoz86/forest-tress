@@ -1,6 +1,10 @@
+export type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export type ChatMessage = {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: string | ChatContentPart[];
 };
 
 export type LLMProvider = 'gateway' | 'deepseek' | 'moonshot';
@@ -101,6 +105,55 @@ export function getLLMConfig(tier: LLMTier = 'core'): LLMConfig | null {
   return getLLMConfigs(process.env, tier)[0] ?? null;
 }
 
+function supportsVision(config: LLMConfig): boolean {
+  return config.provider === 'gateway';
+}
+
+export function hasVisionLLMConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  tier: LLMTier = 'core',
+): boolean {
+  return getLLMConfigs(env, tier).some(supportsVision);
+}
+
+function messageHasImage(message: ChatMessage): boolean {
+  return Array.isArray(message.content) && message.content.some(part => part.type === 'image_url');
+}
+
+function latestUserMessageHasImage(messages: ChatMessage[]): boolean {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role === 'user') return messageHasImage(messages[i]);
+  }
+  return false;
+}
+
+function stripImagesForTextProvider(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map(msg => {
+    if (!Array.isArray(msg.content)) return msg;
+    const texts: string[] = [];
+    let imageCount = 0;
+    for (const part of msg.content) {
+      if (part.type === 'text' && part.text.trim()) texts.push(part.text.trim());
+      else if (part.type === 'image_url') imageCount += 1;
+    }
+    const prefix = imageCount > 0 ? `[此前分享了 ${imageCount} 张图片]` : '';
+    const merged = [prefix, ...texts].filter(Boolean).join('\n');
+    return { role: msg.role, content: merged };
+  });
+}
+
+function selectConfigsForMessages(
+  messages: ChatMessage[],
+  tier: LLMTier,
+  explicitConfig?: LLMConfig,
+): LLMConfig[] {
+  const candidates = explicitConfig ? [explicitConfig] : getLLMConfigs(process.env, tier);
+  if (latestUserMessageHasImage(messages)) {
+    return candidates.filter(supportsVision);
+  }
+  return candidates;
+}
+
 function buildRequestBody(
   config: LLMConfig,
   options: {
@@ -138,14 +191,15 @@ export async function createChatCompletion({
   tier = 'core',
   config: explicitConfig,
 }: ChatCompletionOptions): Promise<string | null> {
-  const configs = explicitConfig ? [explicitConfig] : getLLMConfigs(process.env, tier);
+  const configs = selectConfigsForMessages(messages, tier, explicitConfig);
   if (configs.length === 0) return null;
 
   for (const config of configs) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const providerMessages = supportsVision(config) ? messages : stripImagesForTextProvider(messages);
     const body = buildRequestBody(config, {
-      messages,
+      messages: providerMessages,
       temperature,
       maxTokens,
       responseFormat,
@@ -198,14 +252,15 @@ export async function createChatCompletionStream({
   tier = 'core',
   config: explicitConfig,
 }: Omit<ChatCompletionOptions, 'responseFormat'>): Promise<ChatCompletionStream | null> {
-  const configs = explicitConfig ? [explicitConfig] : getLLMConfigs(process.env, tier);
+  const configs = selectConfigsForMessages(messages, tier, explicitConfig);
   if (configs.length === 0) return null;
 
   for (const config of configs) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const providerMessages = supportsVision(config) ? messages : stripImagesForTextProvider(messages);
     const body = buildRequestBody(config, {
-      messages,
+      messages: providerMessages,
       temperature,
       maxTokens,
       stream: true,
