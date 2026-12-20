@@ -114,9 +114,9 @@ export async function POST(request: NextRequest) {
         { role: 'user', content },
       ],
       temperature: 0.3,
-      maxTokens: 80,
-      timeoutMs: 15000,
-      tier: 'light',
+      // core 档走 google/gemini-3.8-flash 时 max_tokens 含隐藏 reasoning tokens，留足余量防正文被截断为空
+      maxTokens: 500,
+      timeoutMs: 30000,
     });
     if (generated && generated.trim()) takeaway = generated.trim().slice(0, 60);
   } catch {

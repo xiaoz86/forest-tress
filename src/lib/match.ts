@@ -158,7 +158,7 @@ export async function matchNodesAI(
   /** 英文界面的人拿到的理由和共创方向要是英文的 */
   locale: Locale = 'zh',
 ): Promise<MatchedNode[]> {
-  if (!getLLMConfig('light')) return matchNodes(me, others, topN, locale);
+  if (!getLLMConfig()) return matchNodes(me, others, topN, locale);
 
   // 先用规则筛出 ≤8 个候选给 AI，避免上下文过长 + 帮 AI 聚焦
   const ruleRanked = others
@@ -290,7 +290,6 @@ ${candidateLines}
     temperature: 0.3,
     responseFormat: { type: 'json_object' },
     timeoutMs: 45000,
-    tier: 'light',
   });
   if (!content) return null;
 
@@ -331,13 +330,13 @@ ${candidateLines}
  * 邮件不值得，而且会让同一对人在两边看到不同的理由。
  *
  * 失败一律返回原文：宁可夹一段外语，也不能把「为什么推荐」整块丢掉，
- * 那是这封信存在的理由。超时定在 6 秒——它跑在 after() 里，不占用户等待，
- * 但也不能让一个卡住的请求把整个函数生命周期拖到超时。
+ * 那是这封信存在的理由。超时定在 15 秒——它跑在 after() 里，不占用户等待，
+ * 留足 core 档（Gemini 3.8 Flash）响应余量，同时避免卡住的请求拖垮函数生命周期。
  */
 export async function translateMatchReason<
   T extends { aiSummary?: string; aiCoCreate?: string; reasons?: string[] },
 >(why: T, target: Locale): Promise<T> {
-  if (!getLLMConfig('light')) return why;
+  if (!getLLMConfig()) return why;
 
   const payload = {
     summary: why.aiSummary || '',
@@ -361,8 +360,7 @@ export async function translateMatchReason<
       ],
       temperature: 0.2,
       responseFormat: { type: 'json_object' },
-      timeoutMs: 6_000,
-      tier: 'light',
+      timeoutMs: 15_000,
     });
     if (!raw) return why;
 
