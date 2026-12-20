@@ -34,8 +34,10 @@ export function formatTurnTextForArchive(
   return clean ? `${tag}\n${clean}` : tag;
 }
 
-function earlierImagesTag(count: number): string {
-  return `[此前分享了 ${count} 张图片]`;
+function earlierImagesTag(count: number, locale: 'zh' | 'en' = 'zh'): string {
+  return locale === 'en'
+    ? `[Shared ${count} ${count === 1 ? 'image' : 'images'} earlier]`
+    : `[此前分享了 ${count} 张图片]`;
 }
 
 /**
@@ -47,10 +49,11 @@ export function pruneThreadImagesForRequest<
   T extends { role: 'user' | 'assistant'; content: string; images?: string[] },
 >(
   messages: T[],
-  options: { maxTotalChars?: number; maxImageTurns?: number } = {},
+  options: { maxTotalChars?: number; maxImageTurns?: number; locale?: 'zh' | 'en' } = {},
 ): T[] {
   const maxTotalChars = options.maxTotalChars ?? MAX_TOTAL_PAYLOAD_IMAGE_CHARS;
   const maxImageTurns = options.maxImageTurns ?? MAX_IMAGE_TURNS_IN_CONTEXT;
+  const locale = options.locale ?? 'zh';
 
   let usedChars = 0;
   let keptTurns = 0;
@@ -72,7 +75,7 @@ export function pruneThreadImagesForRequest<
     }
 
     if (keptTurns >= maxImageTurns) {
-      const tag = earlierImagesTag(validImages.length);
+      const tag = earlierImagesTag(validImages.length, locale);
       const rest = { ...msg };
       delete rest.images;
       rest.content = msg.content.trim() ? `${tag}\n${msg.content.trim()}` : tag;
@@ -103,15 +106,15 @@ export function pruneThreadImagesForRequest<
         const content =
           dropped > 0
             ? msg.content.trim()
-              ? `${earlierImagesTag(dropped)}\n${msg.content.trim()}`
-              : earlierImagesTag(dropped)
+              ? `${earlierImagesTag(dropped, locale)}\n${msg.content.trim()}`
+              : earlierImagesTag(dropped, locale)
             : msg.content;
         result[i] = { ...msg, content, images: fitted };
         continue;
       }
     }
 
-    const tag = earlierImagesTag(validImages.length);
+    const tag = earlierImagesTag(validImages.length, locale);
     const rest = { ...msg };
     delete rest.images;
     rest.content = msg.content.trim() ? `${tag}\n${msg.content.trim()}` : tag;
@@ -170,12 +173,43 @@ async function decodeImage(file: File): Promise<DecodedImage | null> {
   });
 }
 
-function encodeScaledJpeg(decoded: DecodedImage, maxEdge: number, quality: number): string | null {
+/**
+ * 按「总像素面积 + 放宽后的最长边」双约束等比缩放：
+ * 普通照片限制体积，手机全屏截图与微信长截图则保住足够横向分辨率让小字清晰可读。
+ */
+export function computeScaledDimensions(
+  width: number,
+  height: number,
+  maxPixels: number,
+  maxLongEdge: number,
+): { width: number; height: number } {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return { width: 1, height: 1 };
+  }
+  const longest = Math.max(width, height);
+  const pixelScale = Math.sqrt(maxPixels / (width * height));
+  const edgeScale = maxLongEdge / longest;
+  const scale = Math.min(1, pixelScale, edgeScale);
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
+}
+
+function encodeScaledJpeg(
+  decoded: DecodedImage,
+  maxPixels: number,
+  maxLongEdge: number,
+  quality: number,
+): string | null {
   const longest = Math.max(decoded.width, decoded.height);
   if (!longest || !Number.isFinite(longest)) return null;
-  const scale = Math.min(1, maxEdge / longest);
-  const w = Math.max(1, Math.round(decoded.width * scale));
-  const h = Math.max(1, Math.round(decoded.height * scale));
+  const { width: w, height: h } = computeScaledDimensions(
+    decoded.width,
+    decoded.height,
+    maxPixels,
+    maxLongEdge,
+  );
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -187,6 +221,12 @@ function encodeScaledJpeg(decoded: DecodedImage, maxEdge: number, quality: numbe
   decoded.draw(ctx, w, h);
   return canvas.toDataURL('image/jpeg', quality);
 }
+
+const COMPRESSION_TIERS: Array<{ maxPixels: number; maxLongEdge: number; quality: number }> = [
+  { maxPixels: 2_000_000, maxLongEdge: 3200, quality: 0.84 },
+  { maxPixels: 1_200_000, maxLongEdge: 2400, quality: 0.74 },
+  { maxPixels: 750_000, maxLongEdge: 1600, quality: 0.66 },
+];
 
 /** 浏览器端压缩图片为安全可控的 JPEG Data URL */
 export async function prepareCoachImage(file: File): Promise<PrepareImageResult> {
@@ -206,15 +246,16 @@ export async function prepareCoachImage(file: File): Promise<PrepareImageResult>
   }
 
   try {
-    const firstPass = encodeScaledJpeg(decoded, 1280, 0.82);
-    if (firstPass && isValidImageDataUrl(firstPass)) {
-      return { ok: true, dataUrl: firstPass };
+    let producedAny = false;
+    for (const tier of COMPRESSION_TIERS) {
+      const dataUrl = encodeScaledJpeg(decoded, tier.maxPixels, tier.maxLongEdge, tier.quality);
+      if (!dataUrl) continue;
+      producedAny = true;
+      if (isValidImageDataUrl(dataUrl)) {
+        return { ok: true, dataUrl };
+      }
     }
-    const secondPass = encodeScaledJpeg(decoded, 960, 0.72);
-    if (secondPass && isValidImageDataUrl(secondPass)) {
-      return { ok: true, dataUrl: secondPass };
-    }
-    return { ok: false, reason: firstPass || secondPass ? 'too-large' : 'unsupported' };
+    return { ok: false, reason: producedAny ? 'too-large' : 'unsupported' };
   } catch {
     return { ok: false, reason: 'unsupported' };
   } finally {

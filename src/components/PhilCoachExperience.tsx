@@ -41,6 +41,7 @@ import {
 import {
   MAX_IMAGES_PER_MESSAGE,
   formatTurnTextForArchive,
+  isValidImageDataUrl,
   prepareCoachImage,
   pruneThreadImagesForRequest,
 } from '@/lib/philCoachImage';
@@ -106,7 +107,22 @@ function loadSession(): Session | null {
     const s = JSON.parse(raw) as Session;
     if (!s || typeof s.pathId !== 'string' || !Array.isArray(s.thread)) return null;
     if (!s.thread.length || !getPhilPath(s.pathId)) return null;
-    return s;
+    const thread: ThreadItem[] = [];
+    for (const item of s.thread) {
+      if (!item || typeof item !== 'object') continue;
+      if (item.kind === 'coach' && typeof item.text === 'string' && item.text.trim()) {
+        thread.push({ kind: 'coach', text: item.text });
+      } else if (item.kind === 'me' && typeof item.text === 'string') {
+        const images = Array.isArray(item.images)
+          ? item.images.filter(isValidImageDataUrl).slice(0, MAX_IMAGES_PER_MESSAGE)
+          : [];
+        if (item.text.trim() || images.length > 0) {
+          thread.push({ kind: 'me', text: item.text, ...(images.length > 0 ? { images } : {}) });
+        }
+      }
+    }
+    if (!thread.length) return null;
+    return { pathId: s.pathId, thread };
   } catch {
     return null;
   }
@@ -360,10 +376,12 @@ export default function PhilCoachExperience({
   const [draftImages, setDraftImages] = useState<string[]>([]);
   const draftImagesRef = useRef<string[]>([]);
   const [imagePreparing, setImagePreparing] = useState(false);
+  const imagePreparingCountRef = useRef(0);
   const [imageNotice, setImageNotice] = useState('');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastVoiceContextRef = useRef<VoiceAnalysis | null>(null);
   const [voiceInputNotice, setVoiceInputNotice] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -1137,6 +1155,7 @@ export default function PhilCoachExperience({
     setDraft('');
     draftImagesRef.current = [];
     setDraftImages([]);
+    imagePreparingCountRef.current = 0;
     setImagePreparing(false);
     setImageNotice('');
     setPreviewImage(null);
@@ -1148,6 +1167,7 @@ export default function PhilCoachExperience({
     setKeepState('idle');
     pendingVoiceContextRef.current = null;
     retryVoiceContextRef.current = null;
+    lastVoiceContextRef.current = null;
   }
 
   async function addImages(files: File[]) {
@@ -1158,30 +1178,40 @@ export default function PhilCoachExperience({
       return;
     }
 
+    const gen = genRef.current;
     const picked = files.slice(0, remaining);
     let notice = files.length > remaining ? t.image.limitReached : '';
+    imagePreparingCountRef.current += 1;
     setImagePreparing(true);
     setImageNotice('');
     try {
       const prepared: string[] = [];
       for (const file of picked) {
         const res = await prepareCoachImage(file);
+        if (gen !== genRef.current) return;
         if (res.ok) {
           prepared.push(res.dataUrl);
         } else if (!notice) {
           notice = res.reason === 'too-large' ? t.image.tooLarge : t.image.unsupported;
         }
       }
+      if (gen !== genRef.current) return;
       if (prepared.length > 0) {
+        let hitLimit = false;
         setDraftImages(current => {
+          if (current.length + prepared.length > MAX_IMAGES_PER_MESSAGE) hitLimit = true;
           const next = [...current, ...prepared].slice(0, MAX_IMAGES_PER_MESSAGE);
           draftImagesRef.current = next;
           return next;
         });
+        if (hitLimit && !notice) notice = t.image.limitReached;
       }
       if (notice) setImageNotice(notice);
     } finally {
-      setImagePreparing(false);
+      if (gen === genRef.current) {
+        imagePreparingCountRef.current = Math.max(0, imagePreparingCountRef.current - 1);
+        if (imagePreparingCountRef.current === 0) setImagePreparing(false);
+      }
     }
   }
 
@@ -1282,6 +1312,7 @@ export default function PhilCoachExperience({
         content: item.text,
         ...(item.kind === 'me' && item.images?.length ? { images: item.images } : {}),
       })),
+      { locale },
     );
     const request = buildReplyRequest(
       streamMode,
@@ -1430,6 +1461,7 @@ export default function PhilCoachExperience({
 
     sendingRef.current = true;
     const gen = genRef.current;
+    lastVoiceContextRef.current = voiceContext;
     const nextThread: ThreadItem[] = [
       ...base.thread,
       { kind: 'me', text: answer, ...(images.length > 0 ? { images } : {}) },
@@ -1451,6 +1483,7 @@ export default function PhilCoachExperience({
         setShowGate(true);
       } else if (r === 'ok') {
         retryVoiceContextRef.current = null;
+        lastVoiceContextRef.current = null;
       }
     } catch (err) {
       if (gen === genRef.current) {
@@ -1466,6 +1499,40 @@ export default function PhilCoachExperience({
       }
     }
     return true;
+  }
+
+  /** 发送失败后一键重试最后一条用户消息（保留已发出的文字与图片，不重复追加气泡） */
+  async function retryLastTurn() {
+    if (loading || sendingRef.current || !session || !path) return;
+    if (session.thread[session.thread.length - 1]?.kind !== 'me') return;
+    if (voiceOut.enabled) voiceOut.prime();
+    sendingRef.current = true;
+    const gen = genRef.current;
+    const voiceContext = lastVoiceContextRef.current;
+    setError('');
+    setLoading(true);
+    try {
+      const r = await sendThread(session.thread, path.id, voiceContext, gen);
+      if (r === 'gate') {
+        retryVoiceContextRef.current = voiceContext;
+        setPendingRetry(true);
+        setShowGate(true);
+      } else if (r === 'ok') {
+        retryVoiceContextRef.current = null;
+        lastVoiceContextRef.current = null;
+      }
+    } catch (err) {
+      if (gen === genRef.current) {
+        retryVoiceContextRef.current = null;
+        const code = err instanceof Error ? err.message : '';
+        setError(code === 'vision-not-configured' ? t.image.visionUnavailable : t.error.send);
+      }
+    } finally {
+      if (gen === genRef.current) {
+        setLoading(false);
+        sendingRef.current = false;
+      }
+    }
   }
 
   /**
@@ -2002,6 +2069,7 @@ export default function PhilCoachExperience({
     >
       <button
         type="button"
+        autoFocus
         onClick={() => setPreviewImage(null)}
         aria-label={t.image.previewClose}
         className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-pc-paper/90 text-pc-ink shadow-md transition-colors hover:bg-white"
@@ -2068,6 +2136,7 @@ export default function PhilCoachExperience({
             </div>
           ) : (
             <div key={i} className="flex max-w-[82%] flex-col items-end gap-2 self-end">
+              <span className="sr-only">{t.me}：</span>
               {item.images && item.images.length > 0 && (
                 <div className={`flex flex-wrap justify-end gap-2 ${item.images.length === 1 ? 'max-w-[240px]' : 'max-w-[320px]'}`}>
                   {item.images.map((url, imgIdx) => (
@@ -2089,7 +2158,6 @@ export default function PhilCoachExperience({
               )}
               {item.text && (
                 <div className="whitespace-pre-wrap rounded-[20px] rounded-br-md bg-pc-veil px-4 py-2.5 text-[16px] leading-[1.8] text-pc-ink [overflow-wrap:anywhere]">
-                  <span className="sr-only">{t.me}：</span>
                   {item.text}
                 </div>
               )}
@@ -2129,8 +2197,17 @@ export default function PhilCoachExperience({
       {(error || imageNotice || voiceIn.error || voiceInputNotice || voiceOut.error || voiceOut.playbackBlocked) && (
         <div className="mt-6 space-y-2">
           {error && (
-            <div role="alert" className="rounded-xl border border-pc-brick/25 bg-pc-brick-bg px-4 py-3 text-[13.5px] text-pc-brick">
-              {error}
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-pc-brick/25 bg-pc-brick-bg px-4 py-3 text-[13.5px] text-pc-brick">
+              <span className="min-w-0 flex-1">{error}</span>
+              {session?.thread[session.thread.length - 1]?.kind === 'me' && !loading && (
+                <button
+                  type="button"
+                  onClick={() => void retryLastTurn()}
+                  className="shrink-0 rounded-full border border-pc-brick/35 bg-white/80 px-3 py-1 text-[12.5px] font-medium text-pc-brick transition-colors hover:bg-white"
+                >
+                  {t.error.retryCta}
+                </button>
+              )}
             </div>
           )}
           {imageNotice && (
@@ -2295,7 +2372,7 @@ export default function PhilCoachExperience({
                       disabled={loading}
                       aria-label={t.image.removeLabel}
                       title={t.image.removeLabel}
-                      className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-pc-ink text-[12px] leading-none text-pc-ivory shadow-sm transition-opacity hover:opacity-85 disabled:opacity-40"
+                      className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-pc-ink text-[13px] leading-none text-pc-ivory shadow-sm transition-opacity hover:opacity-85 disabled:opacity-40"
                     >
                       ×
                     </button>
@@ -2331,7 +2408,9 @@ export default function PhilCoachExperience({
               aria-labelledby={session ? undefined : 'pc-question'}
               aria-label={session ? t.replyLabel : undefined}
               placeholder={dictating ? t.voice.dictatingPlaceholder : t.voice.draftPlaceholder}
-              className="block w-full resize-none rounded-[22px] border-0 bg-transparent px-4 pb-1 pt-3.5 text-[16px] leading-[1.65] text-pc-ink placeholder:text-pc-ink-3 focus:outline-none disabled:opacity-60 lg:px-5 lg:text-[17px]"
+              className={`block w-full resize-none rounded-[22px] border-0 bg-transparent px-4 pb-1 text-[16px] leading-[1.65] text-pc-ink placeholder:text-pc-ink-3 focus:outline-none disabled:opacity-60 lg:px-5 lg:text-[17px] ${
+                draftImages.length > 0 || imagePreparing ? 'pt-2' : 'pt-3.5'
+              }`}
             />
             {dictating ? (
               /* 听写中：按钮行原地变一条紧凑控制条——输入框不让位，字在上面实时出现 */

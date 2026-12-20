@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_IMAGE_DATA_URL_CHARS,
+  computeScaledDimensions,
   formatTurnTextForArchive,
   isValidImageDataUrl,
   pruneThreadImagesForRequest,
@@ -78,4 +79,41 @@ test('pruneThreadImagesForRequest 超出总字符预算时优先保留最新图�
   assert.equal(pruned[0].images, undefined);
   assert.equal(pruned[0].content, '[此前分享了 1 张图片]');
   assert.deepEqual(pruned[2].images, [big2, big3]);
+});
+
+test('pruneThreadImagesForRequest 在英文界面下生成英文图片历史标记', () => {
+  const img1 = validJpeg('A', 64);
+  const img2 = validJpeg('B', 64);
+  const pruned = pruneThreadImagesForRequest(
+    [
+      { role: 'user', content: 'Earlier note', images: [img1] },
+      { role: 'assistant', content: 'I see it.' },
+      { role: 'user', content: '', images: [img2] },
+    ],
+    { maxImageTurns: 1, maxTotalChars: 1000, locale: 'en' },
+  );
+  assert.equal(pruned[0].images, undefined);
+  assert.equal(pruned[0].content, '[Shared 1 image earlier]\nEarlier note');
+  assert.deepEqual(pruned[2].images, [img2]);
+});
+
+test('computeScaledDimensions 兼顾普通照片控体积与手机长截图可读清晰度', () => {
+  // 普通 4:3 高清照片（4000×3000）：按 2M 像素缩放，约 1633×1225
+  const photo = computeScaledDimensions(4000, 3000, 2_000_000, 3200);
+  assert.ok(photo.width <= 1650 && photo.width >= 1600);
+  assert.ok(photo.height <= 1250 && photo.height >= 1200);
+
+  // 手机全屏截图（1179×2556）：保留 800px+ 横向分辨率，字迹清晰
+  const phone = computeScaledDimensions(1179, 2556, 2_000_000, 3200);
+  assert.ok(phone.width >= 950 && phone.width <= 980, `phone.width=${phone.width}`);
+  assert.ok(phone.height >= 2050 && phone.height <= 2120, `phone.height=${phone.height}`);
+
+  // 微信超长截图（1179×5000）：受 2M 像素约束缩至约 687×2912，不再被旧逻辑 1280 压成 302px
+  const longShot = computeScaledDimensions(1179, 5000, 2_000_000, 3200);
+  assert.ok(longShot.width >= 680 && longShot.width <= 700, `longShot.width=${longShot.width}`);
+  assert.ok(longShot.height >= 2880 && longShot.height <= 2950, `longShot.height=${longShot.height}`);
+
+  // 本身足够小的图不放大
+  const tiny = computeScaledDimensions(640, 480, 2_000_000, 3200);
+  assert.deepEqual(tiny, { width: 640, height: 480 });
 });

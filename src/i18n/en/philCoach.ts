@@ -84,12 +84,12 @@ export const philCoach: typeof zhPhilCoach = {
     privacy: {
       question: 'Who sees what I say?',
       answer:
-        'Conversations never appear on any public page, and no one else in the forest sees them. To write a reply, what you type passes through the Nearby Forest server in that moment and goes to a third-party AI model — for that one thing only.',
+        'Conversations never appear on any public page, and no one else in the forest sees them. To write a reply, the text or images you share pass through the Nearby Forest server in that moment and go to a third-party AI model — for that one thing only.',
     },
 
     memory: {
       question: 'Is anything kept? Will it remember me next time?',
-      p1: 'Conversations are not written to the Nearby Forest database; close the tab and it is gone, and next time it will not remember what you talked about. (So you do not lose half a conversation by going off to sign in, it is held for the moment in your own browser, cleared when the tab closes, never uploaded to us.) Honestly though: the model provider may keep data briefly under its own rules, so we do not promise zero retention end to end. Please do not write ID numbers, addresses, financial or medical details, and please look after other people’s privacy too. If something is worth keeping, use “keep this for yourself” below the conversation to take it with you.',
+      p1: 'Conversations (including any images you share) are not written to the Nearby Forest database; close the tab and it is gone, and next time it will not remember what you talked about. (So you do not lose half a conversation by going off to sign in, it is held for the moment in your own browser, cleared when the tab closes, never uploaded to us.) Honestly though: the model provider may keep data briefly under its own rules, so we do not promise zero retention end to end. Please do not share ID numbers, addresses, financial or medical details, and please look after other people’s privacy too. If something is worth keeping, use “keep this for yourself” below the conversation to take it with you; “Keep this part” saves text only, never the original image.',
       p2Before:
         'One more thing said plainly: after seven or eight exchanges we will ask you to confirm once by email (members are simply signed in; first-timers can leave just a name to call you by) — only so we know you and can open free use. We keep ',
       p2Keep: 'who you are and when you came',
@@ -198,6 +198,7 @@ export const philCoach: typeof zhPhilCoach = {
     error: {
       send: 'That didn’t go through. Try again in a moment, or keep it for yourself for now.',
       resend: 'That didn’t go through. Try again in a moment.',
+      retryCta: 'Try again',
       interrupted: 'The reply got cut off partway. What came through is kept—you can carry on, or try again in a moment.',
     },
 
