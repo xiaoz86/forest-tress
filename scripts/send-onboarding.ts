@@ -33,8 +33,10 @@ import {
  * v5 = 同上内容，但 v4 的键在合并前的旧版信上已经用掉了（当时发过两封测试）。
  *      信的内容后来换成了带 logo 和米黄纸的那一版，键必须跟着换，
  *      否则 Resend 认得 v4 这个键，会直接把新的这封吞掉、一封都不投。
+ * v6 = 2026-12 改版（融入最新平台定义、个人网站空间双向价值、社员可实现/参与/贡献，
+ *      并同步 PhilCoach 语音、附近星空与已上线的微信小程序）。
  */
-const VERSION = 'v5';
+const VERSION = 'v6';
 
 /** 群发语言。node_cards 没存语言，默认中文，要发英文加 --locale en */
 const LOCALE: Locale = process.argv.includes('en') ? 'en' : 'zh';

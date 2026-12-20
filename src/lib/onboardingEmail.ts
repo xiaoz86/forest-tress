@@ -83,60 +83,52 @@ type Letter = {
 };
 
 // ──────────────────────────────────────────────────────────────
-// 中文（主理人 2026-08-14 改版：七个编号小节收成四个，冥想 / 21 天睡眠 /
-// AI 撮合并进 03 一节；新增不编号的「从一件小事开始」；结尾接上共创社群）
+// 中文（2026-12 改版：融入创始人最新社区定义，补齐个人网站空间双向价值、
+// 社员可实现/参与/贡献内容，并同步 PhilCoach 语音、附近星空与微信小程序现况）
 // ──────────────────────────────────────────────────────────────
 const ZH: Letter = {
   subject: '附近森林致你的第一封信｜走进自我，分享创造，相遇同行人 🌳',
   h1: '欢迎来到附近森林 🌳',
   tagline: '走进自我，分享创造，相遇同行人',
-  greeting: name => (name ? `嗨，亲爱的创造者${name}：` : '嗨，亲爱的创造者：'),
+  greeting: name => (name ? `嗨，${name}：` : '嗨，亲爱的伙伴：'),
   intro: [
     '欢迎来到「附近森林」。🌳',
-    '如果你已经注册了这里，也许你会好奇：<strong>附近森林究竟可以用来做什么？</strong>',
-    '也许我们表面看来它像个展示个人主页、发布作品的平台网站。如果是这样，也许忽视了发现它的可能性，诚挚的邀请你走近来，并通过接下来给你的一封信向你展开。我们相信会在这样一片真正的森林里相遇。',
+    '<strong>附近森林是以推广身心健康发展创造者微光项目为出发点，连接身心健康与个人成长领域创造者和成长探索者的开放式共创社区服务线上平台。</strong>',
+    '我们相信，每个人都有探索自己、成长和创造的潜能，并传递自身的微光。',
+    '在这里，<strong>渴望成长的人</strong>可以探索自我、获得支持、找到志同道合的伙伴；<strong>致力于身心成长的创造者</strong>可以分享专业与热爱、展示自己的价值、连接同行者，让好的创造遇见更多需要的人。通过真实的连接、社群交流、成长体验与合作共创，让更多人既有机会获得支持，也有机会成为支持他人的力量。',
   ],
-  quote: '<strong>希望这封信，将会成为是你走进这片森林的开始探索的地图。</strong>',
+  quote: '<strong>希望这封信，能成为你走进这片森林、开始探索的第一张地图。</strong>',
   loginCta: '进入我的节点',
   loginNote: `链接 7 天内有效。过期了可以到 ${SITE}/login 重新获取。`,
   sections: [
     {
-      heading: '🌱 01｜种下属于你的「一棵树」',
+      heading: '🌱 01｜种下属于你的「一棵树」：个人网站空间与双向价值',
       paragraphs: [
-        '在附近森林，每一位创造者都可以拥有自己的个人空间。',
-        '你可以介绍和分享自己，也可以逐渐发布和管理自己正在创造的事情：作品、项目、服务、活动、课程，或者一个刚刚萌芽的想法。',
-        '如果你是一名教练，可以发布自己的教练服务与预约；如果你正在组织一场线下活动，可以向外分享，让森林里的伙伴发现并参与；如果你正在创造产品、内容、课程或其他作品，也可以慢慢找到它在这可能的生长方式。',
-        '<strong>它不需要一开始就很完整。</strong>',
-        '你可以把这里当作一棵正在生长的树——随着你不断变化，它也和你一起生长。',
+        '在附近森林，每位成员除了节点名片，都可以拥有一座<strong>独立的个人网站空间</strong>——支持自由定制视觉风格与章节顺序，也可以让 AI 基于你写下的真实资料辅助起稿、生成专属短链与分享名片。',
+        '<strong>如果你是致力于身心成长的创造者</strong>（如教练、正念与疗愈践行者、内容创作者、活动主理人）：这里可以展示你的作品与微光项目，发布教练支持、陪伴服务、课程或线上/线下活动，直接开启报名预约并接收访客来信，让你的专业与热爱体面、有温度地被真正需要的人看见。',
+        '<strong>如果你是渴望成长的个人探索者</strong>：<strong>它不需要一开始就很完整，也不必先有成熟的作品。</strong>你可以把它当作安放成长轨迹、关心议题与「心里那颗种子」的自留地；同时，透过森林里一个个真实鲜活的个人网站（而非冰冷的机构简历），你可以直接找到契合当下状态的对话支持、练习、活动与同路人。',
+        '随着你不断变化，这棵树也会和你一起慢慢生长。',
       ],
     },
     {
-      // 标题整行已经是粗体，里面再套 <strong> 会被 escape() 打成字面标签。
-      heading: '💬 02｜PhilCoach：一个随时可以聊聊的 ACC+ Virtual Coach',
+      heading: '💬 02｜PhilCoach：随时陪你回到自己的生命教练伙伴',
       paragraphs: [
         '我们也希望附近森林始终有一位生态「伙伴」能够陪伴每个人<strong>回到自己</strong>。',
-        '目前已经上线的 <strong>PhilCoach</strong>，是我们找到的一种陪伴方式。它是一个融合了<strong>知心伙伴 × Life Coach × 导师</strong>角色的虚拟教练（非 AI 教练）。',
+        '已经上线的 <strong>PhilCoach</strong>，融合了<strong>知心伙伴 × 生命教练 × 顾问 × 导师</strong>四种能力，现在<strong>支持打字深聊与实时语音倾诉/温暖朗读</strong>，也可以在对话后为你留住属于自己的觉察记忆。',
         '当你面对一个暂时想不清楚的问题、一段情绪、职业与人生选择，或者只是某个晚上突然很想找个人聊聊时，都可以打开 PhilCoach。',
-        '它不会只是急着给你一个标准答案。我们更希望它能够陪你梳理正在发生的事情，通过提问、回应与对话，帮助你慢慢看见：<strong>我真正关心的是什么？现在困住我的是什么？我有哪些还没有看见的可能性？下一步，我真正愿意做什么？</strong>',
-        '有时候，我们需要的并不是更多答案。而是一个空间，让自己重新听见自己。<strong>因为凡流经你的，也终将留驻于你。</strong>',
-        '希望透过陪伴和向内探寻的对话，能与你一起探索关于我们生命中那些真正重要的东西，新的发现与新的可能性，一起探索关于心灵、正在经历的人生与爱的课题。愿每一次对话，都能陪伴我们更加真实地认识自己，也在这片森林里，和自己的空间里度过一个美好的时光。',
+        '它不会急着给你一个标准答案，而是陪你梳理正在发生的事情，通过提问、回应与对话，帮助你慢慢看见：<strong>我真正关心的是什么？现在困住我的是什么？我有哪些还没有看见的可能性？下一步，我真正愿意做什么？</strong>',
+        '有时候，我们需要的并不是更多答案，而是一个空间，让自己重新听见自己。<strong>因为凡流经你的，也终将留驻于你。</strong>',
       ],
       link: { label: '打开 PhilCoach', href: `${SITE}/phil-coach` },
     },
     {
-      /**
-       * 主理人把冥想、21 天睡眠、AI 撮合三块并进了这一节（原来是 04 / 05 / 06 三个编号小节）。
-       * 一节里有三条路、各要一颗按钮，所以用 groups 而不是拆成三节。
-       */
-      heading: '🧘 03｜向内生长，也向外连接',
-      paragraphs: ['你可以把附近森林理解为两个方向：'],
+      heading: '🧘 03｜向内安顿身心，向外遇见同频的人',
+      paragraphs: ['你可以把附近森林理解为两个彼此滋养的方向：'],
       groups: [
         {
           paragraphs: [
-            '<strong>🧘 向内——回到自己。</strong>',
-            '如果 PhilCoach 是一位陪伴对话的虚拟教练伙伴，那在平凡的日常里，能否再走进一步？呼吸，也许是我们向内看见和连接感受的桥梁。',
-            '诚然，我们正在逐渐整理和设计不同主题的正念与冥想练习，希望它不只是一个「冥想音频库」，而是能够在不同生活状态下，陪伴你找到适合自己的练习。',
-            '当你感到疲惫、焦虑、脑子停不下来，或者只是想在一天结束的时候重新回到身体，都可以来到这里。哪怕只有几分钟。',
+            '<strong>🧘 向内——正念与冥想空间</strong>',
+            '我们整理和设计了面向不同日常状态的正念与冥想练习，希望它不只是一个「音频库」，而是在你疲惫、焦虑、脑子停不下来，或者一天结束想重新回到身体时，陪你停下来几分钟。',
             '<strong>暂停、呼吸，重新感受自己。</strong>',
           ],
           link: { label: '去正念冥想空间', href: `${SITE}/meditations` },
@@ -144,57 +136,49 @@ const ZH: Letter = {
         {
           paragraphs: [
             '<strong>🌙 21 天改善睡眠冥想陪伴</strong>',
-            '睡眠，是我们每天都需要却常常被忽略的事情。这也是我们最近特别想认真陪伴大家的一件事。',
-            '它不是要求你必须「完成 21 天打卡」的挑战，而更像是一段温和的陪伴：每天睡前，留一点时间给自己。通过呼吸、身体放松、正念觉察和不同主题的睡前冥想，慢慢回到生命的本然与休息的存在状态。',
-            '我们希望这 21 天带来的，不只是「更快睡着」。更重要的是：<strong>让身体慢慢知道——一天可以结束了，我可以暂时放下，安心休息。</strong>',
-            '如果你最近睡前思绪很多、工作结束后很难真正停下来，或者想重新建立更稳定的睡眠与休息习惯，都可以从这里开始。',
+            '睡眠，是我们每天都需要却常常被忽略的事。它不是要求你「完成打卡」的挑战，而是一段温和的睡前陪伴：通过呼吸、身体放松与正念觉察，慢慢回到休息的状态。',
+            '我们希望这 21 天带来的不只是「更快睡着」，更重要的是：<strong>让身体慢慢知道——一天可以结束了，我可以暂时放下，安心休息。</strong>',
           ],
           link: { label: '走进 21 天睡眠陪伴', href: `${SITE}/meditations?category=sleep` },
         },
         {
           paragraphs: [
-            '<strong>✨ 向外——走进森林。</strong>',
-            '可以以怎样的方式打开这张地图，或许你可以从建立自己的创造者主页，分享作品与正在做的事情，通过 AI 和社区发现同频伙伴，找到你属于你的线索，让真实的相遇、连接与共同创造发生，成为你开始生长的起点。',
-            'AI 伙伴「小芽」的身影正融入附近森林，是社区中非常重要的一个部分。',
-            '随着越来越多创造者加入，小芽会基于大家公开的个人介绍、兴趣、正在做的事情、作品与需求，持续寻找森林里<strong>可能真正值得彼此认识的人</strong>。',
-            '她不会只告诉你：「你们兴趣相似。」而会进一步尝试回答：<strong>为什么推荐你们认识？你们之间有哪些共同点？彼此可能带来什么价值？有没有什么值得一起聊聊，甚至共同创造的事情？</strong>',
-            '也许你正在做一个项目，而森林里刚好有人拥有你需要的经验；也许两个人做着完全不同的事情，却有相似的价值观；也许你发布了一场活动，恰好有人一直在寻找这样的体验。',
-            '一次 AI 推荐，可能最后变成一次咖啡、一场合作、一个共同项目，或者一段长期同行的关系。',
-            '<strong>我们希望 AI 做的，不是替代人与人的连接，而是让那些原本可能擦肩而过的人，更容易看见彼此。</strong>',
-            '而且，这张关系地图会持续生长。随着新的创造者来到森林，以及大家不断更新自己的状态、作品和正在做的事情，AI 也会重新理解这片森林，为你发现<strong>此刻与你距离更近、可能值得认识的人。</strong>',
+            '<strong>✨ 向外——小芽导览、AI 同频连接与附近星空</strong>',
+            '逛森林时，随时可以向右下角的 AI 森林园丁<strong>「小芽」</strong>问路。随着更多创造者与探索者加入，AI 会基于大家公开的资料、兴趣、作品与需求，持续为你寻找<strong>真正值得彼此认识的人</strong>。',
+            '它不会只说「你们兴趣相似」，而会尝试回答：<strong>为什么推荐你们认识？彼此有什么共同点？可能带来什么支持或共创？</strong>你也可以走进<a href="https://nearby-forest.club/sky">附近星空</a>，在星群之间发现此刻与你共振的同行者。',
+            '<strong>我们希望 AI 做的，不是替代人与人的连接，而是让原本可能擦肩而过的人，更容易看见彼此。</strong>',
           ],
           link: { label: '去看看森林里的创造者', href: `${SITE}/creators` },
         },
       ],
     },
     {
-      heading: '🌿 04｜让你的创造，被真正需要它的人看见',
+      heading: '🤝 04｜作为森林社员：在这里可以实现什么、参与什么、贡献什么',
       paragraphs: [
-        '我们正设计，让 AI 也可以逐渐帮助附近森林的创造者理解：<strong>谁可能对我的作品感兴趣？哪些人正在寻找我能够提供的东西？大家对哪些内容、活动或服务更感兴趣？我的创造正在回应怎样的真实需求？</strong>',
-        '当你发布教练服务、课程、活动、作品或项目时，我们希望附近森林不只是提供一个「发布入口」。未来，它也能够逐渐帮助你理解需求、发现潜在参与者，并促成真实的报名、体验、合作与连接。',
-        '值得被更多人看见的线下活动和创造，我们也会通过附近森林进行 <strong>Highlight</strong> 与分享。',
+        '附近森林不是单向浏览的网站，而是一处由每位社员共同滋养的开放式社区。在这里，你可以从三个维度打开它：',
+        '<strong>· 在这里，你可以实现什么（收获与生长）</strong><br>在日常中借助 PhilCoach、正念与 21 天睡眠陪伴照料身心、探索自我；搭建专属个人网站空间，让你的微光项目、专业服务或成长种子被真正需要的人看见；通过 AI 同频引荐结识能同行、能共创的伙伴。',
+        '<strong>· 在这里，你可以参与什么（体验与连接）</strong><br>走进「社区广场」报名参与伙伴发起的线上/线下沙龙、共学与成长活动，阅读成员的真实图文故事；通过网页或<strong>「附近森林」微信小程序</strong>随时漫步森林；加入「社区生态生长共创社群」深度交流与互相陪伴。',
+        '<strong>· 在这里，你可以贡献什么（传递你的微光）</strong><br>在社区广场写下你的 Aha Moment、成长觉察或深度文章（支持图文与视频分享）；在个人空间发起一场活动、工作坊或提供支持服务（值得被更多人看见的微光项目与活动，也会在社区获得 <strong>Highlight</strong> 推荐）；向同行伙伴发出真诚连接，或留下你的使用反馈与共创点子——<strong>让你在获得支持的同时，也成为支持他人的力量。</strong>',
       ],
+      link: { label: '走进社区广场', href: `${SITE}/shares` },
     },
     {
-      /** 这一节没有编号：它不是又一项功能，是「现在就可以做的第一件事」 */
-      heading: '🗺️ 从一件小事开始',
+      heading: '🗺️ 从今天的一件小事开始',
       paragraphs: [
-        '一个人可以是一棵完整的树。但当根系开始相遇，我们也许会发现：<strong>原来，我们身旁还有和我们一样的同路人，及可以共创的同盟伙伴。</strong>',
-        '如果你已经来到附近森林，现在可以从一件很小的事情开始：',
-        '· <strong>完善你的创造者主页</strong>，让别人知道你是谁、你关心什么、正在创造什么<br>· <strong>体验一次 PhilCoach 对话或冥想</strong>，给自己一点向内的空间<br>· 或者，<strong>去看看森林里的其他创造者</strong>——也许某个人正在做的事情，刚好与你产生奇妙的交集',
+        '一个人可以是一棵完整的树。但当根系开始相遇，我们也许会发现：<strong>原来，我们身旁还有和我们一样的同路人，以及可以共创的同盟伙伴。</strong>',
+        '· <strong>完善你的节点并看看你的个人网站空间</strong>，让别人知道你是谁、关心什么、正在探索或创造什么<br>· <strong>体验一次 PhilCoach（打字或语音）或正念/睡前冥想</strong>，给自己留一点向内的空间<br>· <strong>逛逛社区广场、其他创造者的个人网站，或在微信搜索「附近森林」小程序</strong>——也许某个人正在做的事，刚好与你产生交集',
       ],
     },
   ],
   earlyDaysHeading: '写在最后',
   earlyDays: [
-    '附近森林目前仍然很早期。我们还会继续迭代 AI 连接、创造者作品与活动、个性化推荐、PhilCoach 与冥想体验，也正在为之后的<strong>小程序版本</strong>做准备。',
-    '所以，你现在看到的不是一个已经完成的样子。<strong>更像是一片刚刚开始生长的森林。</strong>而你，是最早来到这里、种下一棵树的人之一，希望我们可以让你知道，当你完成注册时也并不是结束，而才刚刚开始进入，你可以找到伙伴，我们会在<a href="https://nearby-forest.club/about#contact">社区生态生长共创社群</a>里相聚连接，相信会继续生长出新的可能性。',
+    '附近森林仍然是一片年轻、正在生长的森林。如今，<strong>个人网站空间</strong>、PhilCoach 语音与文字陪伴、正念与 21 天睡眠冥想、社区广场图文共创以及<strong>「附近森林」微信小程序</strong>都已相继上线，我们还会继续围绕创造者微光项目与成员真实连接持续迭代。',
+    '所以，完成注册并不是结束，而是刚刚推开这片森林的门。我们会在<a href="https://nearby-forest.club/about#contact">社区生态生长共创社群</a>里相聚连接，相信会继续生长出新的可能性。',
   ],
-  /** 主理人这一版把「也许是一次认识…」那组换行列举撤掉了，留空即不渲染 */
   maybes: [],
   feedback: [
-    '我们也很希望听见你的声音。如果你在使用附近森林、PhilCoach、正念冥想，或者参与 21 天改善睡眠冥想陪伴的过程中，有任何感受、想法、建议，甚至只是一个突然冒出来的 💡 Idea，都欢迎来找我们聊聊。',
-    '<strong>这片森林并不是由我们设计完成之后，再交给大家使用。</strong>我们更希望，它是在每一个来到这里的人参与、反馈、连接与创造的过程中，<strong>一起慢慢长出来的。在陪伴大家的同时，她也和大家一样，正生长出不一样的可能性。</strong>',
+    '我们也很希望听见你的声音。如果你在使用附近森林、个人网站空间、PhilCoach、正念与睡眠陪伴的过程中，有任何感受、想法、建议，甚至只是一个突然冒出来的 💡 Idea，都欢迎来找我们聊聊。',
+    '<strong>这片森林并不是由我们设计完成之后，再交给大家使用。</strong>我们更希望，它是在每一个来到这里的人参与、反馈、连接与创造的过程中，<strong>一起慢慢长出来的。</strong>',
   ],
   motto: 'Grow your own way.<br>Be seen.<br>Find your people.<br>Create together.',
   farewell: '愿我们在森林里相遇。🌳',
@@ -211,111 +195,100 @@ const ZH: Letter = {
 };
 
 // ──────────────────────────────────────────────────────────────
-// English（主理人自己写的一版，不是中文那版的翻译）
+// English（2026-12 update aligned with current platform capabilities & mission）
 // ──────────────────────────────────────────────────────────────
 const EN: Letter = {
   subject: 'A Letter from Nearby Forest｜Look Within. Share What You Create. Meet Your People.',
   h1: 'A Letter from Nearby Forest 🌳',
   tagline: 'Look Within. Share What You Create. Meet Your People.',
-  greeting: name => (name ? `Dear ${name},` : 'Dear Creator,'),
+  greeting: name => (name ? `Dear ${name},` : 'Dear Friend,'),
   intro: [
     'Welcome to <strong>Nearby Forest</strong>. 🌳',
-    'If you’ve already joined us, you may be wondering: <strong>What exactly can I do here?</strong>',
-    'Nearby Forest is not meant to be just another platform for creating a profile or showcasing your work. We imagine it as a living forest —',
+    '<strong>Nearby Forest is an open, co-created online community platform created to uplift wellbeing creators’ “glimmer” projects — connecting creators in wellbeing and personal growth with people exploring their own growth.</strong>',
+    'We believe everyone holds the potential to explore themselves, grow, create, and pass along their own quiet light.',
+    'Here, <strong>growth explorers</strong> can look inward, receive support, and find kindred companions. <strong>Wellbeing &amp; growth creators</strong> can share their craft and passion, show the value of what they do, and connect with peers so meaningful creations reach the people who need them. Through genuine connection, community exchange, growth experiences, and co-creation, more of us can both receive support and become a source of support for others.',
   ],
-  quote: '<strong>a place where each of us can grow in our own way, look within, reach out to others, be seen, build meaningful connections, and create something new together.</strong>',
+  quote: '<strong>We hope this letter serves as your first map as you step into the forest.</strong>',
   loginCta: 'Enter my node',
   loginNote: `The link is valid for 7 days. If it expires, get a new one at ${SITE}/login.`,
   sections: [
     {
-      heading: '🌱 01 | Plant Your Own Tree',
+      heading: '🌱 01 | Plant Your Own Tree: Your Personal Website & Value for Both Sides',
       paragraphs: [
-        'Every creator in Nearby Forest has a space of their own.',
-        'Here, you can introduce who you are and gradually share what you are creating — your work, projects, services, events, courses, or even an idea that is just beginning to take shape.',
-        'If you are a coach, you can share your coaching services and invite people to book a session. If you are hosting an offline event, you can share it with the forest and invite others to join. If you are building a product, creating content, developing a course, or working on something meaningful to you, you can let it grow here.',
-        '<strong>It doesn’t have to be perfect or complete.</strong>',
-        'Think of your space as a tree that is still growing. As you change, explore, and create, it can grow with you.',
+        'Beyond a simple profile card, every member in Nearby Forest can have an <strong>independent personal website space</strong> — with customizable visual style and section order, AI-assisted drafting grounded in your own words, a custom short link, and a shareable card.',
+        '<strong>For wellbeing &amp; personal growth creators</strong> (coaches, mindfulness and healing practitioners, writers, hosts): showcase your work and glimmer projects, publish coaching support, courses, or online/offline events, accept bookings and messages directly, and let your craft be seen warmly by the people who truly need it.',
+        '<strong>For personal growth explorers:</strong> <strong>it doesn’t need to be complete, and you don’t need finished work to begin.</strong> Use it as a quiet corner for your growth journey, the questions you care about, and the “seed” in your heart — while discovering real, living personal sites (not cold institutional bios) for support, practices, events, and fellow travelers.',
+        'As you change and grow, your tree grows with you.',
       ],
     },
     {
-      heading: '✨ 02 | Let AI Help Meaningful Connections Happen',
+      heading: '💬 02 | PhilCoach — A Coaching Companion You Can Talk or Write To',
       paragraphs: [
-        'This is one of the most important ideas behind Nearby Forest.',
-        'As more creators join the community, AI will learn from the public profiles, interests, projects, work, and needs people choose to share. It will then help discover <strong>people in the forest who may genuinely be worth meeting.</strong>',
-        'Instead of simply saying: “You have similar interests,” we want AI to go a little further: <strong>Why might the two of you want to meet? What do you have in common? What might you bring to each other? What could you explore, talk about, or even create together?</strong>',
-        'Perhaps you are building a project and someone in the forest has exactly the experience you need. Perhaps two people work in completely different fields but share the same values. Perhaps you publish an event, and someone else has been looking for exactly that kind of experience.',
-        'One AI recommendation might eventually become a coffee conversation, a collaboration, a new project, or even a long-term friendship.',
-        '<strong>We don’t want AI to replace human connection. We want it to help people who might otherwise pass each other by actually find one another.</strong>',
-        'And this map of relationships will never be static. As new creators enter the forest, and as people update their profiles, work, interests, and what they are currently exploring, AI will continue to rediscover the forest around you — helping you find the people who may be closest to where you are right now.',
-      ],
-    },
-    {
-      heading: '🌿 03 | Let Your Work Be Seen by the People Who Need It',
-      paragraphs: [
-        'Over time, AI will also help creators better understand: <strong>Who might be interested in what I create? Who is looking for something I can offer? What kinds of content, events, or services are people interested in? What real needs might my work be responding to?</strong>',
-        'When you share a coaching service, course, event, project, or piece of work, we hope Nearby Forest can become more than simply a place to publish it. We want it to gradually help you understand people’s needs, discover potential participants, and turn online discovery into real conversations, registrations, experiences, collaborations, and connections.',
-        'We will also <strong>highlight and share meaningful events and creations</strong> with the wider Nearby Forest community.',
-      ],
-    },
-    {
-      heading: '💬 04 | PhilCoach — An AI Virtual Coach You Can Talk To',
-      paragraphs: [
-        'Connection with others matters. But so does the relationship we have with ourselves.',
-        'That is why we created <strong>PhilCoach</strong>, now available in Nearby Forest. PhilCoach is an AI virtual coach that brings together the qualities of a <strong>trusted companion × life coach × advisor × mentor</strong>.',
-        'You can come to PhilCoach when you’re facing a question you haven’t figured out yet, moving through difficult emotions, thinking about your career or life direction, or simply wanting someone to talk to at the end of the day.',
-        'Rather than rushing to give you a ready-made answer, PhilCoach is designed to help you slow down, explore what is happening, and ask: <strong>What truly matters to me? What is holding me back right now? What possibilities haven’t I seen yet? What is one next step I genuinely want to take?</strong>',
-        'Sometimes, what we need is not another answer. <strong>We need a space where we can hear ourselves again.</strong>',
+        'We also wanted Nearby Forest to always offer a calm companion that helps each of us <strong>return to ourselves</strong>.',
+        '<strong>PhilCoach</strong> blends the qualities of a <strong>trusted companion × life coach × advisor × mentor</strong>. You can now <strong>type deeply or speak by voice with warm read-aloud replies</strong>, and save the awareness takeaways you want to keep.',
+        'When you’re facing a question without an easy answer, moving through heavy emotions, weighing a career or life decision, or simply wanting a quiet space at night, PhilCoach is here.',
+        'Rather than rushing to hand you a standard answer, it listens and helps you see: <strong>What truly matters to me? What is holding me back right now? What possibilities haven’t I noticed yet? What is one next step I genuinely want to take?</strong>',
+        'Sometimes we don’t need another answer. <strong>We need a space where we can hear ourselves again.</strong>',
       ],
       link: { label: 'Open PhilCoach', href: `${SITE}/phil-coach` },
     },
     {
-      heading: '🧘 05 | Meditation — A Quiet Space to Come Back to Yourself',
-      paragraphs: [
-        'Our meditation space is also now available in Nearby Forest.',
-        'We are gradually creating and organizing mindfulness and meditation practices for different moments in life. Rather than building just another library of meditation audio, we hope to help each person find practices that fit what they are actually experiencing.',
-        'When you feel tired or overwhelmed, when your mind refuses to slow down, or when you simply want to reconnect with your body at the end of the day, you can come here. Even for just a few minutes.',
-        '<strong>Pause. Breathe. Come back to yourself.</strong>',
+      heading: '🧘 03 | Grow Inward. Connect Outward.',
+      paragraphs: ['Think of Nearby Forest as growing in two directions that nourish each other:'],
+      groups: [
+        {
+          paragraphs: [
+            '<strong>🧘 Inward — Mindfulness &amp; Meditation Space</strong>',
+            'We are curating practices for real moments in daily life — so when you feel tired, anxious, or stuck in your head, you can take a few minutes to reconnect with your body.',
+            '<strong>Pause. Breathe. Come back to yourself.</strong>',
+          ],
+          link: { label: 'Enter the meditation space', href: `${SITE}/meditations` },
+        },
+        {
+          paragraphs: [
+            '<strong>🌙 21 Days of Sleep Meditation &amp; Gentle Support</strong>',
+            'Not a streak or performance challenge, but 21 evenings of gentle companionship through breathing, relaxation, and mindful awareness — helping your body recognize: <strong>The day is over. I can let go for now. I can rest.</strong>',
+          ],
+          link: { label: 'Begin the 21-day journey', href: `${SITE}/meditations?category=sleep` },
+        },
+        {
+          paragraphs: [
+            '<strong>✨ Outward — Xiaoya Guide, AI Matching &amp; Nearby Sky</strong>',
+            'Whenever you need directions, ask our AI forest gardener <strong>Xiaoya</strong> in the corner. As more members join, AI learns from the public profiles, interests, work, and needs people choose to share to surface <strong>people genuinely worth meeting</strong> — explaining why you might connect, what you share, and what you could explore or co-create.',
+            'You can also wander through <a href="https://nearby-forest.club/sky">Nearby Sky</a> to discover constellations of kindred creators.',
+            '<strong>We don’t want AI to replace human connection. We want it to help people who might otherwise pass each other by actually find one another.</strong>',
+          ],
+          link: { label: 'Explore creators in the forest', href: `${SITE}/creators` },
+        },
       ],
-      link: { label: 'Enter the meditation space', href: `${SITE}/meditations` },
     },
     {
-      heading: '🌙 06 | 21 Days of Sleep Meditation & Gentle Support',
+      heading: '🤝 04 | As a Forest Member: What You Can Achieve, Join & Contribute',
       paragraphs: [
-        'Sleep is another part of life we want to care for with intention. That is why we are introducing our <strong>21-Day Sleep Meditation Journey</strong> in Nearby Forest.',
-        'It is not a challenge that asks you to complete 21 perfect days or keep up with another daily streak. Think of it instead as <strong>21 days of gentle companionship.</strong>',
-        'Each night, you give yourself a little time before sleep. Through breathing, body relaxation, mindful awareness, and guided sleep meditations, you can gradually discover a bedtime rhythm that feels right for you.',
-        'Our hope is not simply to help you “fall asleep faster.” It is to help your body gradually recognize: <strong>The day is over. I can let go for now. I can rest.</strong>',
-        'If your mind tends to stay busy at night, if you find it difficult to truly switch off after work, or if you simply want to rebuild a healthier rhythm of rest, this can be a gentle place to begin.',
+        'Nearby Forest is not a one-way browsing site — it is an open community nourished by everyone who steps inside:',
+        '<strong>· What you can achieve (growth &amp; visibility)</strong><br>Care for your inner rhythm with PhilCoach, meditation, and the 21-day sleep journey; build your own personal website space so your glimmer project, services, or growing seed can be seen; and meet aligned peers through AI-assisted introductions.',
+        '<strong>· What you can join (experiences &amp; connection)</strong><br>Visit the Community Square to join online and offline salons, learning circles, and member-hosted events, and read real stories; browse anytime on the web or via our <strong>WeChat Mini Program</strong>; and connect inside our co-creation community group.',
+        '<strong>· What you can contribute (sharing your glimmer)</strong><br>Post an Aha Moment, reflection, or illustrated article (with images or video) in the Community Square; host an event, workshop, or support offering from your personal site (standout projects and events are also <strong>highlighted</strong> across the community); reach out genuinely to fellow members; or share feedback and ideas — <strong>so as you receive support, you also become support for others.</strong>',
       ],
-      link: { label: 'Begin the 21-day journey', href: `${SITE}/meditations?category=sleep` },
+      link: { label: 'Visit the Community Square', href: `${SITE}/shares` },
+    },
+    {
+      heading: '🗺️ Start With One Small Step Today',
+      paragraphs: [
+        'A single tree can grow beautifully on its own. Yet when roots meet beneath the surface, we discover: <strong>we don’t have to grow or create everything alone.</strong>',
+        '· <strong>Complete your node and open your personal website space</strong> so the forest knows who you are and what you care about<br>· <strong>Try a text or voice conversation with PhilCoach, or a short meditation</strong><br>· <strong>Browse the Community Square, other creators’ personal sites, or search “附近森林” on WeChat Mini Programs</strong>',
+      ],
     },
   ],
-  bothWays: {
-    heading: '🌳 Grow Inward. Connect Outward.',
-    paragraphs: [
-      'You can think of Nearby Forest as growing in two directions.',
-      '<strong>Inward — come back to yourself.</strong> Through PhilCoach, mindfulness practices, and the 21-Day Sleep Meditation Journey, explore yourself more deeply, care for your inner world, and rediscover your own rhythm.',
-      '<strong>Outward — step into the forest.</strong> Build your creator profile, share what you are making, discover people through AI and the community, and allow meaningful connections and co-creation to happen.',
-      'A single tree can grow beautifully on its own. But when roots begin to meet beneath the surface, perhaps we discover something else: <strong>We don’t have to build everything alone.</strong>',
-      'If you’ve already joined Nearby Forest, you can begin with something small.',
-      '· <strong>Complete your creator profile.</strong> Let the forest know who you are, what you care about, and what you are creating.<br>· <strong>Have a conversation with PhilCoach or try a meditation.</strong> Give yourself a little space to look inward.<br>· Or simply <strong>wander through the forest and discover other creators.</strong> Someone you haven’t met yet may be creating something that unexpectedly connects with your own journey.',
-    ],
-    cta: { label: 'Wander through the forest', href: `${SITE}/creators` },
-  },
+  earlyDaysHeading: 'A Final Note',
   earlyDays: [
-    'Nearby Forest is still at a very early stage. We will continue developing AI-powered connections, creator projects and events, personalized recommendations, PhilCoach, and meditation experiences. We are also preparing a <strong>Mini Program version</strong> to make the forest easier to access and explore.',
-    'What you see today is not a finished platform. <strong>It is a forest that has only just begun to grow.</strong> And you are one of the first people to plant a tree here.',
-    'We are curious to see what might emerge as more warm-hearted creators become visible and connected — and as AI helps us discover relationships that might otherwise remain unseen.',
+    'Nearby Forest is still young and actively growing. Today, <strong>personal website spaces</strong>, PhilCoach (text &amp; voice), mindfulness and 21-day sleep practices, Community Square articles and events, and our <strong>WeChat Mini Program</strong> are all live — and we keep refining them around real creators and real connections.',
+    'Completing your signup isn’t the finish line; it’s just opening the gate to the forest. Come say hello inside our <a href="https://nearby-forest.club/about#contact">co-creation community</a> and see what grows from here.',
   ],
-  maybes: [
-    'Maybe it begins with a conversation.',
-    'Maybe an event.',
-    'Maybe a project created together.',
-    'Or maybe, at a particular moment in your life, you simply meet someone who truly gets you.',
-  ],
+  maybes: [],
   feedback: [
-    'We would also love to hear from you. If you have any thoughts, feedback, suggestions, or even a small 💡 idea while exploring Nearby Forest, PhilCoach, our meditation practices, or the 21-Day Sleep Meditation Journey, please come and talk to us.',
-    '<strong>We don’t want to finish building this forest and then hand it over to everyone.</strong> We hope it will grow through the participation, feedback, connections, and creations of everyone who enters it.',
+    'We would love to hear from you. Any thoughts, feedback, suggestions, or a small 💡 idea while exploring Nearby Forest are always welcome.',
+    '<strong>We don’t want to finish building this forest and then hand it over.</strong> We hope it grows through the participation, feedback, connections, and creations of everyone who enters it.',
   ],
   motto: 'Grow your own way.<br>Be seen.<br>Find your people.<br>Create together.',
   farewell: 'See you somewhere in the forest. 🌳',
