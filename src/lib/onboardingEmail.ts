@@ -8,8 +8,8 @@
  * 邮件客户端（尤其 Outlook 和 QQ 邮箱）对 CSS 支持很差：
  * 全部用内联样式，不用 flex / grid / 变量，宽度写死 600px。
  */
-import { EMAIL_FONT, EMAIL_FONT_LINK, EMAIL_SERIF } from '@/lib/emailTheme';
-import type { Locale } from '@/lib/locale';
+import { EMAIL_FONT, EMAIL_FONT_LINK, EMAIL_SERIF } from './emailTheme.ts';
+import type { Locale } from './locale.ts';
 
 const SITE = 'https://nearby-forest.club';
 
@@ -30,20 +30,35 @@ const F = `font-family:${EMAIL_SERIF};`;
  */
 const F_UI = `font-family:${EMAIL_FONT};`;
 
+type EmailImage = {
+  /** public/ 下的静态资源路径，如 /email/onboarding-tree-space.jpg */
+  src: string;
+  alt: string;
+};
+
 type Section = {
   heading: string;
+  /** 小节标题下方的无字插画（可选） */
+  image?: EmailImage;
   /** 段落。字符串里可以带 <strong> / <br> / <a href="…">，其余一律纯文本 */
   paragraphs: string[];
   /** 段末那颗按钮（可选） */
   link?: { label: string; href: string };
   /**
-   * 小节内部再分块，每块可以自己带一颗按钮。
+   * 小节内部再分块，每块可以自己带一颗按钮与插画。
    *
    * 03「向内生长，也向外连接」一节里有三条路（冥想 / 21 天睡眠 / 创造者），
    * 各自要一颗按钮，单个 link 装不下。用 groups 就不必把它拆成三个编号小节，
    * 主理人写的是一节，读者看到的也该是一节。
    */
-  groups?: { paragraphs: string[]; link?: { label: string; href: string } }[];
+  groups?: {
+    /** 紧跟分块小标题（paragraphs[0]）下方的插画 */
+    image?: EmailImage;
+    paragraphs: string[];
+    /** 分块正文后、按钮前的第二幅插画（如向外一节：前有小芽引路，后有附近星空） */
+    tailImage?: EmailImage;
+    link?: { label: string; href: string };
+  }[];
 };
 
 type Letter = {
@@ -103,6 +118,10 @@ const ZH: Letter = {
   sections: [
     {
       heading: '🌱 01｜种下属于你的「一棵树」：个人网站空间与双向价值',
+      image: {
+        src: '/email/onboarding-tree-space.jpg',
+        alt: '从纸页间生长出绿叶枝条的个人空间插画',
+      },
       paragraphs: [
         '在附近森林，每位成员除了节点名片，都可以拥有一座<strong>独立的个人网站空间</strong>——支持自由定制视觉风格与章节顺序，也可以让 AI 基于你写下的真实资料辅助起稿、生成专属短链与分享名片。',
         '<strong>如果你是致力于身心成长的创造者</strong>（如教练、正念与疗愈践行者、内容创作者、活动主理人）：这里可以展示你的作品与微光项目，发布教练支持、陪伴服务、课程或线上/线下活动，直接开启报名预约并接收访客来信，让你的专业与热爱体面、有温度地被真正需要的人看见。',
@@ -112,6 +131,10 @@ const ZH: Letter = {
     },
     {
       heading: '💬 02｜PhilCoach：随时陪你回到自己的生命教练伙伴',
+      image: {
+        src: '/email/onboarding-phil-coach.jpg',
+        alt: '黄昏窗边轻声向内倾诉的插画',
+      },
       paragraphs: [
         '我们也希望附近森林始终有一位生态「伙伴」能够陪伴每个人<strong>回到自己</strong>。',
         '已经上线的 <strong>PhilCoach</strong>，融合了<strong>知心伙伴 × 生命教练 × 顾问 × 导师</strong>四种能力，现在<strong>支持打字深聊与实时语音倾诉/温暖朗读</strong>，也可以在对话后为你留住属于自己的觉察记忆。',
@@ -126,6 +149,10 @@ const ZH: Letter = {
       paragraphs: ['你可以把附近森林理解为两个彼此滋养的方向：'],
       groups: [
         {
+          image: {
+            src: '/email/onboarding-mindfulness.jpg',
+            alt: '林间水岸安静呼吸与白鹭掠水的正念插画',
+          },
           paragraphs: [
             '<strong>🧘 向内——正念与冥想空间</strong>',
             '我们整理和设计了面向不同日常状态的正念与冥想练习，希望它不只是一个「音频库」，而是在你疲惫、焦虑、脑子停不下来，或者一天结束想重新回到身体时，陪你停下来几分钟。',
@@ -134,6 +161,10 @@ const ZH: Letter = {
           link: { label: '去正念冥想空间', href: `${SITE}/meditations` },
         },
         {
+          image: {
+            src: '/email/onboarding-sleep.jpg',
+            alt: '夜色窗前安心入睡与床尾橘猫的睡前陪伴插画',
+          },
           paragraphs: [
             '<strong>🌙 21 天改善睡眠冥想陪伴</strong>',
             '睡眠，是我们每天都需要却常常被忽略的事。它不是要求你「完成打卡」的挑战，而是一段温和的睡前陪伴：通过呼吸、身体放松与正念觉察，慢慢回到休息的状态。',
@@ -142,12 +173,20 @@ const ZH: Letter = {
           link: { label: '走进 21 天睡眠陪伴', href: `${SITE}/meditations?category=sleep` },
         },
         {
+          image: {
+            src: '/email/onboarding-xiaoya.jpg',
+            alt: '林间小径岔路口嫩芽与蝴蝶引路的导览插画',
+          },
           paragraphs: [
             '<strong>✨ 向外——小芽导览、AI 同频连接与附近星空</strong>',
             '逛森林时，随时可以向右下角的 AI 森林园丁<strong>「小芽」</strong>问路。随着更多创造者与探索者加入，AI 会基于大家公开的资料、兴趣、作品与需求，持续为你寻找<strong>真正值得彼此认识的人</strong>。',
             '它不会只说「你们兴趣相似」，而会尝试回答：<strong>为什么推荐你们认识？彼此有什么共同点？可能带来什么支持或共创？</strong>你也可以走进<a href="https://nearby-forest.club/sky">附近星空</a>，在星群之间发现此刻与你共振的同行者。',
             '<strong>我们希望 AI 做的，不是替代人与人的连接，而是让原本可能擦肩而过的人，更容易看见彼此。</strong>',
           ],
+          tailImage: {
+            src: '/email/onboarding-sky.jpg',
+            alt: '夜色山谷两岸提灯仰望同一片金色星群的连接插画',
+          },
           link: { label: '去看看森林里的创造者', href: `${SITE}/creators` },
         },
       ],
@@ -214,6 +253,10 @@ const EN: Letter = {
   sections: [
     {
       heading: '🌱 01 | Plant Your Own Tree: Your Personal Website & Value for Both Sides',
+      image: {
+        src: '/email/onboarding-tree-space.jpg',
+        alt: 'A living green branch growing from an open notebook',
+      },
       paragraphs: [
         'Beyond a simple profile card, every member in Nearby Forest can have an <strong>independent personal website space</strong> — with customizable visual style and section order, AI-assisted drafting grounded in your own words, a custom short link, and a shareable card.',
         '<strong>For wellbeing &amp; personal growth creators</strong> (coaches, mindfulness and healing practitioners, writers, hosts): showcase your work and glimmer projects, publish coaching support, courses, or online/offline events, accept bookings and messages directly, and let your craft be seen warmly by the people who truly need it.',
@@ -223,6 +266,10 @@ const EN: Letter = {
     },
     {
       heading: '💬 02 | PhilCoach — A Coaching Companion You Can Talk or Write To',
+      image: {
+        src: '/email/onboarding-phil-coach.jpg',
+        alt: 'Quietly speaking by an open twilight window',
+      },
       paragraphs: [
         'We also wanted Nearby Forest to always offer a calm companion that helps each of us <strong>return to ourselves</strong>.',
         '<strong>PhilCoach</strong> blends the qualities of a <strong>trusted companion × life coach × advisor × mentor</strong>. You can now <strong>type deeply or speak by voice with warm read-aloud replies</strong>, and save the awareness takeaways you want to keep.',
@@ -237,6 +284,10 @@ const EN: Letter = {
       paragraphs: ['Think of Nearby Forest as growing in two directions that nourish each other:'],
       groups: [
         {
+          image: {
+            src: '/email/onboarding-mindfulness.jpg',
+            alt: 'Sitting quietly beside a sunlit forest pond as an egret glides over the water',
+          },
           paragraphs: [
             '<strong>🧘 Inward — Mindfulness &amp; Meditation Space</strong>',
             'We are curating practices for real moments in daily life — so when you feel tired, anxious, or stuck in your head, you can take a few minutes to reconnect with your body.',
@@ -245,6 +296,10 @@ const EN: Letter = {
           link: { label: 'Enter the meditation space', href: `${SITE}/meditations` },
         },
         {
+          image: {
+            src: '/email/onboarding-sleep.jpg',
+            alt: 'Peaceful night sleep beside a warm lamp and a curled cat',
+          },
           paragraphs: [
             '<strong>🌙 21 Days of Sleep Meditation &amp; Gentle Support</strong>',
             'Not a streak or performance challenge, but 21 evenings of gentle companionship through breathing, relaxation, and mindful awareness — helping your body recognize: <strong>The day is over. I can let go for now. I can rest.</strong>',
@@ -252,12 +307,20 @@ const EN: Letter = {
           link: { label: 'Begin the 21-day journey', href: `${SITE}/meditations?category=sleep` },
         },
         {
+          image: {
+            src: '/email/onboarding-xiaoya.jpg',
+            alt: 'A young green sprout and butterfly at a sunlit forest path fork',
+          },
           paragraphs: [
             '<strong>✨ Outward — Xiaoya Guide, AI Matching &amp; Nearby Sky</strong>',
             'Whenever you need directions, ask our AI forest gardener <strong>Xiaoya</strong> in the corner. As more members join, AI learns from the public profiles, interests, work, and needs people choose to share to surface <strong>people genuinely worth meeting</strong> — explaining why you might connect, what you share, and what you could explore or co-create.',
             'You can also wander through <a href="https://nearby-forest.club/sky">Nearby Sky</a> to discover constellations of kindred creators.',
             '<strong>We don’t want AI to replace human connection. We want it to help people who might otherwise pass each other by actually find one another.</strong>',
           ],
+          tailImage: {
+            src: '/email/onboarding-sky.jpg',
+            alt: 'Two kindred travelers looking up at a golden constellation across a night valley',
+          },
           link: { label: 'Explore creators in the forest', href: `${SITE}/creators` },
         },
       ],
@@ -344,22 +407,38 @@ const H2 = `margin:0 0 14px;font-size:18px;font-weight:700;color:#2d4a2d;line-he
 const btnHtml = (l: { label: string; href: string }) =>
   `<p style="margin:16px 0 0;${F}"><a href="${l.href}" style="${BTN}">${escape(l.label)} →</a></p>`;
 
-function sectionHtml(s: Section): string {
+/**
+ * 邮件插画：外层列宽固定 536px（600 - 左右 32px 内边距）。
+ * Outlook 桌面版必须靠 HTML 属性 width="536" 约束尺寸，否则会按 @2x 原图 1072px 撑爆表格；
+ * 手机端客户端则靠内联 width:100%;max-width:536px;height:auto 自适应缩放。
+ */
+const imgHtml = (img: EmailImage, assetOrigin: string) =>
+  `<p style="margin:6px 0 18px;line-height:0;"><img src="${assetOrigin}${img.src}" width="536" alt="${escape(img.alt)}" style="display:block;width:100%;max-width:536px;height:auto;border:0;outline:none;text-decoration:none;border-radius:12px;"></p>`;
+
+function sectionHtml(s: Section, assetOrigin: string): string {
+  const leadImg = s.image ? imgHtml(s.image, assetOrigin) : '';
   const body = s.paragraphs.map(p => `<p style="${P}">${richText(p)}</p>`).join('\n      ');
   const link = s.link ? btnHtml(s.link) : '';
   // 小节内部的分块之间留一条淡分隔线，读者才看得出「这是同一节里的另一条路」
   const groups = (s.groups || [])
-    .map(
-      g => `
+    .map(g => {
+      const [firstPara, ...restParas] = g.paragraphs;
+      const firstHtml = firstPara ? `<p style="${P}">${richText(firstPara)}</p>` : '';
+      const groupLeadImg = g.image ? `\n        ${imgHtml(g.image, assetOrigin)}` : '';
+      const restHtml = restParas.map(p => `<p style="${P}">${richText(p)}</p>`).join('\n        ');
+      const groupTailImg = g.tailImage ? `\n        ${imgHtml(g.tailImage, assetOrigin)}` : '';
+      return `
       <div style="margin-top:22px;padding-top:20px;border-top:1px solid rgba(45,74,45,0.10);">
-        ${g.paragraphs.map(p => `<p style="${P}">${richText(p)}</p>`).join('\n        ')}
+        ${firstHtml}${groupLeadImg}
+        ${restHtml}${groupTailImg}
         ${g.link ? btnHtml(g.link) : ''}
-      </div>`,
-    )
+      </div>`;
+    })
     .join('');
   return `
     <tr><td style="padding:26px 32px 0;">
       <h2 style="${H2}">${escape(s.heading)}</h2>
+      ${leadImg}
       ${body}
       ${link}
       ${groups}
@@ -367,12 +446,18 @@ function sectionHtml(s: Section): string {
 }
 
 /**
- * @param name      成员自己填的称呼，用于抬头
- * @param locale    收信人的语言
- * @param magicLink 登录链接。**只给新注册的人带**——他们刚建号，需要一个回去的门。
- *                  群发已有成员时一律不传：他们早就能登录，再放一个按钮是多余的。
+ * @param name        成员自己填的称呼，用于抬头
+ * @param locale      收信人的语言
+ * @param magicLink   登录链接。**只给新注册的人带**——他们刚建号，需要一个回去的门。
+ *                    群发已有成员时一律不传：他们早就能登录，再放一个按钮是多余的。
+ * @param assetOrigin 插画资源根地址；线上发信默认 https://nearby-forest.club，本地 --preview 可传本地 public 目录直接看图。
  */
-export function buildOnboardingHtml(name: string, locale: Locale, magicLink?: string): string {
+export function buildOnboardingHtml(
+  name: string,
+  locale: Locale,
+  magicLink?: string,
+  assetOrigin: string = SITE,
+): string {
   const t = LETTERS[locale];
   const greeting = escape(t.greeting(name.trim()));
 
@@ -435,7 +520,7 @@ ${EMAIL_FONT_LINK}</head>
       <p style="${MUTED}border-left:3px solid rgba(45,74,45,0.28);padding-left:16px;">${richText(t.quote)}</p>
     </td></tr>
 ${loginBlock}
-${t.sections.map(sectionHtml).join('\n')}
+${t.sections.map(s => sectionHtml(s, assetOrigin)).join('\n')}
 
     ${t.bothWays ? `<tr><td style="padding:30px 32px 0;">
       <hr style="border:none;border-top:1px solid rgba(45,74,45,0.12);margin:0 0 24px;">

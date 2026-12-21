@@ -18,6 +18,8 @@
  */
 import { createInterface } from 'node:readline/promises';
 import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { signLoginToken } from '@/lib/auth';
 import type { Locale } from '@/lib/locale';
 import {
@@ -35,8 +37,9 @@ import {
  *      否则 Resend 认得 v4 这个键，会直接把新的这封吞掉、一封都不投。
  * v6 = 2026-12 改版（融入最新平台定义、个人网站空间双向价值、社员可实现/参与/贡献，
  *      并同步 PhilCoach 语音、附近星空与已上线的微信小程序）。
+ * v7 = 2026-12-21 为个人空间、PhilCoach、正念冥想、21天睡眠、小芽导览与附近星空加入 6 幅林间无字插画。
  */
-const VERSION = 'v6';
+const VERSION = 'v7';
 
 /** 群发语言。node_cards 没存语言，默认中文，要发英文加 --locale en */
 const LOCALE: Locale = process.argv.includes('en') ? 'en' : 'zh';
@@ -125,9 +128,18 @@ async function main() {
   // ── 只出预览文件，不发信 ──
   if (has('--preview')) {
     const out = val('--preview-out') || '/tmp/onboarding-preview.html';
-    writeFileSync(out, buildOnboardingHtml(LOCALE === 'en' ? 'Rowan' : '小 Z', LOCALE, `${SITE}/api/login/verify?token=DEMO`));
+    const localPublicOrigin = pathToFileURL(resolve(process.cwd(), 'public')).href.replace(/\/+$/, '');
+    writeFileSync(
+      out,
+      buildOnboardingHtml(
+        LOCALE === 'en' ? 'Rowan' : '华青',
+        LOCALE,
+        `${SITE}/api/login/verify?token=DEMO`,
+        localPublicOrigin,
+      ),
+    );
     console.log(`预览已写入 ${out}`);
-    console.log(`纯文本 ${buildOnboardingText('小 Z', LOCALE).length} 字`);
+    console.log(`纯文本 ${buildOnboardingText('华青', LOCALE).length} 字`);
     return;
   }
 
