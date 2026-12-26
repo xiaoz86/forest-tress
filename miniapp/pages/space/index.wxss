@@ -587,42 +587,82 @@
   text-align: center;
 }
 
-/* ══ 首屏自媒体渠道矩阵条 ══ */
-.sp-channels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14rpx;
-  margin-top: 24rpx;
-}
-
-.sp-ch-pill {
+/* ══ 首屏极简轻入口 + 尾声书目点线列表 ══ */
+.sp-cover-ch-entry {
   display: inline-flex;
   align-items: center;
   gap: 8rpx;
-  padding: 12rpx 22rpx;
-  border-radius: 999rpx;
-  background-color: rgba(255, 255, 255, 0.12);
-  border: 1rpx solid rgba(255, 255, 255, 0.28);
-  color: var(--sheet-ink);
+  margin-top: 24rpx;
+  padding: 10rpx 0;
+  color: var(--sheet-soft);
+  font-size: 25rpx;
+  line-height: 1.4;
+}
+
+.sp-cover-ch-text {
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
+}
+
+.sp-cover-ch-arr {
   font-size: 24rpx;
-  line-height: 1.2;
 }
 
-.sp-ch-tag {
-  font-size: 20rpx;
-  opacity: 0.8;
+.sp-end-channels {
+  margin: 10rpx 0 36rpx;
 }
 
-.sp-ch-name {
-  font-weight: 500;
+.sp-end-ch-item {
+  padding: 18rpx 0;
+  border-top: 1rpx solid rgba(128, 128, 128, 0.28);
 }
 
-.sp-ch-arrow {
-  font-size: 20rpx;
+.sp-end-ch-item:last-child {
+  border-bottom: 1rpx solid rgba(128, 128, 128, 0.28);
+}
+
+.sp-end-ch-top {
+  display: flex;
+  align-items: baseline;
+  gap: 14rpx;
+}
+
+.sp-end-ch-tag {
+  flex-shrink: 0;
+  min-width: 74rpx;
+  font-size: 23rpx;
   opacity: 0.72;
 }
 
-/* ══ 自媒体名片底部抽屉 ══ */
+.sp-end-ch-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.sp-end-ch-dots {
+  flex: 1;
+  min-width: 24rpx;
+  border-bottom: 1rpx dotted currentColor;
+  opacity: 0.35;
+  transform: translateY(-6rpx);
+}
+
+.sp-end-ch-act {
+  flex-shrink: 0;
+  font-size: 23rpx;
+  opacity: 0.85;
+}
+
+.sp-end-ch-note {
+  display: block;
+  margin: 6rpx 0 0 88rpx;
+  font-size: 23rpx;
+  line-height: 1.5;
+  opacity: 0.68;
+}
+
+/* ══ 自媒体全渠道目录 + 单渠道精简名片底部抽屉 ══ */
 .sp-sheet-mask {
   position: fixed;
   left: 0;
@@ -641,18 +681,22 @@
   max-height: 86vh;
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 34rpx 38rpx calc(42rpx + env(safe-area-inset-bottom));
+  padding: 32rpx 38rpx calc(42rpx + env(safe-area-inset-bottom));
   border-radius: 32rpx 32rpx 0 0;
   background-color: var(--surface);
   color: var(--ink);
   text-align: center;
 }
 
+.sp-channel-modal--dir {
+  text-align: left;
+}
+
 .sp-cm-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14rpx;
+  margin-bottom: 12rpx;
 }
 
 .sp-cm-tag {
@@ -663,6 +707,22 @@
   border-radius: 999rpx;
   background-color: var(--accent-soft);
   color: var(--accent-text);
+}
+
+.sp-cm-back {
+  font-size: 25rpx;
+  font-weight: 500;
+  color: var(--accent-text);
+  padding: 8rpx 4rpx;
+}
+
+.sp-cm-subtag {
+  display: block;
+  font-size: 22rpx;
+  font-weight: 500;
+  letter-spacing: 2rpx;
+  color: var(--accent-text);
+  margin-bottom: 6rpx;
 }
 
 .sp-cm-close {
@@ -676,30 +736,84 @@
 
 .sp-cm-title {
   display: block;
-  font-size: 38rpx;
+  font-size: 36rpx;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.35;
 }
 
+.sp-cm-title--left {
+  text-align: left;
+  margin-bottom: 16rpx;
+}
+
+.sp-dir-list {
+  margin-top: 8rpx;
+  border-bottom: 1rpx solid var(--line);
+}
+
+.sp-dir-item {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 24rpx 4rpx;
+  border-top: 1rpx solid var(--line);
+}
+
+.sp-dir-tag {
+  flex-shrink: 0;
+  min-width: 78rpx;
+  font-size: 23rpx;
+  font-weight: 500;
+  color: var(--accent-text);
+}
+
+.sp-dir-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.sp-dir-name {
+  font-size: 29rpx;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.sp-dir-note {
+  font-size: 22rpx;
+  color: var(--meta);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sp-dir-act {
+  flex-shrink: 0;
+  font-size: 23rpx;
+  color: var(--accent-text);
+}
+
 .sp-cm-note {
   display: block;
-  margin-top: 10rpx;
-  font-size: 26rpx;
+  margin-top: 8rpx;
+  font-size: 25rpx;
   line-height: 1.6;
   color: var(--ink-soft);
 }
 
 .sp-cm-qr-box {
-  margin-top: 26rpx;
-  padding: 24rpx;
+  margin-top: 22rpx;
+  padding: 24rpx 22rpx 20rpx;
   border-radius: 22rpx;
   background-color: var(--accent-soft);
 }
 
 .sp-cm-qr {
   display: block;
-  width: 400rpx;
+  width: 360rpx;
   max-width: 100%;
   margin: 0 auto;
   border-radius: 14rpx;
@@ -708,9 +822,9 @@
 
 .sp-cm-qr-tip {
   display: block;
-  margin-top: 18rpx;
+  margin-top: 16rpx;
   font-size: 23rpx;
-  line-height: 1.55;
+  line-height: 1.5;
   color: var(--accent-text);
   font-weight: 500;
 }
@@ -718,8 +832,8 @@
 .sp-cm-acts {
   display: flex;
   flex-direction: column;
-  gap: 16rpx;
-  margin-top: 28rpx;
+  gap: 14rpx;
+  margin-top: 24rpx;
 }
 
 .sp-cm-btn {

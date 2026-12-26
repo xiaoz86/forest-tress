@@ -18,7 +18,7 @@ import {
   CoverFocus, CoverRecentEditor, LearningEditor, OfferIntroEditor, OrderEditor, OriginalLink, RolesEditor, ServicesEditor, StoryEditor, TaglineEditor,
   ValuesEditor, WorksEditor,
 } from '@/components/space/edit/EditKit';
-import type { ChannelItem } from '@/lib/space/channels';
+import { isWorkDuplicatedByChannels, type ChannelItem } from '@/lib/space/channels';
 import NotMe from '@/components/space/tune/NotMe';
 import WorkPeek from '@/components/space/WorkPeek';
 import { CopyLink } from '@/components/space/interact/RegistrationActions';
@@ -282,7 +282,10 @@ export default function SpaceSite({
   const showNow = visible.path && !tagline && mark('tagline') !== 'hidden' && !!now;
   const doingFold = doing && !sameIntroduction(doing, tagline) && (doingExpand || !showNow) ? fold(doing) : null;
   const plates = byKind('work');
-  const elsewhere = byKind('content');
+  const rawElsewhere = byKind('content');
+  const elsewhere = editing
+    ? rawElsewhere
+    : rawElsewhere.filter(w => !isWorkDuplicatedByChannels(w, extras.channels ?? []));
   // 薄章：这一章实际会出现的正文不够，挑出来的那句不放成大字，降为第一段
   const pathChars = [...(doingFold ? doing : '')].length + [...picked.body].length;
   const thin = pathChars < THIN && plates.length === 0;
@@ -532,20 +535,11 @@ export default function SpaceSite({
           {worksEl}
           {elsewhereEl}
           {editing && (
-            <>
-              <SpaceWorksManager
-                memberId={memberId}
-                works={works}
-                split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
-              />
-              <ChannelsEditor
-                key={`path-ch-${JSON.stringify(extras.channels ?? [])}`}
-                memberId={memberId}
-                value={extras.channels ?? []}
-                legacyWorks={works}
-                variant="space"
-              />
-            </>
+            <SpaceWorksManager
+              memberId={memberId}
+              works={works}
+              split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
+            />
           )}
           {worksEditor}
         </>}
@@ -707,18 +701,18 @@ export default function SpaceSite({
             )}
             {editing && <RolesEditor memberId={memberId} mark={mark('roles')} value={roles} />}
             {editing && <OriginalLink memberId={memberId} what="「正在做」和城市" />}
-            <ChannelBar channels={extras.channels ?? []} variant="space" />
             {editing && (
-              <ChannelsEditor
-                key={`cover-ch-${JSON.stringify(extras.channels ?? [])}`}
-                id="space-channels"
-                memberId={memberId}
-                value={extras.channels ?? []}
-                legacyWorks={works}
-                variant="space"
-              />
+              <p className="ek-orig">
+                <span>自媒体渠道矩阵放在页面末尾「尾声 · 连接区」展示</span>
+                <a href="#space-channels">去添加或修改 →</a>
+              </p>
             )}
-            {contactAction && <a className="sp-btn sp-cover-consult" href={contactAction.href}>咨询</a>}
+            {(contactAction || (extras.channels?.length ?? 0) > 0) && (
+              <div className="sp-cover-actions">
+                {contactAction && <a className="sp-btn sp-cover-consult" href={contactAction.href}>咨询</a>}
+                <ChannelBar channels={extras.channels ?? []} hostName={name} variant="cover-link" />
+              </div>
+            )}
           </div>
           {(editing || (extras.coverRecent?.visible && extras.coverRecent.text)) && (
             <div className="sp-cover-foot">
@@ -737,6 +731,7 @@ export default function SpaceSite({
         {!sparse && chapters.length > 1 && (
           <span className="sp-run-toc">
             {chapters.map(c => <a key={c.id} href={`#${c.id}`}>{c.title}</a>)}
+            <a href="#connect">关注与联系</a>
           </span>
         )}
       </nav>
@@ -805,6 +800,19 @@ export default function SpaceSite({
             <p className="sp-end-seek">{contactAction ? '欢迎从一个具体的话题开始。' : '谢谢你来了解我。'}</p>
           )}
           {slots.greet && <div className="sp-greet" id="greet">{slots.greet}</div>}
+          <ChannelBar channels={extras.channels ?? []} hostName={name} variant="ending-list" />
+          {editing && (
+            <div className="sp-end-editor">
+              <ChannelsEditor
+                key={`end-ch-${JSON.stringify(extras.channels ?? [])}`}
+                id="space-channels"
+                memberId={memberId}
+                value={extras.channels ?? []}
+                legacyWorks={works}
+                variant="space"
+              />
+            </div>
+          )}
           {shownContacts ? (
             <div className="sp-contact">
               <p className="sp-end-k">想直接找我，也可以这样——</p>

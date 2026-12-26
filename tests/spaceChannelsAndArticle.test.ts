@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  channelActionLabel,
   cleanChannelDisplayName,
   detectPlatformFromUrl,
   isChannelsFinderId,
   isWechatArticleUrl,
+  isWorkDuplicatedByChannels,
   normalizePastedUrl,
   sanitizeChannelList,
+  summarizeChannelPlatforms,
 } from '../src/lib/space/channels.ts';
 import {
   detectImageFormatFromBytes,
@@ -128,4 +131,39 @@ test('parseArticleHtml 识别微信环境异常验证页', () => {
   assert.equal(parsed.blocked, true);
   assert.equal(parsed.title, '');
   assert.equal(parsed.rawCoverUrl, null);
+});
+
+test('summarizeChannelPlatforms 去重合并平台并控制长度', () => {
+  const list = sanitizeChannelList([
+    { id: '1', platform: 'wechat_mp', name: '青青有華' },
+    { id: '2', platform: 'wechat_channels', name: '華青HuaQing' },
+    { id: '3', platform: 'xiaohongshu', name: '生命教练.華青' },
+    { id: '4', platform: 'xiaoyuzhou', name: '百种蜕变' },
+    { id: '5', platform: 'xiaoyuzhou', name: '随机漫步的进化' },
+  ]);
+  assert.equal(summarizeChannelPlatforms(list), '公众号 · 视频号 · 小红书 · 小宇宙');
+  assert.equal(summarizeChannelPlatforms(list, 2), '公众号 · 视频号 等');
+});
+
+test('channelActionLabel 返回自然人文操作词', () => {
+  assert.equal(channelActionLabel({ platform: 'wechat_mp', url: '' }, true), '扫码关注');
+  assert.equal(channelActionLabel({ platform: 'xiaoyuzhou', url: '' }, true), '扫码收听');
+  assert.equal(channelActionLabel({ platform: 'wechat_channels', url: '' }, true), '扫码观看');
+  assert.equal(channelActionLabel({ platform: 'wechat_mp', url: 'https://mp.weixin.qq.com/s/abc' }, false), '读代表文章 ↗');
+  assert.equal(channelActionLabel({ platform: 'website', url: 'https://example.com' }, false), '访问网站 ↗');
+  assert.equal(channelActionLabel({ platform: 'wechat_channels', url: '' }, false), '查看名片');
+});
+
+test('isWorkDuplicatedByChannels 自动去重已配渠道但保留单篇公众号文章', () => {
+  const channels = sanitizeChannelList([
+    { id: '1', platform: 'wechat_mp', name: '青青有華', url: 'https://mp.weixin.qq.com/s/rep' },
+    { id: '2', platform: 'xiaoyuzhou', name: '百种蜕变' },
+  ]);
+  assert.equal(isWorkDuplicatedByChannels({ title: '公众号：青青有華', url: '' }, channels), true);
+  assert.equal(isWorkDuplicatedByChannels({ title: '播客 《百种蜕变》', url: '' }, channels), true);
+  assert.equal(
+    isWorkDuplicatedByChannels({ title: '一篇深度随笔', url: 'https://mp.weixin.qq.com/s/rep' }, channels),
+    false,
+  );
+  assert.equal(isWorkDuplicatedByChannels({ title: '其他无关作品', url: '' }, channels), false);
 });

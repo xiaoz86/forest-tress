@@ -337,10 +337,13 @@ test('自媒体渠道矩阵在空间与基础资料卡下均默认公开，并�
       kind,
     });
     assert.equal(view.cover.channels.length, 2);
+    assert.equal(view.cover.channelPlatformsLine, '公众号 · 视频号');
     assert.equal(view.cover.channels[0].displayName, '山林笔记');
+    assert.equal(view.cover.channels[0].actionLabel, '扫码关注');
     assert.equal(view.cover.channels[0].isWechatArticle, true);
     assert.equal(view.cover.channels[0].platformLabel, '公众号');
     assert.equal(view.cover.channels[1].channelsFinderId, 'sphDemo123456');
+    assert.equal(view.cover.channels[1].actionLabel, '扫码观看');
 
     const pathCh = view.chapters.find(c => c.id === 'path');
     assert.ok(pathCh && pathCh.id === 'path');

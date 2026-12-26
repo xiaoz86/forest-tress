@@ -25,6 +25,31 @@ function buildChannelModalData(ch) {
   };
 }
 
+function hydrateChannels(rawChannels) {
+  return (Array.isArray(rawChannels) ? rawChannels : []).map((ch) => ({
+    ...ch,
+    actionLabel: ch.actionLabel || (ch.qrUrl
+      ? (ch.platform === 'xiaoyuzhou' ? '扫码收听' : ch.platform === 'wechat_channels' ? '扫码观看' : ch.platform === 'zsxq' ? '扫码加入' : '扫码关注')
+      : ch.isWechatArticle
+        ? '读代表文章 ↗'
+        : ch.url
+          ? (ch.platform === 'xiaoyuzhou' ? '去收听 ↗' : ch.platform === 'website' ? '访问网站 ↗' : '去看看 ↗')
+          : '查看名片'),
+  }));
+}
+
+function buildChannelPlatformsLine(channels) {
+  const seen = {};
+  const labels = [];
+  for (let i = 0; i < channels.length; i++) {
+    const ch = channels[i];
+    if (!ch || seen[ch.platform]) continue;
+    seen[ch.platform] = true;
+    labels.push(ch.platformLabel || ch.name);
+  }
+  return labels.length > 4 ? `${labels.slice(0, 4).join(' · ')} 等` : labels.join(' · ');
+}
+
 Page({
   data: {
     slugOrId: '',
@@ -33,6 +58,8 @@ Page({
     space: null,
     themeStyle: themeVarsStyle(DEFAULT_THEME),
     expandedMap: {},
+    showChannelDir: false,
+    channelFromDir: false,
     activeChannel: null,
   },
 
@@ -77,10 +104,11 @@ Page({
         return { ...ch, events };
       });
 
-      const channels = Array.isArray(space.cover.channels) ? space.cover.channels : [];
+      const channels = hydrateChannels(space.cover.channels);
+      const channelPlatformsLine = space.cover.channelPlatformsLine || buildChannelPlatformsLine(channels);
       const hydrated = {
         ...space,
-        cover: { ...space.cover, channels },
+        cover: { ...space.cover, channels, channelPlatformsLine },
         chapters,
       };
       const theme = space.theme || DEFAULT_THEME;
@@ -184,8 +212,18 @@ Page({
     );
   },
 
+  onOpenAllChannels() {
+    this.setData({ showChannelDir: true, activeChannel: null, channelFromDir: false });
+  },
+
+  onBackToChannelDir() {
+    this.setData({ showChannelDir: true, activeChannel: null, channelFromDir: false });
+  },
+
   onTapChannel(e) {
-    const idx = Number(e.currentTarget.dataset.index);
+    const ds = e.currentTarget.dataset || {};
+    const idx = Number(ds.index);
+    const fromDir = ds.from === 'dir';
     const channels = (this.data.space && this.data.space.cover && this.data.space.cover.channels) || [];
     const ch = channels[idx];
     if (!ch) return;
@@ -194,7 +232,7 @@ Page({
       wx.openChannelsUserProfile({
         finderUserName: ch.channelsFinderId,
         fail: () => {
-          this.setData({ activeChannel: buildChannelModalData(ch) });
+          this.setData({ activeChannel: buildChannelModalData(ch), showChannelDir: false, channelFromDir: fromDir });
         },
       });
       return;
@@ -204,11 +242,11 @@ Page({
       this.openWechatArticle(ch.url, ch.name);
       return;
     }
-    this.setData({ activeChannel: buildChannelModalData(ch) });
+    this.setData({ activeChannel: buildChannelModalData(ch), showChannelDir: false, channelFromDir: fromDir });
   },
 
   onCloseChannelSheet() {
-    this.setData({ activeChannel: null });
+    this.setData({ showChannelDir: false, activeChannel: null, channelFromDir: false });
   },
 
   onOpenActiveChannelArticle() {

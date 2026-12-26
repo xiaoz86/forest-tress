@@ -5,11 +5,15 @@ import type { Audience, PublicEvent, SpaceSettings, VisibilityKey } from '../spa
 import { splitBeauty } from '../beauty.ts';
 import {
   CHANNEL_PLATFORM_META,
+  channelActionLabel,
   cleanChannelDisplayName,
   detectPlatformFromUrl,
   isChannelsFinderId,
   isWechatArticleUrl,
+  isWorkDuplicatedByChannels,
   sanitizeChannelList,
+  summarizeChannelPlatforms,
+  type ChannelItem,
   type ChannelPlatform,
 } from '../space/channels.ts';
 import {
@@ -115,6 +119,7 @@ export type MiniappChannelView = {
   qrUrl: string | null;
   isWechatArticle: boolean;
   channelsFinderId: string | null;
+  actionLabel: string;
   appHint: string;
 };
 
@@ -211,6 +216,7 @@ export type MiniappSpaceView = {
     roles: string[];
     nowLine: string;
     coverRecent: string | null;
+    channelPlatformsLine: string;
     channels: MiniappChannelView[];
   };
   chapters: MiniappChapter[];
@@ -394,8 +400,8 @@ function serializeWork(w: Work): MiniappWorkView {
   };
 }
 
-function serializeChannels(edits?: SpaceEdits): MiniappChannelView[] {
-  return sanitizeChannelList(edits?.channels).map(ch => {
+function serializeChannels(rawChannels: ChannelItem[]): MiniappChannelView[] {
+  return rawChannels.map(ch => {
     const meta = CHANNEL_PLATFORM_META[ch.platform];
     const url = ch.url || null;
     const qrUrl = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : null;
@@ -414,6 +420,7 @@ function serializeChannels(edits?: SpaceEdits): MiniappChannelView[] {
       qrUrl,
       isWechatArticle: isWechatArticleUrl(url),
       channelsFinderId,
+      actionLabel: channelActionLabel(ch, Boolean(qrUrl)),
       appHint: meta.appHint,
     };
   });
@@ -632,8 +639,13 @@ export function serializeSpaceView(input: {
   const extraRoles = roles.slice(2);
   const picked = pickPathTitle(rest);
   const doingFold = doing && !sameIntroduction(doing, tagline) && (doingExpand || !showNow) ? fold(doing) : null;
+  const rawChannels = sanitizeChannelList(edits?.channels);
   const plates = visible.path ? byKind('work').map(serializeWork) : [];
-  const elsewhere = visible.path ? byKind('content').map(serializeWork) : [];
+  const elsewhere = visible.path
+    ? byKind('content')
+      .filter(w => !isWorkDuplicatedByChannels(w, rawChannels))
+      .map(serializeWork)
+    : [];
   const pathChars = [...(doingFold ? doing : '')].length + [...picked.body].length;
   const thin = pathChars < THIN && plates.length === 0;
   const pathTitle = picked.title && !thin ? picked.title : null;
@@ -784,7 +796,8 @@ export function serializeSpaceView(input: {
       roles: roles.slice(0, 2),
       nowLine: showNow ? now : '',
       coverRecent,
-      channels: serializeChannels(edits),
+      channelPlatformsLine: summarizeChannelPlatforms(rawChannels),
+      channels: serializeChannels(rawChannels),
     },
     chapters,
     ending: {

@@ -42,19 +42,14 @@
         <text wx:for="{{space.cover.roles}}" wx:key="*this" class="sp-role-pill">{{item}}</text>
       </view>
 
-      <!-- 首屏自媒体渠道矩阵（公众号 / 视频号 / 小红书 / 小宇宙等） -->
-      <view wx:if="{{space.cover.channels && space.cover.channels.length > 0}}" class="sp-channels">
-        <view
-          wx:for="{{space.cover.channels}}"
-          wx:key="id"
-          class="sp-ch-pill"
-          data-index="{{index}}"
-          bindtap="onTapChannel"
-        >
-          <text class="sp-ch-tag">{{item.platformLabel}}</text>
-          <text class="sp-ch-name">{{item.displayName}}</text>
-          <text class="sp-ch-arrow">{{item.qrUrl ? '码' : '↗'}}</text>
-        </view>
+      <!-- 首屏极简自媒体轻入口（点击直接打开全渠道快捷抽屉，不堆多排胶囊） -->
+      <view
+        wx:if="{{space.cover.channels && space.cover.channels.length > 0}}"
+        class="sp-cover-ch-entry"
+        bindtap="onOpenAllChannels"
+      >
+        <text class="sp-cover-ch-text">在 {{space.cover.channelPlatformsLine}} 找到我</text>
+        <text class="sp-cover-ch-arr">→</text>
       </view>
 
       <view wx:if="{{space.cover.coverRecent}}" class="sp-recent">
@@ -322,6 +317,27 @@
     </block>
     <text wx:else class="sp-end-seek">谢谢你来了解我，欢迎从一个具体的话题开始。</text>
 
+    <!-- 尾声主展区：无边框书目点线自媒体列表 -->
+    <view wx:if="{{space.cover.channels && space.cover.channels.length > 0}}" class="sp-end-channels">
+      <text class="sp-end-k">在这里也能读到、听到我——</text>
+      <view
+        wx:for="{{space.cover.channels}}"
+        wx:key="id"
+        class="sp-end-ch-item"
+        data-index="{{index}}"
+        data-from="ending"
+        bindtap="onTapChannel"
+      >
+        <view class="sp-end-ch-top">
+          <text class="sp-end-ch-tag">{{item.platformLabel}}</text>
+          <text class="sp-end-ch-name">{{item.displayName}}</text>
+          <view class="sp-end-ch-dots"></view>
+          <text class="sp-end-ch-act">{{item.actionLabel}}</text>
+        </view>
+        <text wx:if="{{item.note}}" class="sp-end-ch-note">{{item.note}}</text>
+      </view>
+    </view>
+
     <view wx:if="{{space.ending.contacts.wechat || space.ending.contacts.email}}" class="sp-contact-box">
       <text class="sp-end-k">想直接找我，也可以这样（点击可复制）——</text>
       <view wx:if="{{space.ending.contacts.wechat}}" class="sp-contact-row" data-value="{{space.ending.contacts.wechat}}" data-label="已复制微信号" bindtap="onCopyText">
@@ -343,14 +359,44 @@
     <text class="sp-colophon">在附近森林生长{{space.cover.city ? ' · 写于' + space.cover.city : ''}} · 版式：{{space.themeName}}</text>
   </view>
 
+  <!-- ══ 全渠道快捷目录抽屉（点击首屏轻入口弹出） ══ -->
+  <view wx:if="{{showChannelDir}}" class="sp-sheet-mask" bindtap="onCloseChannelSheet" catchtouchmove="onNoop">
+    <scroll-view scroll-y="{{true}}" class="sp-channel-modal sp-channel-modal--dir" catchtap="onNoop">
+      <view class="sp-cm-head">
+        <text class="sp-cm-tag">关注与连接</text>
+        <text class="sp-cm-close" bindtap="onCloseChannelSheet">×</text>
+      </view>
+      <text class="sp-cm-title sp-cm-title--left">在别处找到 {{space.cover.name}}</text>
+      <view class="sp-dir-list">
+        <view
+          wx:for="{{space.cover.channels}}"
+          wx:key="id"
+          class="sp-dir-item"
+          data-index="{{index}}"
+          data-from="dir"
+          bindtap="onTapChannel"
+        >
+          <text class="sp-dir-tag">{{item.platformLabel}}</text>
+          <view class="sp-dir-main">
+            <text class="sp-dir-name">{{item.displayName}}</text>
+            <text wx:if="{{item.note}}" class="sp-dir-note">{{item.note}}</text>
+          </view>
+          <text class="sp-dir-act">{{item.actionLabel}}</text>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
   <!-- ══ 自媒体名片底部抽屉（支持长按识别公众号/视频号二维码 + 一键直开代表文章） ══ -->
   <view wx:if="{{activeChannel}}" class="sp-sheet-mask" bindtap="onCloseChannelSheet" catchtouchmove="onNoop">
     <scroll-view scroll-y="{{true}}" class="sp-channel-modal" catchtap="onNoop">
       <view class="sp-cm-head">
-        <text class="sp-cm-tag">{{activeChannel.platformLabel}}</text>
+        <text wx:if="{{channelFromDir}}" class="sp-cm-back" bindtap="onBackToChannelDir">← 全部渠道</text>
+        <text wx:else class="sp-cm-tag">{{activeChannel.platformLabel}}</text>
         <text class="sp-cm-close" bindtap="onCloseChannelSheet">×</text>
       </view>
-      <text class="sp-cm-title">{{activeChannel.name}}</text>
+      <text wx:if="{{channelFromDir}}" class="sp-cm-subtag">{{activeChannel.platformLabel}}</text>
+      <text class="sp-cm-title">{{activeChannel.displayName || activeChannel.name}}</text>
       <text wx:if="{{activeChannel.note}}" class="sp-cm-note">{{activeChannel.note}}</text>
 
       <view wx:if="{{activeChannel.qrUrl}}" class="sp-cm-qr-box">
@@ -362,9 +408,9 @@
           data-src="{{activeChannel.qrUrl}}"
           bindtap="onPreviewImage"
         />
-        <text class="sp-cm-qr-tip" wx:if="{{activeChannel.platform === 'wechat_mp'}}">长按上方二维码 → 点击「前往图中包含的公众号」即可直接关注</text>
-        <text class="sp-cm-qr-tip" wx:elif="{{activeChannel.platform === 'wechat_channels'}}">长按上方二维码 → 点击「前往图中包含的视频号」即可直达主页</text>
-        <text class="sp-cm-qr-tip" wx:else>长按二维码可识别或保存图片（点击可放大）</text>
+        <text class="sp-cm-qr-tip" wx:if="{{activeChannel.platform === 'wechat_mp'}}">长按二维码 → 前往公众号直接关注</text>
+        <text class="sp-cm-qr-tip" wx:elif="{{activeChannel.platform === 'wechat_channels'}}">长按二维码 → 前往视频号直达主页</text>
+        <text class="sp-cm-qr-tip" wx:else>长按二维码可识别或保存（点击可放大）</text>
       </view>
 
       <view class="sp-cm-acts">
@@ -388,7 +434,7 @@
           bindtap="onCopyActiveChannelUrl"
         >复制{{activeChannel.platformLabel}}主页链接</button>
       </view>
-      <text class="sp-cm-hint">{{activeChannel.appHint}}</text>
+      <text wx:if="{{!activeChannel.qrUrl}}" class="sp-cm-hint">{{activeChannel.appHint}}</text>
     </scroll-view>
   </view>
 </view>
