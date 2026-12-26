@@ -196,6 +196,7 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
               <span className="sp-bar-tag">{AS_ROLES.find(r => r.value === as)?.label}视角</span>
               <a href={keep({ as: '' })}>返回我的预览</a>
             </>}
+            <a href={`/space/${memberId}/manage?tab=events`}>活动与报名</a>
             <a href={`/space/${memberId}/manage?tab=share`}>预览与分享</a>
             <span className="sp-bar-sp" />
             <span className="sp-bar-title">{node.name} · {theme.name}（{source}）</span>
@@ -232,6 +233,17 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
             </details>
           </div>
         </div>
+      )}
+      {editing && (
+        <nav className="ek ek-top ek-shortcuts" aria-label="编辑快捷直达">
+          <span className="ek-label">快捷直达</span>
+          <div className="ek-shortcut-links">
+            <a className="ek-btn" href="#space-channels">＋ 自媒体渠道矩阵</a>
+            <a className="ek-btn" href="#space-works">＋ 导入公众号代表作 / 管理作品</a>
+            <a className="ek-btn is-main" href={`/space/${memberId}/manage?tab=events&new=1`}>＋ 新建社区活动</a>
+            <a className="ek-btn" href="#space-order">调整章节顺序</a>
+          </div>
+        </nav>
       )}
       {tuning && (
         <TunePanel

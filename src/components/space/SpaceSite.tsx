@@ -13,6 +13,7 @@ import {
 import { tokensToStyle, type SpaceTheme } from '@/lib/space/themes';
 import ChannelBar from '@/components/space/ChannelBar';
 import ChannelsEditor from '@/components/space/edit/ChannelsEditor';
+import SpaceWorksManager from '@/components/space/edit/SpaceWorksManager';
 import {
   CoverFocus, CoverRecentEditor, LearningEditor, OfferIntroEditor, OrderEditor, OriginalLink, RolesEditor, ServicesEditor, StoryEditor, TaglineEditor,
   ValuesEditor, WorksEditor,
@@ -489,8 +490,12 @@ export default function SpaceSite({
   );
 
   const worksEditor = editing && (
-    <WorksEditor memberId={memberId} mark={mark('works')} works={works.map(w => ({ id: w.id, title: w.title }))}
-      split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))} />
+    <WorksEditor
+      memberId={memberId}
+      mark={mark('works')}
+      works={works.map(w => ({ id: w.id, title: w.title, desc: w.desc }))}
+      split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
+    />
   );
   // ══ 关于我：经历、正在做的、想守护和看重的事 ══
   const knowingChapter = (
@@ -523,7 +528,26 @@ export default function SpaceSite({
           {lifeHas && <Vis on={marks} tone={audTone.knowing}>生活：{audLabel.knowing}</Vis>}
           {tuning && <NotMe block="path" label={`「${pathLabel}」`} />}
         </ChapterMark>
-        {visible.path && <>{worksEl}{elsewhereEl}{worksEditor}{editing && works.length === 0 && <OriginalLink memberId={memberId} what="作品与公众号代表文章" />}</>}
+        {visible.path && <>
+          {worksEl}
+          {elsewhereEl}
+          {editing && (
+            <>
+              <SpaceWorksManager
+                memberId={memberId}
+                works={works}
+                split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
+              />
+              <ChannelsEditor
+                memberId={memberId}
+                value={extras.channels ?? []}
+                legacyWorks={works}
+                variant="space"
+              />
+            </>
+          )}
+          {worksEditor}
+        </>}
         {lifeHas && <div className="sp-block">
           <h3 className="sp-life-title">工作之外的我</h3>
           {interestsEl}
@@ -560,6 +584,16 @@ export default function SpaceSite({
                 {editing && (
                   <>
                     <ServicesEditor memberId={memberId} mark={mark('services')} value={eff?.services ?? []} />
+                    <div className="ek ek-act-bar">
+                      <div className="ek-bar">
+                        <span className="ek-label">近期活动与报名</span>
+                        <span className="ek-hint-inline">新建活动默认开放报名，自动同步到「社区广场 · 发起吧」与小程序</span>
+                        <span className="ek-acts">
+                          <a className="ek-btn is-main" href={`/space/${memberId}/manage?tab=events&new=1`}>＋ 新建社区活动</a>
+                          {hasEvents && <a className="ek-btn" href={`/space/${memberId}/manage?tab=events`}>管理报名名单</a>}
+                        </span>
+                      </div>
+                    </div>
                     <OriginalLink memberId={memberId} what="「可以提供」" />
                   </>
                 )}
@@ -612,7 +646,11 @@ export default function SpaceSite({
                       wrap={(c) => (
                         <div className="sp-entries sp-acts-grid" data-line="ink" data-one={activities.length === 1 ? '' : undefined}>{c}</div>
                       )} />
-                    <Note on={marks && !hasEvents}>在管理页新建一场活动，开放报名后会出现在这一章，访客可以直接报名</Note>
+                    {marks && !hasEvents && (
+                      <p className="sp-note">
+                        还没有正在报名的活动：<a href={`/space/${memberId}/manage?tab=events&new=1`}>去新建一场社区活动 →</a>（默认开放报名，会自动出现在这里与社区广场）
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -669,7 +707,15 @@ export default function SpaceSite({
             {editing && <RolesEditor memberId={memberId} mark={mark('roles')} value={roles} />}
             {editing && <OriginalLink memberId={memberId} what="「正在做」和城市" />}
             <ChannelBar channels={extras.channels ?? []} variant="space" />
-            {editing && <ChannelsEditor memberId={memberId} value={extras.channels ?? []} variant="space" />}
+            {editing && (
+              <ChannelsEditor
+                id="space-channels"
+                memberId={memberId}
+                value={extras.channels ?? []}
+                legacyWorks={works}
+                variant="space"
+              />
+            )}
             {contactAction && <a className="sp-btn sp-cover-consult" href={contactAction.href}>咨询</a>}
           </div>
           {(editing || (extras.coverRecent?.visible && extras.coverRecent.text)) && (

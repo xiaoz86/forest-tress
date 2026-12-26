@@ -344,11 +344,11 @@ const KIND_LABEL: Record<WorkKind, string> = {
   work: '作品与项目（作品与生活）',
   content: '在别处的我（作品与生活）',
   service: '长期在做的（一起做点什么）',
-  activity: '活动（一起做点什么）',
+  activity: '过往活动回顾（一起做点什么 · 仅展示不报名）',
 };
 
 export function WorksEditor({ memberId, mark, works, split }: {
-  memberId: string; mark: BlockMark; works: { id: string; title: string }[]; split: Record<string, WorkKind>;
+  memberId: string; mark: BlockMark; works: { id: string; title: string; desc?: string }[]; split: Record<string, WorkKind>;
 }) {
   const s = useSaver(memberId);
   const [editing, setEditing] = useState(false);
@@ -361,15 +361,28 @@ export function WorksEditor({ memberId, mark, works, split }: {
       onHide={() => s.run({ op: 'hide', block: 'works' })}
       onReset={() => s.run({ op: 'reset', block: 'works' })}>
       <div className="ek-form">
-        <p className="ek-hint">每件作品放在哪一组。作品本身（标题、图片、介绍）在资料页的「作品」里改，支持粘贴公众号文章链接一键导入标题与封面。</p>
-        {works.map(w => (
-          <label key={w.id} className="ek-work">
-            <span>{w.title}</span>
-            <select value={v[w.id] ?? 'work'} onChange={e => setV(x => ({ ...x, [w.id]: e.target.value as WorkKind }))}>
-              {(Object.keys(KIND_LABEL) as WorkKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
-            </select>
-          </label>
-        ))}
+        <p className="ek-hint">每件作品放在哪一组。新增作品或粘贴公众号文章一键导入，请用上方的「作品与公众号代表作」。</p>
+        {works.map(w => {
+          const picked = v[w.id] ?? 'work';
+          return (
+            <div key={w.id} className="ek-work">
+              <label>
+                <span>{w.title}</span>
+                <select value={picked} onChange={e => setV(x => ({ ...x, [w.id]: e.target.value as WorkKind }))}>
+                  {(Object.keys(KIND_LABEL) as WorkKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+                </select>
+              </label>
+              {picked === 'activity' && (
+                <p className="ek-work-tip">
+                  这是过往活动/项目展示卡；若要开启报名并同步到社区广场：
+                  <a href={`/space/${memberId}/manage?tab=events&new=1&title=${encodeURIComponent(w.title)}&desc=${encodeURIComponent(w.desc || '')}`}>
+                    用它新建一场可报名活动 →
+                  </a>
+                </p>
+              )}
+            </div>
+          );
+        })}
         <div className="ek-row">
           <button type="button" className="ek-btn is-main" disabled={s.busy}
             onClick={() => s.run({ op: 'set', block: 'works', value: v }, () => setEditing(false))}>存好</button>

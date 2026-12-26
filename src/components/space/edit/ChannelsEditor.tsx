@@ -6,16 +6,59 @@ import {
   CHANNEL_PLATFORM_META,
   CHANNEL_PLATFORM_ORDER,
   LIMITS_CHANNEL,
+  cleanChannelDisplayName,
+  detectPlatformFromUrl,
   type ChannelItem,
   type ChannelPlatform,
 } from '@/lib/space/channels';
+import type { Work } from '@/lib/supabase';
 import './edit.css';
 
 type Props = {
+  id?: string;
   memberId: string;
   value: ChannelItem[];
   variant?: 'space' | 'creator';
+  /** 已有作品：用于一键识别并带入「公众号：xxx / 播客《xxx》 / 小红书」等自媒体渠道 */
+  legacyWorks?: Work[];
 };
+
+function inferPlatformFromWork(w: Work): ChannelPlatform | null {
+  const byUrl = detectPlatformFromUrl(w.url);
+  if (byUrl) return byUrl;
+  const t = w.title.trim();
+  if (/^(?:微信)?公众号\s*[:：·\-—\s]/i.test(t)) return 'wechat_mp';
+  if (/^(?:微信)?视频号\s*[:：·\-—\s]/i.test(t)) return 'wechat_channels';
+  if (/^小红书\s*[:：·\-—\s]/i.test(t)) return 'xiaohongshu';
+  if (/^(?:小宇宙|播客)\s*[:：·\-—\s《「]/i.test(t)) return 'xiaoyuzhou';
+  if (/^(?:B站|bilibili|哔哩哔哩)\s*[:：·\-—\s]/i.test(t)) return 'bilibili';
+  if (/^抖音\s*[:：·\-—\s]/i.test(t)) return 'douyin';
+  if (/^知识星球\s*[:：·\-—\s]/i.test(t)) return 'zsxq';
+  return null;
+}
+
+function buildSuggestions(works: Work[] | undefined, existing: ChannelItem[]): ChannelItem[] {
+  if (!works || works.length === 0) return [];
+  const usedNames = new Set(existing.map(c => cleanChannelDisplayName(c.platform, c.name).toLowerCase()));
+  const out: ChannelItem[] = [];
+  for (const w of works) {
+    const platform = inferPlatformFromWork(w);
+    if (!platform) continue;
+    const cleanName = cleanChannelDisplayName(platform, w.title);
+    if (usedNames.has(cleanName.toLowerCase())) continue;
+    usedNames.add(cleanName.toLowerCase());
+    out.push({
+      id: `ch_${Math.random().toString(36).slice(2, 10)}`,
+      platform,
+      name: cleanName.slice(0, LIMITS_CHANNEL.name),
+      handle: '',
+      note: (w.desc || '').trim().slice(0, LIMITS_CHANNEL.note),
+      url: (w.url || '').trim(),
+      qrUrl: (w.image_url || '').trim(),
+    });
+  }
+  return out;
+}
 
 const blankChannel = (platform: ChannelPlatform = 'wechat_mp'): ChannelItem => ({
   id: `ch_${Math.random().toString(36).slice(2, 10)}`,
@@ -27,7 +70,7 @@ const blankChannel = (platform: ChannelPlatform = 'wechat_mp'): ChannelItem => (
   qrUrl: '',
 });
 
-export default function ChannelsEditor({ memberId, value, variant = 'space' }: Props) {
+export default function ChannelsEditor({ id, memberId, value, variant = 'space', legacyWorks }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [items, setItems] = useState<ChannelItem[]>(value);
@@ -105,9 +148,26 @@ export default function ChannelsEditor({ memberId, value, variant = 'space' }: P
   };
 
   const rootCls = variant === 'creator' ? 'ek ek-creator-wrap' : 'ek';
+  const suggestions = buildSuggestions(legacyWorks, editing ? items : value);
+
+  const importSuggestions = () => {
+    setItems(xs => {
+      const next = [...xs];
+      const existingNames = new Set(next.map(c => cleanChannelDisplayName(c.platform, c.name).toLowerCase()));
+      for (const s of buildSuggestions(legacyWorks, next)) {
+        if (next.length >= LIMITS_CHANNEL.maxItems) break;
+        const key = cleanChannelDisplayName(s.platform, s.name).toLowerCase();
+        if (!existingNames.has(key)) {
+          existingNames.add(key);
+          next.push(s);
+        }
+      }
+      return next;
+    });
+  };
 
   return (
-    <div className={rootCls} data-mark={value.length ? 'edited' : 'none'}>
+    <div id={id} className={rootCls} data-mark={value.length ? 'edited' : 'none'}>
       <input
         ref={fileRef}
         type="file"
@@ -129,12 +189,18 @@ export default function ChannelsEditor({ memberId, value, variant = 'space' }: P
         </span>
         <span className="ek-acts">
           {!editing && (
-            <button type="button" className="ek-btn" onClick={openEditor}>
-              {value.length > 0 ? '改' : '添加渠道'}
+            <button type="button" className={`ek-btn ${value.length === 0 ? 'is-main' : ''}`} onClick={openEditor}>
+              {value.length > 0 ? '改' : '＋ 添加公众号 / 视频号 / 自媒体'}
             </button>
           )}
         </span>
       </div>
+
+      {!editing && value.length === 0 && suggestions.length > 0 && (
+        <p className="ek-hint" style={{ marginTop: 6 }}>
+          检测到你有 {suggestions.length} 个可直接带入的自媒体（如「{suggestions[0].name}」），点上方按钮即可一键填入并登上首屏与小程序。
+        </p>
+      )}
 
       {err && !editing && <p className="ek-err" role="alert">{err}</p>}
 
@@ -143,6 +209,17 @@ export default function ChannelsEditor({ memberId, value, variant = 'space' }: P
           <p className="ek-hint">
             默认公开展示。公众号建议同时上传二维码（小程序长按 1 秒即可识别关注）并贴一篇代表文章链接（小程序内一键原生直开阅读）；视频号上传名片码同样可长按直达。
           </p>
+          {suggestions.length > 0 && (
+            <button
+              type="button"
+              className="ek-btn is-main"
+              style={{ justifySelf: 'start' }}
+              disabled={busy || items.length >= LIMITS_CHANNEL.maxItems}
+              onClick={importSuggestions}
+            >
+              ＋ 一键带入已有作品中的自媒体（{suggestions.map(s => s.name).join('、').slice(0, 28)}）
+            </button>
+          )}
 
           {items.map((it, idx) => {
             const meta = CHANNEL_PLATFORM_META[it.platform];

@@ -20,8 +20,8 @@ type Notice = { id: string; name: string; contact: string; link: string; what: s
 type Group = { event: HostEvent; registrations: HostReg[]; counts: Record<'confirmed' | 'claimed' | 'pending' | 'waitlist' | 'cancelled' | 'rejected', number> };
 
 const EVENT_STATUS: { value: EventStatus; label: string }[] = [
-  { value: 'draft', label: '草稿（只有你看得到）' },
-  { value: 'open', label: '开放报名' },
+  { value: 'open', label: '开放报名（默认 · 自动同步到个人页与社区广场）' },
+  { value: 'draft', label: '草稿（暂不公开，只有你看得到）' },
   { value: 'closed', label: '截止报名' },
 ];
 const EVENT_STATUS_SHORT: Record<EventStatus, string> = { draft: '草稿', open: '开放报名', closed: '已截止', cancelled: '已取消' };
@@ -39,7 +39,7 @@ type Draft = {
   mode: EventMode; capacity: string; feeYuan: string; status: EventStatus;
 };
 
-const EMPTY: Draft = { title: '', desc: '', starts: '', ends: '', place: '', mode: 'offline', capacity: '', feeYuan: '0', status: 'draft' };
+const EMPTY: Draft = { title: '', desc: '', starts: '', ends: '', place: '', mode: 'offline', capacity: '', feeYuan: '0', status: 'open' };
 
 function toDraft(e: SpaceEvent): Draft {
   return {
@@ -72,6 +72,7 @@ export default function EventsPanel({ memberId, hostName = '' }: { memberId: str
   const [payQr, setPayQr] = useState(false);
   const [loadErr, setLoadErr] = useState('');
   const [editing, setEditing] = useState<string | 'new' | null>(null);
+  const [prefill, setPrefill] = useState<{ title: string; desc: string } | null>(null);
   const [pageUrl, setPageUrl] = useState('');
   const [published, setPublished] = useState(false);
   const [notices, setNotices] = useState<Notice[]>([]);
@@ -103,6 +104,15 @@ export default function EventsPanel({ memberId, hostName = '' }: { memberId: str
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 挂载后拉一次数据
     void load();
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('new') === '1') {
+        const title = (sp.get('title') || '').slice(0, LIMITS.eventTitle);
+        const desc = (sp.get('desc') || '').slice(0, LIMITS.eventDesc);
+        setPrefill(title || desc ? { title, desc } : null);
+        setEditing('new');
+      }
+    }
   }, [load]);
 
   const hasPaid = groups?.some(g => g.event.feeCents > 0 && g.event.status !== 'cancelled') ?? false;
@@ -115,12 +125,12 @@ export default function EventsPanel({ memberId, hostName = '' }: { memberId: str
       <section className="sep-sec">
         <div className="sep-row">
           <h3 className="sep-h">活动</h3>
-          {editing !== 'new' && <button type="button" className="st-btn" onClick={() => setEditing('new')}>新建活动</button>}
+          {editing !== 'new' && <button type="button" className="st-btn" onClick={() => { setPrefill(null); setEditing('new'); }}>新建活动</button>}
         </div>
         {loadErr && <p className="st-err">{loadErr}</p>}
         {editing === 'new' && (
-          <EventForm memberId={memberId} initial={null} payQr={payQr} active={0}
-            onDone={d => { setEditing(null); after(d); }} onClose={() => setEditing(null)} />
+          <EventForm memberId={memberId} initial={null} prefill={prefill} published={published} payQr={payQr} active={0}
+            onDone={d => { setEditing(null); setPrefill(null); after(d); }} onClose={() => { setEditing(null); setPrefill(null); }} />
         )}
         {groups === null && !loadErr && <p className="st-muted">正在读…</p>}
         {groups && !groups.length && editing !== 'new' && (
@@ -239,14 +249,16 @@ function PayQr({ memberId, has, needed, onChange }: { memberId: string; has: boo
 
 // ─────────────── 活动表单 ───────────────
 
-function EventForm({ memberId, initial, payQr, active, onDone, onClose }: {
-  memberId: string; initial: SpaceEvent | null; payQr: boolean;
+function EventForm({ memberId, initial, prefill = null, published = true, payQr, active, onDone, onClose }: {
+  memberId: string; initial: SpaceEvent | null; prefill?: { title: string; desc: string } | null; published?: boolean; payQr: boolean;
   /** 这个活动进行中的报名数（已确认、等付款、待核对、排队） */
   active: number;
   onDone: (d: Record<string, unknown>) => void; onClose: () => void;
 }) {
   const uid = useId();
-  const [d, setD] = useState<Draft>(initial ? toDraft(initial) : EMPTY);
+  const [d, setD] = useState<Draft>(() => (
+    initial ? toDraft(initial) : { ...EMPTY, ...(prefill ? { title: prefill.title, desc: prefill.desc } : {}) }
+  ));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD(p => ({ ...p, [k]: v }));
@@ -322,7 +334,7 @@ function EventForm({ memberId, initial, payQr, active, onDone, onClose }: {
           <input id={`${uid}-f`} type="number" inputMode="decimal" min={0} step="0.01" value={d.feeYuan} onChange={e => set('feeYuan', e.target.value)} />
         </label>
       </div>
-      {paid && !payQr && <p className="st-note">这是收费活动，但你还没放收款码。先在上面传一张，才能开放报名；现在可以先存成草稿。</p>}
+      {paid && !payQr && <p className="st-note">这是收费活动，但你还没放收款码。先在上面传一张才能开放报名，或先切回「草稿」保存。</p>}
       {paid && payQr && <p className="st-muted">收费活动：报名的人会分到一个四位口令，付款时写在备注里；名额先给 TA 留一小时，付完传截图，你对过收款记录再确认。</p>}
       {initial && active > 0 && initial.feeCents !== Math.round((Number.isFinite(fee) ? fee : 0) * 100) && (
         <p className="st-note">已经有人报名，费用改不了。要改的话，取消这场、重新建一场。</p>
@@ -333,6 +345,9 @@ function EventForm({ memberId, initial, payQr, active, onDone, onClose }: {
           {EVENT_STATUS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </label>
+      {!published && d.status === 'open' && (
+        <p className="st-note">提示：你的个人空间目前还是「未发布」状态；去「发布与分享」点发布后，开放报名的活动就会自动出现在社区广场与小程序。</p>
+      )}
       {err && <p className="st-err" role="alert">{err}</p>}
       <div className="sep-acts">
         <button type="submit" className="st-btn" disabled={busy}>{busy ? '正在存…' : initial ? '存好' : '建好'}</button>
@@ -372,7 +387,7 @@ function EventRow({ group, memberId, payQr, pageUrl, published, hostName, editin
   if (editing) {
     return (
       <li className="sep-ev">
-        <EventForm memberId={memberId} initial={e} payQr={payQr} active={active}
+        <EventForm memberId={memberId} initial={e} published={published} payQr={payQr} active={active}
           onDone={d => { onClose(); after(d); }} onClose={onClose} />
       </li>
     );
