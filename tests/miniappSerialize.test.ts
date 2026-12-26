@@ -308,6 +308,7 @@ test('自媒体渠道矩阵在空间与基础资料卡下均默认公开，并�
         handle: 'shanlin_notes',
         note: '每周一篇正念笔记',
         url: 'https://mp.weixin.qq.com/s/demoArticle',
+        articleTitle: '一篇公众号代表作',
         qrUrl: 'https://example.supabase.co/storage/v1/object/public/works/u1/channels/qr_1.png',
       },
       {
@@ -341,6 +342,8 @@ test('自媒体渠道矩阵在空间与基础资料卡下均默认公开，并�
     assert.equal(view.cover.channels[0].displayName, '山林笔记');
     assert.equal(view.cover.channels[0].actionLabel, '扫码关注');
     assert.equal(view.cover.channels[0].isWechatArticle, true);
+    assert.equal(view.cover.channels[0].articleTitle, '一篇公众号代表作');
+    assert.equal(view.cover.channels[1].articleTitle, undefined);
     assert.equal(view.cover.channels[0].platformLabel, '公众号');
     assert.equal(view.cover.channels[1].channelsFinderId, 'sphDemo123456');
     assert.equal(view.cover.channels[1].actionLabel, '扫码观看');

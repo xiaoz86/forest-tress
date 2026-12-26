@@ -30,7 +30,7 @@ function allowRate(key: string): boolean {
  * 解析公众号文章或公开网页的标题、摘要与封面图，并将封面转存到本站 works 公开桶，规避防盗链裂图。
  */
 export async function POST(request: NextRequest) {
-  let body: { nodeId?: unknown; url?: unknown };
+  let body: { nodeId?: unknown; url?: unknown; titleOnly?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (meta.rawCoverUrl && supabaseUrl && serviceKey) {
+  if (body.titleOnly !== true && meta.rawCoverUrl && supabaseUrl && serviceKey) {
     try {
       const imgRes = await fetchSafePublicUrl(meta.rawCoverUrl, {
         maxBytes: MAX_IMAGE_BYTES,

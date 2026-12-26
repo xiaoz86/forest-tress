@@ -25,6 +25,7 @@ export type ChannelItem = {
   note: string;
   /** 选填链接（公众号代表文章 mp.weixin.qq.com/s/... 或各平台主页链接） */
   url: string;
+  articleTitle?: string;
   /** 选填二维码图片公开 URL（存在 Supabase works 桶） */
   qrUrl: string;
 };
@@ -46,6 +47,7 @@ export const LIMITS_CHANNEL = {
   name: 32,
   handle: 48,
   note: 48,
+  articleTitle: 80,
   url: 500,
 } as const;
 
@@ -288,6 +290,9 @@ export function sanitizeChannelList(raw: unknown): ChannelItem[] {
     const handle = cleanSingleLine(o.handle, LIMITS_CHANNEL.handle);
     const note = cleanSingleLine(o.note, LIMITS_CHANNEL.note);
     const url = cleanHttpUrl(o.url);
+    const articleTitle = platform === 'wechat_mp' && isWechatArticleUrl(url)
+      ? cleanSingleLine(o.articleTitle, LIMITS_CHANNEL.articleTitle)
+      : '';
     const qrUrl = cleanHttpUrl(o.qrUrl, 1000);
 
     if (!rawName && !handle && !url && !qrUrl) continue;
@@ -297,7 +302,7 @@ export function sanitizeChannelList(raw: unknown): ChannelItem[] {
     while (seenIds.has(id)) id = makeChannelId();
     seenIds.add(id);
 
-    out.push({ id, platform, name, handle, note, url, qrUrl });
+    out.push({ id, platform, name, handle, note, url, qrUrl, ...(articleTitle && { articleTitle }) });
     if (out.length >= LIMITS_CHANNEL.maxItems) break;
   }
 

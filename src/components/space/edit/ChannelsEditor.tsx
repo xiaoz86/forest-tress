@@ -9,6 +9,7 @@ import {
   cleanChannelDisplayName,
   detectPlatformFromUrl,
   isWechatArticleUrl,
+  normalizePastedUrl,
   type ChannelItem,
   type ChannelPlatform,
 } from '@/lib/space/channels';
@@ -95,7 +96,14 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
   };
 
   const setField = <K extends keyof ChannelItem>(idx: number, key: K, val: ChannelItem[K]) => {
-    setItems(xs => xs.map((x, i) => (i === idx ? { ...x, [key]: val } : x)));
+    setItems(xs => xs.map((x, i) => {
+      if (i !== idx) return x;
+      const next = { ...x, [key]: val };
+      if (next.platform !== x.platform || normalizePastedUrl(next.url) !== normalizePastedUrl(x.url)) {
+        delete next.articleTitle;
+      }
+      return next;
+    }));
   };
 
   const move = (idx: number, dir: -1 | 1) => {
@@ -132,6 +140,24 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
     }
   };
 
+  const withArticleTitle = async (item: ChannelItem) => {
+    const url = normalizePastedUrl(item.url);
+    if (item.platform !== 'wechat_mp' || !isWechatArticleUrl(url) || item.articleTitle?.trim()) return item;
+    if (value.some(old => old.id === item.id && old.url === url && old.platform === item.platform)) return item;
+    try {
+      const res = await fetch('/api/works/parse-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nodeId: memberId, url, titleOnly: true }),
+      });
+      const meta = await res.json();
+      if (res.ok && meta.isWechatArticle && meta.title) return { ...item, articleTitle: meta.title };
+    } catch {
+      // 微信未返回标题时仍保存链接。
+    }
+    return item;
+  };
+
   const save = async () => {
     setBusy(true);
     setErr('');
@@ -139,7 +165,7 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
       const res = await fetch(`/api/space/edits?id=${encodeURIComponent(memberId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ op: 'channels', value: items }),
+        body: JSON.stringify({ op: 'channels', value: await Promise.all(items.map(withArticleTitle)) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -276,6 +302,19 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
                     onChange={e => setField(idx, 'url', e.target.value)}
                   />
                 </label>
+
+                {it.platform === 'wechat_mp' && isWechatArticleUrl(normalizePastedUrl(it.url)) && (
+                  <label>
+                    代表文章标题
+                    <input
+                      value={it.articleTitle ?? ''}
+                      disabled={busy}
+                      maxLength={LIMITS_CHANNEL.articleTitle}
+                      placeholder="可填写原文标题，新链接保存时会尝试自动读取"
+                      onChange={e => setField(idx, 'articleTitle', e.target.value)}
+                    />
+                  </label>
+                )}
 
                 <label>
                   一句简介（选填）

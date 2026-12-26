@@ -109,6 +109,7 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
     const name = cleanChannelDisplayName(ch.platform, ch.name);
     const qr = isDisplayableImage(ch.qrUrl);
     const direct = shouldOpenChannelLink(ch, qr);
+    const title = isWechatArticleUrl(ch.url) && ch.articleTitle;
     const row = (
       <>
         <span className="sp-ch-platform">
@@ -116,13 +117,16 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
           {CHANNEL_PLATFORM_META[ch.platform].shortLabel}
         </span>
         <span className="sp-ch-name">{name}</span>
-        <span className="sp-ch-action">{channelActionLabel(ch, qr)}</span>
+        <span className="sp-ch-action">{title && direct ? '阅读全文' : channelActionLabel(ch, qr)}</span>
       </>
     );
     return (
       <li key={ch.id} className="sp-ch-item">
         {direct ? (
-          <a href={ch.url} target="_blank" rel="noreferrer noopener" className="sp-ch-row">{row}</a>
+          <a href={ch.url} target="_blank" rel="noreferrer noopener" className="sp-ch-direct">
+            <span className="sp-ch-row">{row}</span>
+            {title && <span className="sp-ch-article">{title}</span>}
+          </a>
         ) : (
           <button type="button" className="sp-ch-row" onClick={() => openDetail(ch, directory)}>{row}</button>
         )}
@@ -132,6 +136,9 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
               <path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm9 0h3v3h-3m6-4v3m-3 3h4v-2m-6 2v2" />
             </svg>
           </button>
+        )}
+        {title && !direct && (
+          <a className="sp-ch-article" href={ch.url} target="_blank" rel="noreferrer noopener">{title}</a>
         )}
         {!directory && ch.note && <p className="sp-ch-note">{ch.note}</p>}
       </li>
@@ -334,9 +341,9 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
                         href={active.url}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className={isSpace ? 'sp-ch-act' : 'w-full rounded-full border border-black/[0.12] px-4 py-2.5 text-[13.5px] text-[#1e3528] no-underline hover:bg-[#fafaf7]'}
+                        className={isSpace ? 'sp-ch-act' : 'w-full rounded-full border border-black/[0.12] px-4 py-2.5 text-[13.5px] wrap-anywhere text-[#1e3528] no-underline hover:bg-[#fafaf7]'}
                       >
-                        {isWxArticle ? '阅读公众号代表文章' : `打开${meta.label}主页`}
+                        {isWxArticle ? active.articleTitle || '阅读文章' : `打开${meta.label}主页`}
                       </a>
                     )}
                   </>

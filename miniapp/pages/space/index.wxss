@@ -621,7 +621,6 @@
 }
 
 .sp-end-ch-item {
-  padding: 24rpx 0;
   border-top: 1rpx solid rgba(128, 128, 128, 0.28);
 }
 
@@ -630,6 +629,7 @@
 }
 
 .sp-end-ch-top {
+  padding: 24rpx 0;
   display: flex;
   align-items: center;
   gap: 14rpx;
@@ -663,7 +663,7 @@
 
 .sp-end-ch-note {
   display: block;
-  margin: 6rpx 0 0 130rpx;
+  margin: -18rpx 0 24rpx 130rpx;
   font-size: 23rpx;
   line-height: 1.5;
   opacity: 0.68;
@@ -802,6 +802,17 @@
   overflow: hidden;
 }
 
+.sp-ch-article {
+  display: block;
+  margin: -12rpx 0 0 130rpx;
+  padding-bottom: 24rpx;
+  font-size: 25rpx;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 5rpx;
+}
+
 .sp-dir-act {
   flex-shrink: 0;
   font-size: 23rpx;
@@ -865,6 +876,11 @@
 
 .sp-cm-btn::after {
   border: none;
+}
+
+.sp-cm-btn--article {
+  height: auto;
+  border-radius: 24rpx;
 }
 
 .sp-cm-btn--main {

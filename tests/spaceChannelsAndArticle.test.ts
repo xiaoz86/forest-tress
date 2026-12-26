@@ -84,6 +84,23 @@ test('detectImageFormatFromBytes 按文件头魔数识别真实图片格式并�
   assert.equal(detectImageFormatFromBytes(Buffer.from('<html>not an image</html>')), null);
 });
 
+test('代表文章标题只跟随有效的公众号文章，兼容没有篇名的旧账号', () => {
+  const ch = { platform: 'wechat_mp', name: '山林笔记', url: 'https://mp.weixin.qq.com/s/demo' };
+  const title = '  连接内在资源，\n去创造  ';
+  const [old, article, other, noUrl, otherSite, long] = sanitizeChannelList([
+    ch,
+    { ...ch, articleTitle: title, qrUrl: 'https://example.org/qr.png' },
+    { ...ch, articleTitle: title, platform: 'website' },
+    { ...ch, articleTitle: title, url: '' },
+    { ...ch, articleTitle: title, url: 'https://example.org' },
+    { ...ch, articleTitle: '文'.repeat(90) },
+  ]);
+  assert.equal(article.articleTitle, '连接内在资源， 去创造');
+  assert.equal(article.url, ch.url);
+  assert.equal(long.articleTitle?.length, 80);
+  for (const item of [old, other, noUrl, otherSite]) assert.equal(item.articleTitle, undefined);
+});
+
 test('sanitizeChannelList 过滤空项、非法协议、补默认名并限制最多 8 条', () => {
   const input = [
     { id: 'c1', platform: 'wechat_mp', name: '山林笔记', url: 'https://mp.weixin.qq.com/s/abc', qrUrl: 'javascript:bad' },

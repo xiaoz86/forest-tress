@@ -320,16 +320,8 @@
     <!-- 尾声主展区：无边框书目点线自媒体列表 -->
     <view wx:if="{{space.cover.channels && space.cover.channels.length > 0}}" class="sp-end-channels">
       <text class="sp-end-k">在这里也能读到、听到我——</text>
-      <view
-        wx:for="{{space.cover.channels}}"
-        wx:key="id"
-        class="sp-end-ch-item"
-        aria-role="button"
-        data-index="{{index}}"
-        data-from="ending"
-        bindtap="onTapChannel"
-      >
-        <view class="sp-end-ch-top">
+      <view wx:for="{{space.cover.channels}}" wx:key="id" class="sp-end-ch-item">
+        <view class="sp-end-ch-top" aria-role="button" data-index="{{index}}" data-from="ending" bindtap="onTapChannel">
           <view class="sp-ch-platform">
             <image class="sp-ch-icon" src="/assets/channels/{{item.platform}}.png" mode="aspectFit" aria-hidden="true" />
             <text class="sp-end-ch-tag">{{item.platformLabel}}</text>
@@ -339,6 +331,8 @@
           <text class="sp-end-ch-act">{{item.actionLabel}}</text>
         </view>
         <text wx:if="{{item.note}}" class="sp-end-ch-note">{{item.note}}</text>
+        <text wx:if="{{item.articleTitle && item.isWechatArticle && item.url}}" class="sp-ch-article"
+          aria-role="link" data-index="{{index}}" data-from="article" catchtap="onTapChannel">{{item.articleTitle}}</text>
       </view>
     </view>
 
@@ -372,25 +366,21 @@
       </view>
       <text class="sp-cm-title sp-cm-title--left">在别处找到我</text>
       <view class="sp-dir-list">
-        <view
-          wx:for="{{space.cover.channels}}"
-          wx:key="id"
-          class="sp-dir-item"
-          aria-role="button"
-          data-index="{{index}}"
-          data-from="dir"
-          bindtap="onTapChannel"
-        >
-          <view class="sp-ch-platform">
-            <image class="sp-ch-icon" src="/assets/channels/{{item.platform}}.png" mode="aspectFit" aria-hidden="true" />
-            <text class="sp-dir-tag">{{item.platformLabel}}</text>
+        <block wx:for="{{space.cover.channels}}" wx:key="id">
+          <view class="sp-dir-item" aria-role="button" data-index="{{index}}" data-from="dir" bindtap="onTapChannel">
+            <view class="sp-ch-platform">
+              <image class="sp-ch-icon" src="/assets/channels/{{item.platform}}.png" mode="aspectFit" aria-hidden="true" />
+              <text class="sp-dir-tag">{{item.platformLabel}}</text>
+            </view>
+            <view class="sp-dir-main">
+              <text class="sp-dir-name">{{item.displayName}}</text>
+              <text wx:if="{{item.note}}" class="sp-dir-note">{{item.note}}</text>
+            </view>
+            <text class="sp-dir-act">{{item.actionLabel}}</text>
           </view>
-          <view class="sp-dir-main">
-            <text class="sp-dir-name">{{item.displayName}}</text>
-            <text wx:if="{{item.note}}" class="sp-dir-note">{{item.note}}</text>
-          </view>
-          <text class="sp-dir-act">{{item.actionLabel}}</text>
-        </view>
+          <text wx:if="{{item.articleTitle && item.isWechatArticle && item.url}}" class="sp-ch-article"
+            aria-role="link" data-index="{{index}}" data-from="article" catchtap="onTapChannel">{{item.articleTitle}}</text>
+        </block>
       </view>
     </scroll-view>
   </view>
@@ -424,7 +414,7 @@
       <view class="sp-cm-acts">
         <button
           wx:if="{{activeChannel.isWechatArticle && activeChannel.url}}"
-          class="sp-cm-btn sp-cm-btn--main"
+          class="sp-cm-btn sp-cm-btn--main {{activeChannel.articleTitle ? 'sp-cm-btn--article' : ''}}"
           bindtap="onOpenActiveChannelArticle"
         >{{activeChannel.linkLabel}}</button>
         <button

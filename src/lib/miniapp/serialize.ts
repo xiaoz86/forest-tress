@@ -112,6 +112,7 @@ export type MiniappChannelView = {
   platform: ChannelPlatform;
   platformLabel: string;
   displayName: string;
+  articleTitle?: string;
   name: string;
   handle: string | null;
   note: string;
@@ -413,6 +414,7 @@ function serializeChannels(rawChannels: ChannelItem[]): MiniappChannelView[] {
       platform: ch.platform,
       platformLabel: meta.shortLabel,
       displayName: cleanChannelDisplayName(ch.platform, ch.name),
+      articleTitle: ch.articleTitle,
       name: ch.name,
       handle: ch.handle || null,
       note: ch.note,

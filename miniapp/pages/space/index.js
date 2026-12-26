@@ -19,7 +19,7 @@ function buildChannelModalData(ch) {
     ? `复制账号：${ch.handle}`
     : `复制${ch.platformLabel}名称`;
   let linkLabel = `复制${ch.platformLabel}链接`;
-  if (ch.isWechatArticle) linkLabel = articleActionLabel();
+  if (ch.isWechatArticle) linkLabel = ch.articleTitle || articleActionLabel();
   else if (ch.platform === 'xiaoyuzhou') linkLabel = '复制收听链接';
   else if (ch.platform === 'website') linkLabel = '复制网址';
   return {
@@ -241,9 +241,9 @@ Page({
       });
       return;
     }
-    // 无二维码但有公众号代表文章链接：一键原生打开阅读
-    if (!ch.qrUrl && ch.isWechatArticle && ch.url) {
-      this.openWechatArticle(ch.url, ch.name);
+    // 标题始终直达文章，账号行则优先展示二维码。
+    if ((ds.from === 'article' || !ch.qrUrl) && ch.isWechatArticle && ch.url) {
+      this.openWechatArticle(ch.url, ch.articleTitle || ch.name);
       return;
     }
     this.setData({ activeChannel: buildChannelModalData(ch), showChannelDir: false, channelFromDir: fromDir });
@@ -256,7 +256,7 @@ Page({
   onOpenActiveChannelArticle() {
     const ch = this.data.activeChannel;
     if (!ch || !ch.url) return;
-    this.openWechatArticle(ch.url, ch.name);
+    this.openWechatArticle(ch.url, ch.articleTitle || ch.name);
   },
 
   onCopyActiveChannelHandle() {
