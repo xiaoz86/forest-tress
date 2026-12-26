@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { normalizePastedUrl } from '@/lib/space/channels';
 import type { WorkKind } from '@/lib/space/portrait';
 import type { Work } from '@/lib/supabase';
 import './edit.css';
@@ -42,6 +43,12 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
   const [err, setErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    return () => {
+      if (filePreview) URL.revokeObjectURL(filePreview);
+    };
+  }, [filePreview]);
+
   const resetForm = () => {
     setEditingId(null);
     setUrl('');
@@ -74,7 +81,8 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
   };
 
   const fetchLinkMeta = async () => {
-    const cleanUrl = url.trim();
+    const cleanUrl = normalizePastedUrl(url);
+    if (cleanUrl !== url.trim()) setUrl(cleanUrl);
     if (!/^https:\/\//i.test(cleanUrl)) {
       setErr('请先粘贴以 https:// 开头的链接');
       return;
@@ -118,7 +126,7 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
       setErr('请填写标题（或先粘贴链接自动读取）');
       return;
     }
-    const cleanUrl = url.trim();
+    const cleanUrl = url.trim() ? normalizePastedUrl(url) : '';
     if (cleanUrl && !/^https?:\/\//i.test(cleanUrl)) {
       setErr('链接需以 http:// 或 https:// 开头');
       return;
@@ -231,11 +239,15 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
                   setUrl(e.target.value);
                   if (fetchHint) setFetchHint('');
                 }}
+                onBlur={() => {
+                  const norm = normalizePastedUrl(url);
+                  if (norm !== url.trim()) setUrl(norm);
+                }}
               />
               <button
                 type="button"
                 className="ek-btn"
-                disabled={busy || fetchingMeta || !/^https:\/\//i.test(url.trim())}
+                disabled={busy || fetchingMeta || !/^https:\/\//i.test(normalizePastedUrl(url))}
                 onClick={fetchLinkMeta}
               >
                 {fetchingMeta ? '读取中…' : '自动读取标题与封面'}

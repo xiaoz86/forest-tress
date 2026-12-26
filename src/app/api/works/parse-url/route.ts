@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminId } from '@/lib/admin';
-import { isWechatArticleUrl } from '@/lib/space/channels';
+import { isWechatArticleUrl, normalizePastedUrl } from '@/lib/space/channels';
 import { getAuthenticatedMemberId } from '@/lib/session';
-import { fetchArticleMetadata, fetchSafePublicUrl } from '@/lib/wechatArticleMeta';
+import { detectImageFormatFromBytes, fetchArticleMetadata, fetchSafePublicUrl } from '@/lib/wechatArticleMeta';
 
 const BUCKET = 'works';
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -25,14 +25,6 @@ function allowRate(key: string): boolean {
   return true;
 }
 
-function extFromImageType(contentType: string): string | null {
-  if (contentType.includes('jpeg') || contentType.includes('jpg')) return 'jpg';
-  if (contentType.includes('png')) return 'png';
-  if (contentType.includes('webp')) return 'webp';
-  if (contentType.includes('gif')) return 'gif';
-  return null;
-}
-
 /**
  * POST /api/works/parse-url
  * 解析公众号文章或公开网页的标题、摘要与封面图，并将封面转存到本站 works 公开桶，规避防盗链裂图。
@@ -46,7 +38,7 @@ export async function POST(request: NextRequest) {
   }
 
   const nodeId = typeof body.nodeId === 'string' ? body.nodeId.trim() : '';
-  const url = typeof body.url === 'string' ? body.url.trim() : '';
+  const url = normalizePastedUrl(typeof body.url === 'string' ? body.url : '');
   if (!UUID_RE.test(nodeId)) {
     return NextResponse.json({ ok: false, error: 'invalid-node-id' }, { status: 400, headers: NO_STORE });
   }
@@ -94,13 +86,24 @@ export async function POST(request: NextRequest) {
           Accept: 'image/webp,image/png,image/jpeg,image/gif,*/*;q=0.5',
         },
       });
-      const ext = extFromImageType(imgRes.contentType);
-      if (ext && imgRes.buffer.byteLength > 200) {
+      const detected = detectImageFormatFromBytes(imgRes.buffer);
+      if (detected && imgRes.buffer.byteLength > 200) {
         const sb = createClient(supabaseUrl, serviceKey);
+        try {
+          const list = await sb.storage.listBuckets();
+          if (list.data && !list.data.some(b => b.name === BUCKET)) {
+            await sb.storage.createBucket(BUCKET, {
+              public: true,
+              fileSizeLimit: 5 * 1024 * 1024,
+            });
+          }
+        } catch {
+          // upload 失败会再报错
+        }
         const rand = Math.random().toString(36).slice(2, 8);
-        const filePath = `${nodeId.toLowerCase()}/wx_${Date.now()}_${rand}.${ext}`;
+        const filePath = `${nodeId.toLowerCase()}/wx_${Date.now()}_${rand}.${detected.ext}`;
         const { error: upErr } = await sb.storage.from(BUCKET).upload(filePath, imgRes.buffer, {
-          contentType: imgRes.contentType.split(';')[0].trim() || `image/${ext === 'jpg' ? 'jpeg' : ext}`,
+          contentType: detected.mime,
           upsert: true,
         });
         if (!upErr) {

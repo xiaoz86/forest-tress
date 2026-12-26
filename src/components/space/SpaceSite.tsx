@@ -539,6 +539,7 @@ export default function SpaceSite({
                 split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
               />
               <ChannelsEditor
+                key={`path-ch-${JSON.stringify(extras.channels ?? [])}`}
                 memberId={memberId}
                 value={extras.channels ?? []}
                 legacyWorks={works}
@@ -709,6 +710,7 @@ export default function SpaceSite({
             <ChannelBar channels={extras.channels ?? []} variant="space" />
             {editing && (
               <ChannelsEditor
+                key={`cover-ch-${JSON.stringify(extras.channels ?? [])}`}
                 id="space-channels"
                 memberId={memberId}
                 value={extras.channels ?? []}

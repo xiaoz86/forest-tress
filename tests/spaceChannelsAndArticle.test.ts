@@ -5,9 +5,14 @@ import {
   detectPlatformFromUrl,
   isChannelsFinderId,
   isWechatArticleUrl,
+  normalizePastedUrl,
   sanitizeChannelList,
 } from '../src/lib/space/channels.ts';
-import { parseArticleHtml } from '../src/lib/wechatArticleMeta.ts';
+import {
+  detectImageFormatFromBytes,
+  isPrivateIp,
+  parseArticleHtml,
+} from '../src/lib/wechatArticleMeta.ts';
 
 test('isWechatArticleUrl 仅放行 https://mp.weixin.qq.com/s 与 /s/...', () => {
   assert.equal(isWechatArticleUrl('https://mp.weixin.qq.com/s/AbCdEf123'), true);
@@ -28,11 +33,51 @@ test('isChannelsFinderId 与 detectPlatformFromUrl', () => {
   assert.equal(detectPlatformFromUrl('https://example.com'), null);
 });
 
-test('cleanChannelDisplayName 去除与平台标签重复的前缀', () => {
+test('cleanChannelDisplayName 去除与平台标签重复的前缀及空格书名号', () => {
   assert.equal(cleanChannelDisplayName('wechat_mp', '公众号：山林笔记'), '山林笔记');
   assert.equal(cleanChannelDisplayName('wechat_mp', '微信公众号 -「林间观察」'), '林间观察');
   assert.equal(cleanChannelDisplayName('xiaohongshu', '小红书：Rowan慢生活'), 'Rowan慢生活');
+  assert.equal(cleanChannelDisplayName('xiaoyuzhou', '播客 《百种蜕变》'), '百种蜕变');
+  assert.equal(cleanChannelDisplayName('xiaoyuzhou', '播客《百种蜕变》'), '百种蜕变');
   assert.equal(cleanChannelDisplayName('wechat_channels', '林间有风'), '林间有风');
+});
+
+test('normalizePastedUrl 从微信混合分享文案提取 URL 并升级 mp.weixin.qq.com 为 https', () => {
+  assert.equal(
+    normalizePastedUrl('推荐一篇好文 http://mp.weixin.qq.com/s/abc123 很有启发'),
+    'https://mp.weixin.qq.com/s/abc123',
+  );
+  assert.equal(
+    normalizePastedUrl('「标题」 https://www.xiaoyuzhoufm.com/podcast/xyz）'),
+    'https://www.xiaoyuzhoufm.com/podcast/xyz',
+  );
+  assert.equal(normalizePastedUrl(''), '');
+});
+
+test('isPrivateIp 拦截 IPv4 映射十六进制格式、NAT64、6to4 与私网地址，放行公网地址', () => {
+  assert.equal(isPrivateIp('::ffff:127.0.0.1'), true);
+  assert.equal(isPrivateIp('::ffff:7f00:1'), true);
+  assert.equal(isPrivateIp('::ffff:c0a8:101'), true);
+  assert.equal(isPrivateIp('::ffff:a00:1'), true);
+  assert.equal(isPrivateIp('64:ff9b::1'), true);
+  assert.equal(isPrivateIp('2002:7f00:1::'), true);
+  assert.equal(isPrivateIp('100::1'), true);
+  assert.equal(isPrivateIp('2001:db8::1'), true);
+  assert.equal(isPrivateIp('169.254.169.254'), true);
+  assert.equal(isPrivateIp('1.1.1.1'), false);
+  assert.equal(isPrivateIp('::ffff:8.8.8.8'), false);
+  assert.equal(isPrivateIp('2606:4700:4700::1111'), false);
+});
+
+test('detectImageFormatFromBytes 按文件头魔数识别真实图片格式并拒绝伪造内容', () => {
+  assert.deepEqual(detectImageFormatFromBytes(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), { ext: 'jpg', mime: 'image/jpeg' });
+  assert.deepEqual(detectImageFormatFromBytes(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])), { ext: 'png', mime: 'image/png' });
+  assert.deepEqual(
+    detectImageFormatFromBytes(new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50])),
+    { ext: 'webp', mime: 'image/webp' },
+  );
+  assert.deepEqual(detectImageFormatFromBytes(new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61])), { ext: 'gif', mime: 'image/gif' });
+  assert.equal(detectImageFormatFromBytes(Buffer.from('<html>not an image</html>')), null);
 });
 
 test('sanitizeChannelList 过滤空项、非法协议、补默认名并限制最多 8 条', () => {

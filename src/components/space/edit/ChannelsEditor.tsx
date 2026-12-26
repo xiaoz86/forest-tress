@@ -8,9 +8,11 @@ import {
   LIMITS_CHANNEL,
   cleanChannelDisplayName,
   detectPlatformFromUrl,
+  isWechatArticleUrl,
   type ChannelItem,
   type ChannelPlatform,
 } from '@/lib/space/channels';
+import { isDisplayableImage } from '@/lib/space/story';
 import type { Work } from '@/lib/supabase';
 import './edit.css';
 
@@ -24,10 +26,13 @@ type Props = {
 };
 
 function inferPlatformFromWork(w: Work): ChannelPlatform | null {
+  const t = w.title.trim();
+  const isNamedMp = /^(?:微信)?公众号\s*[:：·\-—\s]/i.test(t);
+  // 单篇公众号代表作文章不是公众号名片，不混入首屏渠道候选（除非标题显式写了「公众号：xxx」）
+  if (isWechatArticleUrl(w.url) && !isNamedMp) return null;
+  if (isNamedMp) return 'wechat_mp';
   const byUrl = detectPlatformFromUrl(w.url);
   if (byUrl) return byUrl;
-  const t = w.title.trim();
-  if (/^(?:微信)?公众号\s*[:：·\-—\s]/i.test(t)) return 'wechat_mp';
   if (/^(?:微信)?视频号\s*[:：·\-—\s]/i.test(t)) return 'wechat_channels';
   if (/^小红书\s*[:：·\-—\s]/i.test(t)) return 'xiaohongshu';
   if (/^(?:小宇宙|播客)\s*[:：·\-—\s《「]/i.test(t)) return 'xiaoyuzhou';
@@ -47,6 +52,8 @@ function buildSuggestions(works: Work[] | undefined, existing: ChannelItem[]): C
     const cleanName = cleanChannelDisplayName(platform, w.title);
     if (usedNames.has(cleanName.toLowerCase())) continue;
     usedNames.add(cleanName.toLowerCase());
+    // 仅当作品无外链且有可显示图片（即海报二维码作品）时才带入 qrUrl，避免误把文章/播客封面配图当成二维码
+    const qrUrl = !w.url && isDisplayableImage(w.image_url) ? w.image_url!.trim() : '';
     out.push({
       id: `ch_${Math.random().toString(36).slice(2, 10)}`,
       platform,
@@ -54,7 +61,7 @@ function buildSuggestions(works: Work[] | undefined, existing: ChannelItem[]): C
       handle: '',
       note: (w.desc || '').trim().slice(0, LIMITS_CHANNEL.note),
       url: (w.url || '').trim(),
-      qrUrl: (w.image_url || '').trim(),
+      qrUrl,
     });
   }
   return out;
@@ -152,7 +159,8 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
 
   const importSuggestions = () => {
     setItems(xs => {
-      const next = [...xs];
+      // 自动清理完全空白的占位首行，避免一键带入后留一个空必填框
+      const next = xs.filter(x => x.name.trim() || x.handle.trim() || x.url.trim() || x.qrUrl.trim());
       const existingNames = new Set(next.map(c => cleanChannelDisplayName(c.platform, c.name).toLowerCase()));
       for (const s of buildSuggestions(legacyWorks, next)) {
         if (next.length >= LIMITS_CHANNEL.maxItems) break;

@@ -1,7 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
+import sharp from 'sharp';
 import { isAdminId } from '@/lib/admin';
 import { getAuthenticatedMemberId } from '@/lib/session';
+import { normalizePastedUrl } from '@/lib/space/channels';
 import { canOptimize } from '@/lib/space/image';
 import type { Work } from '@/lib/supabase';
 
@@ -38,6 +40,29 @@ function isOwnWorksBucketUrl(url: string, nodeId: string): boolean {
   }
 }
 
+async function prepareWorkImageUpload(file: File): Promise<
+  | { ok: true; buffer: Buffer | ArrayBuffer; contentType: string; ext: string }
+  | { ok: false; error: 'bad-file-type' }
+> {
+  const rawExt = (file.name.split('.').pop() || '').toLowerCase().slice(0, 6);
+  const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || rawExt === 'heic' || rawExt === 'heif';
+  if (!ALLOWED_MIME.has(file.type) && !isHeic) {
+    return { ok: false, error: 'bad-file-type' };
+  }
+  const rawBuf = await file.arrayBuffer();
+  if (isHeic) {
+    try {
+      const png = await sharp(Buffer.from(rawBuf)).png().toBuffer();
+      return { ok: true, buffer: png, contentType: 'image/png', ext: 'png' };
+    } catch (err) {
+      console.error('[api/works] heic convert failed', err);
+      return { ok: false, error: 'bad-file-type' };
+    }
+  }
+  const ext = rawExt === 'jpeg' ? 'jpg' : (['jpg', 'png', 'webp'].includes(rawExt) ? rawExt : (file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'));
+  return { ok: true, buffer: rawBuf, contentType: file.type || 'image/jpeg', ext };
+}
+
 export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -64,7 +89,8 @@ export async function POST(request: NextRequest) {
 
   const title = trimOr(form.get('title'), 80);
   const desc = trimOr(form.get('desc'), 240);
-  const url = trimOr(form.get('url'), 500);
+  const rawUrl = trimOr(form.get('url'), 500);
+  const url = rawUrl ? normalizePastedUrl(rawUrl) : '';
   const file = form.get('file');
 
   if (!title) {
@@ -97,11 +123,12 @@ export async function POST(request: NextRequest) {
   let imageUrl: string | undefined;
   const presetImageUrl = trimOr(form.get('imageUrl'), 1000);
   if (file instanceof File && file.size > 0) {
-    if (!ALLOWED_MIME.has(file.type)) {
-      return NextResponse.json({ error: 'bad-file-type' }, { status: 400 });
-    }
     if (file.size > MAX_BYTES) {
       return NextResponse.json({ error: 'file-too-large' }, { status: 400 });
+    }
+    const prepared = await prepareWorkImageUpload(file);
+    if (!prepared.ok) {
+      return NextResponse.json({ error: prepared.error }, { status: 400 });
     }
     try {
       const list = await sb.storage.listBuckets();
@@ -114,11 +141,9 @@ export async function POST(request: NextRequest) {
     } catch {
       // upload 失败会再报错
     }
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().slice(0, 6);
-    const path = `${nodeId}/${Date.now()}.${ext}`;
-    const buf = await file.arrayBuffer();
-    const { error: upErr } = await sb.storage.from(BUCKET).upload(path, buf, {
-      contentType: file.type,
+    const path = `${nodeId}/${Date.now()}.${prepared.ext}`;
+    const { error: upErr } = await sb.storage.from(BUCKET).upload(path, prepared.buffer, {
+      contentType: prepared.contentType,
       upsert: true,
     });
     if (upErr) {
@@ -272,7 +297,8 @@ export async function PATCH(request: NextRequest) {
     patch.desc = desc || undefined;
   }
   if (form.has('url')) {
-    const url = trimOr(form.get('url'), 500);
+    const rawUrl = trimOr(form.get('url'), 500);
+    const url = rawUrl ? normalizePastedUrl(rawUrl) : '';
     if (url && !/^https?:\/\//i.test(url)) {
       return NextResponse.json({ error: 'bad-url' }, { status: 400 });
     }
@@ -283,11 +309,12 @@ export async function PATCH(request: NextRequest) {
   const presetImageUrl = trimOr(form.get('imageUrl'), 1000);
   const file = form.get('file');
   if (file instanceof File && file.size > 0) {
-    if (!ALLOWED_MIME.has(file.type)) {
-      return NextResponse.json({ error: 'bad-file-type' }, { status: 400 });
-    }
     if (file.size > MAX_BYTES) {
       return NextResponse.json({ error: 'file-too-large' }, { status: 400 });
+    }
+    const prepared = await prepareWorkImageUpload(file);
+    if (!prepared.ok) {
+      return NextResponse.json({ error: prepared.error }, { status: 400 });
     }
     try {
       const list = await sb.storage.listBuckets();
@@ -300,11 +327,9 @@ export async function PATCH(request: NextRequest) {
     } catch {
       // upload 失败会再报错
     }
-    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().slice(0, 6);
-    const path = `${nodeId}/${Date.now()}.${ext}`;
-    const buf = await file.arrayBuffer();
-    const { error: upErr } = await sb.storage.from(BUCKET).upload(path, buf, {
-      contentType: file.type,
+    const path = `${nodeId}/${Date.now()}.${prepared.ext}`;
+    const { error: upErr } = await sb.storage.from(BUCKET).upload(path, prepared.buffer, {
+      contentType: prepared.contentType,
       upsert: true,
     });
     if (upErr) {

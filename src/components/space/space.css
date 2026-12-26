@@ -799,7 +799,7 @@ body { margin: 0; }
 }
 .sp-ch-dialog {
   width: min(92vw, 390px);
-  overflow: visible;
+  overflow-y: auto;
 }
 .sp-ch-dialog-in {
   position: relative;

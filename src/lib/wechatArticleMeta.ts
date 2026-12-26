@@ -178,17 +178,99 @@ function isPrivateIpv4(ip: string): boolean {
   return false;
 }
 
-function isPrivateIp(rawIp: string): boolean {
-  const ip = rawIp.trim().toLowerCase();
+/** 按图片文件头魔数识别真实图片格式，防止伪造 Content-Type 或微信特殊响应头（如 image/wxpic） */
+export function detectImageFormatFromBytes(
+  buf: Uint8Array,
+): { ext: 'jpg' | 'png' | 'webp' | 'gif'; mime: string } | null {
+  if (!buf || buf.length < 4) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return { ext: 'jpg', mime: 'image/jpeg' };
+  }
+  if (
+    buf.length >= 8
+    && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47
+    && buf[4] === 0x0d && buf[5] === 0x0a && buf[6] === 0x1a && buf[7] === 0x0a
+  ) {
+    return { ext: 'png', mime: 'image/png' };
+  }
+  if (
+    buf.length >= 12
+    && buf[0] === 0x52 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x46
+    && buf[8] === 0x57 && buf[9] === 0x45 && buf[10] === 0x42 && buf[11] === 0x50
+  ) {
+    return { ext: 'webp', mime: 'image/webp' };
+  }
+  if (
+    buf.length >= 6
+    && buf[0] === 0x47 && buf[1] === 0x49 && buf[2] === 0x46 && buf[3] === 0x38
+    && (buf[4] === 0x37 || buf[4] === 0x39) && buf[5] === 0x61
+  ) {
+    return { ext: 'gif', mime: 'image/gif' };
+  }
+  return null;
+}
+
+function expandIpv6(ip: string): number[] | null {
+  const cleaned = ip.toLowerCase();
+  const hasV4Tail = cleaned.includes('.');
+  let normalized = cleaned;
+  if (hasV4Tail) {
+    const lastColon = cleaned.lastIndexOf(':');
+    if (lastColon < 0) return null;
+    const v4Part = cleaned.slice(lastColon + 1).split('.').map(n => parseInt(n, 10));
+    if (v4Part.length !== 4 || v4Part.some(n => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    const hi = ((v4Part[0] << 8) | v4Part[1]).toString(16);
+    const lo = ((v4Part[2] << 8) | v4Part[3]).toString(16);
+    normalized = `${cleaned.slice(0, lastColon + 1)}${hi}:${lo}`;
+  }
+  const halves = normalized.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const missing = 8 - (left.length + right.length);
+  if ((halves.length === 1 && missing !== 0) || missing < 0) return null;
+  const parts = [...left, ...Array(missing).fill('0'), ...right];
+  if (parts.length !== 8) return null;
+  const nums = parts.map(p => parseInt(p, 16));
+  if (nums.some(n => !Number.isInteger(n) || n < 0 || n > 0xffff)) return null;
+  return nums;
+}
+
+function groupsToIpv4(hi: number, lo: number): string {
+  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+}
+
+export function isPrivateIp(rawIp: string): boolean {
+  const ip = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, '').split('%')[0];
   const ver = net.isIP(ip);
   if (ver === 4) return isPrivateIpv4(ip);
   if (ver === 6) {
-    if (ip === '::' || ip === '::1') return true;
-    const v4Mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
-    if (v4Mapped) return isPrivateIpv4(v4Mapped[1]);
-    if (ip.startsWith('fc') || ip.startsWith('fd')) return true;
-    if (/^fe[89ab]/.test(ip)) return true;
-    if (ip.startsWith('ff')) return true;
+    const g = expandIpv6(ip);
+    if (!g) return true;
+    const allZeroFirst5 = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
+    // :: / ::1
+    if (allZeroFirst5 && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true;
+    // ::ffff:0:0/96（同时覆盖点分十进制与 WHATWG 十六进制格式）
+    if (allZeroFirst5 && g[5] === 0xffff) {
+      return isPrivateIpv4(groupsToIpv4(g[6], g[7]));
+    }
+    // 64:ff9b::/96（NAT64）
+    if (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0) return true;
+    // 100::/64（Discard-Only）
+    if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true;
+    // 2001:db8::/32（文档保留）
+    if (g[0] === 0x2001 && g[1] === 0x0db8) return true;
+    // 2002::/16（6to4，直接拦截或校验内嵌 IPv4）
+    if (g[0] === 0x2002) {
+      if (isPrivateIpv4(groupsToIpv4(g[1], g[2]))) return true;
+      return true;
+    }
+    // fc00::/7（ULA）
+    if ((g[0] & 0xfe00) === 0xfc00) return true;
+    // fe80::/10（链路本地）
+    if ((g[0] & 0xffc0) === 0xfe80) return true;
+    // ff00::/8（组播）
+    if ((g[0] & 0xff00) === 0xff00) return true;
     return false;
   }
   return true;

@@ -4,6 +4,7 @@ import { dict } from '@/i18n';
 import type { Locale } from '@/lib/locale';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { normalizePastedUrl } from '@/lib/space/channels';
 import type { Work } from '@/lib/supabase';
 
 type Props = {
@@ -90,7 +91,8 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
   };
 
   const fetchLinkMeta = async () => {
-    const cleanUrl = url.trim();
+    const cleanUrl = normalizePastedUrl(url);
+    if (cleanUrl !== url.trim()) setUrl(cleanUrl);
     if (!/^https:\/\//i.test(cleanUrl)) {
       setError(t.error.badUrl);
       return;
@@ -135,13 +137,14 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
     if (file) fd.set('file', file);
     else if (importedCoverUrl) fd.set('imageUrl', importedCoverUrl);
 
+    const cleanUrl = url.trim() ? normalizePastedUrl(url) : '';
     try {
       let res: Response;
       if (editingId) {
         // 编辑：只发送可能变化的文本字段；图片仅当用户选了新文件时才更新
         fd.set('title', title.trim());
         fd.set('desc', desc.trim());
-        fd.set('url', url.trim());
+        fd.set('url', cleanUrl);
         res = await fetch(
           `/api/works?nodeId=${encodeURIComponent(nodeId)}&workId=${encodeURIComponent(editingId)}`,
           { method: 'PATCH', body: fd },
@@ -150,7 +153,7 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
         fd.set('nodeId', nodeId);
         fd.set('title', title.trim());
         if (desc.trim()) fd.set('desc', desc.trim());
-        if (url.trim()) fd.set('url', url.trim());
+        if (cleanUrl) fd.set('url', cleanUrl);
         res = await fetch('/api/works', { method: 'POST', body: fd });
       }
       const json = await res.json().catch(() => ({}));
@@ -244,13 +247,17 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
                     setUrl(e.target.value);
                     if (fetchHint) setFetchHint(null);
                   }}
+                  onBlur={() => {
+                    const norm = normalizePastedUrl(url);
+                    if (norm !== url.trim()) setUrl(norm);
+                  }}
                   placeholder="https://mp.weixin.qq.com/s/..."
                   className="min-w-0 flex-1 rounded-md border border-black/[0.1] bg-[#fafaf7] px-3 py-2 text-[14px] focus:outline-none focus:border-forest-mid"
                 />
                 <button
                   type="button"
                   onClick={fetchLinkMeta}
-                  disabled={fetchingMeta || submitting || !/^https:\/\//i.test(url.trim())}
+                  disabled={fetchingMeta || submitting || !/^https:\/\//i.test(normalizePastedUrl(url))}
                   className="shrink-0 rounded-md border border-forest-mid/30 bg-[#f2f6ef] px-3 py-2 text-[12.5px] font-medium text-forest-deep hover:bg-[#e5eee0] disabled:opacity-45 transition-colors"
                 >
                   {fetchingMeta ? t.field.fetchingMeta : t.field.fetchMeta}

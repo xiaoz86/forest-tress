@@ -7,6 +7,7 @@ import {
   isWechatArticleUrl,
   type ChannelItem,
 } from '@/lib/space/channels';
+import { isDisplayableImage } from '@/lib/space/story';
 
 type Props = {
   channels: ChannelItem[];
@@ -38,11 +39,30 @@ export default function ChannelBar({ channels, variant = 'space' }: Props) {
 
   const copyText = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+      } else {
+        throw new Error('no-clipboard-api');
+      }
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // 忽略旧环境剪贴板异常
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1800);
+        }
+      } catch {
+        // 忽略旧环境剪贴板异常
+      }
     }
   };
 
@@ -61,7 +81,8 @@ export default function ChannelBar({ channels, variant = 'space' }: Props) {
         {channels.map(ch => {
           const meta = CHANNEL_PLATFORM_META[ch.platform];
           const displayName = cleanChannelDisplayName(ch.platform, ch.name);
-          const directLink = !ch.qrUrl && Boolean(ch.url);
+          const safeQr = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : '';
+          const directLink = !safeQr && Boolean(ch.url);
           const cls = isSpace
             ? 'sp-ch-pill'
             : 'inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1.5 text-[12.5px] text-forest-deep shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors hover:border-forest-mid/40 hover:bg-white';
@@ -97,7 +118,7 @@ export default function ChannelBar({ channels, variant = 'space' }: Props) {
             >
               <span className={tagCls}>{meta.shortLabel}</span>
               <span>{displayName}</span>
-              <span className={arrowCls} aria-hidden>{ch.qrUrl ? '码' : '·'}</span>
+              <span className={arrowCls} aria-hidden>{safeQr ? '码' : '·'}</span>
             </button>
           );
         })}
@@ -124,6 +145,8 @@ export default function ChannelBar({ channels, variant = 'space' }: Props) {
             ? `复制账号：${active.handle}`
             : `复制${meta.label}名称`;
           const isWxArticle = isWechatArticleUrl(active.url);
+          const safeQr = isDisplayableImage(active.qrUrl) ? active.qrUrl : '';
+          const preferUrlPrimary = active.platform === 'website' && Boolean(active.url);
           return (
             <div className={isSpace ? 'sp-ch-dialog-in' : 'relative p-6 text-center text-[#1e3528]'}>
               <button
@@ -145,11 +168,11 @@ export default function ChannelBar({ channels, variant = 'space' }: Props) {
                   {active.note}
                 </p>
               )}
-              {active.qrUrl && (
+              {safeQr && (
                 <div className={isSpace ? 'sp-ch-qr-wrap' : 'mt-4 rounded-xl bg-[#f5f3ec] p-3'}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- 原图用于长按识别二维码，不经过压缩 */}
                   <img
-                    src={active.qrUrl}
+                    src={safeQr}
                     alt={`${active.name} 二维码`}
                     className={isSpace ? 'sp-ch-qr-img' : 'mx-auto max-h-[280px] w-auto max-w-full rounded-lg'}
                   />
@@ -163,22 +186,44 @@ export default function ChannelBar({ channels, variant = 'space' }: Props) {
                 </div>
               )}
               <div className={isSpace ? 'sp-ch-dialog-acts' : 'mt-5 flex flex-col gap-2.5'}>
-                <button
-                  type="button"
-                  onClick={() => copyText(copyValue)}
-                  className={isSpace ? 'sp-ch-act is-main' : 'w-full rounded-full bg-[#2f513d] px-4 py-2.5 text-[13.5px] font-medium text-white hover:bg-[#244030]'}
-                >
-                  {copied ? '已复制 ✓' : copyLabel}
-                </button>
-                {active.url && (
-                  <a
-                    href={active.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className={isSpace ? 'sp-ch-act' : 'w-full rounded-full border border-black/[0.12] px-4 py-2.5 text-[13.5px] text-[#1e3528] no-underline hover:bg-[#fafaf7]'}
-                  >
-                    {isWxArticle ? '阅读公众号代表文章 ↗' : `打开${meta.label}主页 ↗`}
-                  </a>
+                {preferUrlPrimary && active.url ? (
+                  <>
+                    <a
+                      href={active.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className={isSpace ? 'sp-ch-act is-main' : 'w-full rounded-full bg-[#2f513d] px-4 py-2.5 text-[13.5px] font-medium text-white no-underline hover:bg-[#244030]'}
+                    >
+                      打开{meta.label}主页 ↗
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copyText(copyValue)}
+                      className={isSpace ? 'sp-ch-act' : 'w-full rounded-full border border-black/[0.12] px-4 py-2.5 text-[13.5px] text-[#1e3528] hover:bg-[#fafaf7]'}
+                    >
+                      {copied ? '已复制 ✓' : copyLabel}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => copyText(copyValue)}
+                      className={isSpace ? 'sp-ch-act is-main' : 'w-full rounded-full bg-[#2f513d] px-4 py-2.5 text-[13.5px] font-medium text-white hover:bg-[#244030]'}
+                    >
+                      {copied ? '已复制 ✓' : copyLabel}
+                    </button>
+                    {active.url && (
+                      <a
+                        href={active.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={isSpace ? 'sp-ch-act' : 'w-full rounded-full border border-black/[0.12] px-4 py-2.5 text-[13.5px] text-[#1e3528] no-underline hover:bg-[#fafaf7]'}
+                      >
+                        {isWxArticle ? '阅读公众号代表文章 ↗' : `打开${meta.label}主页 ↗`}
+                      </a>
+                    )}
+                  </>
                 )}
               </div>
               <p className={isSpace ? 'sp-ch-dialog-hint' : 'mt-3 text-[11.5px] leading-relaxed text-[#646b5b]'}>

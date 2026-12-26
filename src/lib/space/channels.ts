@@ -199,17 +199,51 @@ export function detectPlatformFromUrl(url: string | null | undefined): ChannelPl
   return null;
 }
 
-/** 去掉与平台标签重复的前缀，例如「公众号：山林笔记」→「山林笔记」 */
+/** 从微信混合分享文案中提取首个 URL，并将 http://mp.weixin.qq.com 自动升级为 https:// */
+export function normalizePastedUrl(input: string | null | undefined): string {
+  const raw = (input || '').trim();
+  if (!raw) return '';
+  const hit = /https?:\/\/[^\s"'<>，。；！）)】』”’]+/i.exec(raw);
+  const candidate = (hit ? hit[0] : raw).trim();
+  try {
+    const u = new URL(candidate);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return candidate;
+    if (u.protocol === 'http:' && u.hostname.toLowerCase() === 'mp.weixin.qq.com') {
+      u.protocol = 'https:';
+      return u.toString();
+    }
+    return candidate;
+  } catch {
+    return candidate;
+  }
+}
+
+/** 去掉与平台标签重复的前缀，例如「公众号：山林笔记」→「山林笔记」、「播客 《百种蜕变》」→「百种蜕变」 */
 export function cleanChannelDisplayName(platform: ChannelPlatform, name: string): string {
   const raw = name.trim();
   if (!raw) return CHANNEL_PLATFORM_META[platform].shortLabel;
   const prefixes = CHANNEL_PLATFORM_META[platform].stripPrefixes;
+  const unwrapQuotes = (s: string) => {
+    const t = s.trim();
+    const pairs: [string, string][] = [['《', '》'], ['「', '」'], ['『', '』'], ['“', '”'], ['"', '"']];
+    for (const [l, r] of pairs) {
+      if (t.startsWith(l) && t.endsWith(r) && t.length > l.length + r.length) {
+        return t.slice(l.length, t.length - r.length).trim() || t;
+      }
+    }
+    return t;
+  };
   for (const p of prefixes) {
     const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(`^${escaped}\\s*[:：·\\-—]\\s*(.+)$`, 'i');
-    const m = re.exec(raw);
-    if (m && m[1].trim()) {
-      return m[1].trim().replace(/^[「『《“"]|[」』》”"]$/g, '').trim() || raw;
+    const reSep = new RegExp(`^${escaped}(?:\\s*[:：·\\-—]\\s*|\\s+)(.+)$`, 'i');
+    const mSep = reSep.exec(raw);
+    if (mSep && mSep[1].trim()) {
+      return unwrapQuotes(mSep[1]) || raw;
+    }
+    const reBracket = new RegExp(`^${escaped}\\s*([《「『“"].+[》」』”"])$`, 'i');
+    const mBr = reBracket.exec(raw);
+    if (mBr && mBr[1].trim()) {
+      return unwrapQuotes(mBr[1]) || raw;
     }
   }
   return raw;
@@ -226,7 +260,7 @@ function cleanSingleLine(v: unknown, max: number): string {
 }
 
 function cleanHttpUrl(v: unknown, max: number = LIMITS_CHANNEL.url): string {
-  const s = cleanSingleLine(v, max);
+  const s = normalizePastedUrl(cleanSingleLine(v, max));
   if (!s) return '';
   if (!/^https?:\/\/[^\s"'<>]+$/i.test(s)) return '';
   try {
