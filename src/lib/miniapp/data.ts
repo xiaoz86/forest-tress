@@ -580,7 +580,7 @@ export async function getMiniappSpace(
       node: safeNode,
       settings: { ...defaultSettings(memberId), visibility: { ...DEFAULT_VISIBILITY, ...settings.visibility } },
       result: null,
-      edits: undefined,
+      edits: rec.edits?.channels?.length ? { channels: rec.edits.channels } : undefined,
       themeId: forest.id,
       themeName: forest.name,
       tokens: forest.tokens,

@@ -280,3 +280,75 @@ test('HEIC 与 HEIF 头像在列表卡片和空间详情中均过滤为空', () 
   });
   assert.equal(view.cover.avatarUrl, null);
 });
+
+test('自媒体渠道矩阵在空间与基础资料卡下均默认公开，并标记公众号文章与视频号 ID', () => {
+  const nodeWithArticle: NodeCard = {
+    ...sampleNode,
+    works: [
+      {
+        id: 'wx1',
+        title: '一篇公众号代表作',
+        url: 'https://mp.weixin.qq.com/s/demoArticle',
+        created_at: '2026-10-01T00:00:00Z',
+      },
+      {
+        id: 'xhs1',
+        title: '我的小红书合集',
+        url: 'https://www.xiaohongshu.com/user/profile/123',
+        created_at: '2026-10-02T00:00:00Z',
+      },
+    ],
+  };
+  const edits: SpaceEdits = {
+    channels: [
+      {
+        id: 'ch_mp',
+        platform: 'wechat_mp',
+        name: '公众号：山林笔记',
+        handle: 'shanlin_notes',
+        note: '每周一篇正念笔记',
+        url: 'https://mp.weixin.qq.com/s/demoArticle',
+        qrUrl: 'https://example.supabase.co/storage/v1/object/public/works/u1/channels/qr_1.png',
+      },
+      {
+        id: 'ch_vid',
+        platform: 'wechat_channels',
+        name: '林间有风',
+        handle: 'sphDemo123456',
+        note: '',
+        url: '',
+        qrUrl: 'https://example.supabase.co/storage/v1/object/public/works/u1/channels/qr_2.jpg',
+      },
+    ],
+  };
+
+  for (const kind of ['space', 'profile'] as const) {
+    const view = serializeSpaceView({
+      node: nodeWithArticle,
+      settings: sampleSettings,
+      result: kind === 'space' ? sampleResult : null,
+      edits,
+      themeId: baseTheme.id,
+      themeName: baseTheme.name,
+      tokens: baseTheme.tokens,
+      visible: publicVisible(),
+      events: [],
+      siteOrigin: 'https://nearby-forest.club',
+      kind,
+    });
+    assert.equal(view.cover.channels.length, 2);
+    assert.equal(view.cover.channels[0].displayName, '山林笔记');
+    assert.equal(view.cover.channels[0].isWechatArticle, true);
+    assert.equal(view.cover.channels[0].platformLabel, '公众号');
+    assert.equal(view.cover.channels[1].channelsFinderId, 'sphDemo123456');
+
+    const pathCh = view.chapters.find(c => c.id === 'path');
+    assert.ok(pathCh && pathCh.id === 'path');
+    const wxWork = [...pathCh.plates, ...pathCh.elsewhere].find(w => w.id === 'wx1');
+    const xhsWork = [...pathCh.plates, ...pathCh.elsewhere].find(w => w.id === 'xhs1');
+    assert.equal(wxWork?.isWechatArticle, true);
+    assert.equal(wxWork?.platformLabel, '公众号文章');
+    assert.equal(xhsWork?.isWechatArticle, false);
+    assert.equal(xhsWork?.platformLabel, '小红书');
+  }
+});

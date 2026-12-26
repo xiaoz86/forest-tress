@@ -103,6 +103,7 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
     story: rec.edits?.story ?? '',
     offerIntro: rec.edits?.offerIntro,
     coverRecent: editing || rec.edits?.coverRecent?.visible ? rec.edits?.coverRecent : undefined,
+    channels: rec.edits?.channels ?? [],
   };
   const pending = eff?.pending.length ?? 0;
 

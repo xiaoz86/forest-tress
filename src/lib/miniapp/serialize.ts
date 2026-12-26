@@ -4,6 +4,15 @@ import type { ThemeTokens } from '../space/themes.ts';
 import type { Audience, PublicEvent, SpaceSettings, VisibilityKey } from '../space/types.ts';
 import { splitBeauty } from '../beauty.ts';
 import {
+  CHANNEL_PLATFORM_META,
+  cleanChannelDisplayName,
+  detectPlatformFromUrl,
+  isChannelsFinderId,
+  isWechatArticleUrl,
+  sanitizeChannelList,
+  type ChannelPlatform,
+} from '../space/channels.ts';
+import {
   chapterOrder,
   effectiveDraft,
   LEARNING_KIND_LABEL,
@@ -94,6 +103,21 @@ export type MiniappServiceView = {
   meta: string;
 };
 
+export type MiniappChannelView = {
+  id: string;
+  platform: ChannelPlatform;
+  platformLabel: string;
+  displayName: string;
+  name: string;
+  handle: string | null;
+  note: string;
+  url: string | null;
+  qrUrl: string | null;
+  isWechatArticle: boolean;
+  channelsFinderId: string | null;
+  appHint: string;
+};
+
 export type MiniappWorkView = {
   id: string;
   title: string;
@@ -102,6 +126,8 @@ export type MiniappWorkView = {
   url: string | null;
   verb: string;
   wechatName: string | null;
+  isWechatArticle: boolean;
+  platformLabel: string | null;
 };
 
 export type MiniappLearningView = {
@@ -110,6 +136,7 @@ export type MiniappLearningView = {
   title: string;
   note: string;
   url: string | null;
+  isWechatArticle: boolean;
 };
 
 export type MiniappEventView = {
@@ -184,6 +211,7 @@ export type MiniappSpaceView = {
     roles: string[];
     nowLine: string;
     coverRecent: string | null;
+    channels: MiniappChannelView[];
   };
   chapters: MiniappChapter[];
   ending: {
@@ -343,15 +371,52 @@ function toAbsoluteUrl(url: string | null | undefined, siteOrigin: string): stri
 function serializeWork(w: Work): MiniappWorkView {
   const imageUrl = isDisplayableImage(w.image_url) ? w.image_url : null;
   const url = w.url?.trim() || null;
+  const wxName = url ? null : wechatName(w.title);
+  const wxArticle = isWechatArticleUrl(url);
+  const detected = !wxArticle && url ? detectPlatformFromUrl(url) : null;
+  const platformLabel = wxArticle
+    ? '公众号文章'
+    : wxName
+      ? '公众号'
+      : detected
+        ? CHANNEL_PLATFORM_META[detected].shortLabel
+        : null;
   return {
     id: w.id,
     title: w.title,
     desc: w.desc?.trim() || '',
     imageUrl,
     url,
-    verb: linkVerb(w.title),
-    wechatName: url ? null : wechatName(w.title),
+    verb: wxArticle ? '阅读文章' : linkVerb(w.title),
+    wechatName: wxName,
+    isWechatArticle: wxArticle,
+    platformLabel,
   };
+}
+
+function serializeChannels(edits?: SpaceEdits): MiniappChannelView[] {
+  return sanitizeChannelList(edits?.channels).map(ch => {
+    const meta = CHANNEL_PLATFORM_META[ch.platform];
+    const url = ch.url || null;
+    const qrUrl = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : null;
+    const channelsFinderId = ch.platform === 'wechat_channels' && isChannelsFinderId(ch.handle)
+      ? ch.handle
+      : null;
+    return {
+      id: ch.id,
+      platform: ch.platform,
+      platformLabel: meta.shortLabel,
+      displayName: cleanChannelDisplayName(ch.platform, ch.name),
+      name: ch.name,
+      handle: ch.handle || null,
+      note: ch.note,
+      url,
+      qrUrl,
+      isWechatArticle: isWechatArticleUrl(url),
+      channelsFinderId,
+      appHint: meta.appHint,
+    };
+  });
 }
 
 const TAG_STRIP_PREFIX =
@@ -672,13 +737,17 @@ export function serializeSpaceView(input: {
       topics,
       topicsLine: topics.join('、'),
       band,
-      learning: learning.map(it => ({
-        id: it.id,
-        kindLabel: LEARNING_KIND_LABEL[it.kind],
-        title: it.title,
-        note: it.note,
-        url: it.url?.trim() || null,
-      })),
+      learning: learning.map(it => {
+        const cleanUrl = it.url?.trim() || null;
+        return {
+          id: it.id,
+          kindLabel: LEARNING_KIND_LABEL[it.kind],
+          title: it.title,
+          note: it.note,
+          url: cleanUrl,
+          isWechatArticle: isWechatArticleUrl(cleanUrl),
+        };
+      }),
     };
   });
 
@@ -715,6 +784,7 @@ export function serializeSpaceView(input: {
       roles: roles.slice(0, 2),
       nowLine: showNow ? now : '',
       coverRecent,
+      channels: serializeChannels(edits),
     },
     chapters,
     ending: {

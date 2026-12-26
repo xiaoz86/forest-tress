@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { sanitizeChannelList } from '@/lib/space/channels';
 import {
   DEFAULT_ORDER, LEARNING_KIND_LABEL, LIMITS_EDIT, effectiveDraft, servicesFromDraft,
   type ChapterKey, type DraftBlock, type LearningItem, type LearningKind, type ServiceFormat, type ServiceItem,
@@ -42,6 +43,7 @@ export async function GET(request: NextRequest) {
  *   { op: 'learning', value: LearningItem[] }              —— 最近在读 / 在听 / 在看 / 在学
  *   { op: 'offerIntro', value: string }                    —— 支持区的开场文字
  *   { op: 'story', value: string }                         —— 一个生命故事
+ *   { op: 'channels', value: ChannelItem[] }               —— 自媒体与渠道矩阵（默认公开）
  */
 export async function PATCH(request: NextRequest) {
   const g = await gateHost(request.nextUrl.searchParams.get('id'));
@@ -180,6 +182,8 @@ export async function PATCH(request: NextRequest) {
       const text = clean(body.value, LIMITS_EDIT.story);
       if (text) edits.story = text;
       else delete edits.story;
+    } else if (op === 'channels') {
+      edits.channels = sanitizeChannelList(body.value);
     } else {
       problem = '不认识这个操作';
       return {};

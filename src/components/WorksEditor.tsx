@@ -44,6 +44,9 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
   const [url, setUrl] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [importedCoverUrl, setImportedCoverUrl] = useState<string | null>(null);
+  const [fetchingMeta, setFetchingMeta] = useState(false);
+  const [fetchHint, setFetchHint] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +69,9 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
     setFile(null);
     if (filePreview) URL.revokeObjectURL(filePreview);
     setFilePreview(null);
+    setImportedCoverUrl(null);
+    setFetchingMeta(false);
+    setFetchHint(null);
     setError(null);
   };
 
@@ -83,6 +89,41 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
     setOpen(true);
   };
 
+  const fetchLinkMeta = async () => {
+    const cleanUrl = url.trim();
+    if (!/^https:\/\//i.test(cleanUrl)) {
+      setError(t.error.badUrl);
+      return;
+    }
+    setFetchingMeta(true);
+    setFetchHint(null);
+    setError(null);
+    try {
+      const res = await fetch('/api/works/parse-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nodeId, url: cleanUrl }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFetchHint(json.message || t.field.fetchMetaFallback);
+        return;
+      }
+      if (!json.ok || !json.title) {
+        setFetchHint(t.field.fetchMetaFallback);
+        return;
+      }
+      setTitle(json.title);
+      if (!desc.trim() && json.desc) setDesc(json.desc);
+      if (!file && json.coverUrl) setImportedCoverUrl(json.coverUrl);
+      setFetchHint(t.field.fetchedMeta);
+    } catch {
+      setFetchHint(t.field.fetchMetaFallback);
+    } finally {
+      setFetchingMeta(false);
+    }
+  };
+
   const submit = async () => {
     if (!title.trim()) {
       setError(t.error.missingTitle);
@@ -92,6 +133,7 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
     setError(null);
     const fd = new FormData();
     if (file) fd.set('file', file);
+    else if (importedCoverUrl) fd.set('imageUrl', importedCoverUrl);
 
     try {
       let res: Response;
@@ -194,6 +236,31 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
             {editingId ? t.editTitle : t.newTitle}
           </div>
           <div className="grid gap-3">
+            <Field label={t.field.url}>
+              <div className="flex items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+                <input
+                  value={url}
+                  onChange={(e) => {
+                    setUrl(e.target.value);
+                    if (fetchHint) setFetchHint(null);
+                  }}
+                  placeholder="https://mp.weixin.qq.com/s/..."
+                  className="min-w-0 flex-1 rounded-md border border-black/[0.1] bg-[#fafaf7] px-3 py-2 text-[14px] focus:outline-none focus:border-forest-mid"
+                />
+                <button
+                  type="button"
+                  onClick={fetchLinkMeta}
+                  disabled={fetchingMeta || submitting || !/^https:\/\//i.test(url.trim())}
+                  className="shrink-0 rounded-md border border-forest-mid/30 bg-[#f2f6ef] px-3 py-2 text-[12.5px] font-medium text-forest-deep hover:bg-[#e5eee0] disabled:opacity-45 transition-colors"
+                >
+                  {fetchingMeta ? t.field.fetchingMeta : t.field.fetchMeta}
+                </button>
+              </div>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-text-light">
+                {fetchHint || t.field.importHint}
+              </p>
+            </Field>
+
             <Field label={t.field.title}>
               <input
                 value={title}
@@ -215,15 +282,6 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
               />
             </Field>
 
-            <Field label={t.field.url}>
-              <input
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://mp.weixin.qq.com/s/..."
-                className="w-full rounded-md border border-black/[0.1] bg-[#fafaf7] px-3 py-2 text-[14px] focus:outline-none focus:border-forest-mid"
-              />
-            </Field>
-
             <Field label={editingId ? t.field.coverEdit : t.field.coverNew}>
               <div className="flex items-center gap-3">
                 <button
@@ -231,12 +289,12 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
                   onClick={() => fileRef.current?.click()}
                   className="text-[13px] px-3 py-2 rounded-md border border-black/[0.1] bg-white hover:bg-[#fafaf7]"
                 >
-                  {file ? t.field.replace : t.field.pick}
+                  {file || importedCoverUrl ? t.field.replace : t.field.pick}
                 </button>
-                {filePreview && (
+                {(filePreview || importedCoverUrl) && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={filePreview}
+                    src={filePreview || importedCoverUrl!}
                     alt={t.field.previewAlt}
                     className="w-12 h-12 rounded object-cover ring-1 ring-black/[0.08]"
                   />
@@ -255,6 +313,7 @@ export default function WorksEditor({ nodeId, works, mode, locale }: Props) {
                 onChange={(e) => {
                   const f = e.target.files?.[0] || null;
                   setFile(f);
+                  if (f) setImportedCoverUrl(null);
                   if (filePreview) URL.revokeObjectURL(filePreview);
                   setFilePreview(f ? URL.createObjectURL(f) : null);
                   e.target.value = '';

@@ -42,6 +42,21 @@
         <text wx:for="{{space.cover.roles}}" wx:key="*this" class="sp-role-pill">{{item}}</text>
       </view>
 
+      <!-- 首屏自媒体渠道矩阵（公众号 / 视频号 / 小红书 / 小宇宙等） -->
+      <view wx:if="{{space.cover.channels && space.cover.channels.length > 0}}" class="sp-channels">
+        <view
+          wx:for="{{space.cover.channels}}"
+          wx:key="id"
+          class="sp-ch-pill"
+          data-index="{{index}}"
+          bindtap="onTapChannel"
+        >
+          <text class="sp-ch-tag">{{item.platformLabel}}</text>
+          <text class="sp-ch-name">{{item.displayName}}</text>
+          <text class="sp-ch-arrow">{{item.qrUrl ? '码' : '↗'}}</text>
+        </view>
+      </view>
+
       <view wx:if="{{space.cover.coverRecent}}" class="sp-recent">
         <text class="sp-recent-label">最近的一笔</text>
         <text class="sp-recent-text">{{space.cover.coverRecent}}</text>
@@ -97,20 +112,48 @@
 
         <view wx:if="{{item.longTerm.length > 0}}" class="sp-block">
           <text class="sp-lead">我也在长期做这些——</text>
-          <view wx:for="{{item.longTerm}}" wx:for-item="w" wx:key="id" class="sp-entry-card">
+          <view
+            wx:for="{{item.longTerm}}"
+            wx:for-item="w"
+            wx:key="id"
+            class="sp-entry-card"
+            data-url="{{w.url || ''}}"
+            data-title="{{w.title}}"
+            data-img="{{w.imageUrl || ''}}"
+            data-wechat="{{w.wechatName || ''}}"
+            data-wxarticle="{{w.isWechatArticle ? '1' : ''}}"
+            data-platform="{{w.platformLabel || ''}}"
+            bindtap="onTapWork"
+          >
             <text class="sp-entry-t">{{w.title}}</text>
             <text wx:if="{{w.desc}}" class="sp-entry-d">{{w.desc}}</text>
-            <text wx:if="{{w.url}}" class="sp-action-link" data-value="{{w.url}}" data-label="已复制介绍链接" bindtap="onCopyText">复制介绍链接 →</text>
-            <text wx:elif="{{w.wechatName}}" class="sp-wx-note" data-value="{{w.wechatName}}" data-label="已复制公众号名" bindtap="onCopyText">微信搜「{{w.wechatName}}」（点击复制）</text>
+            <text wx:if="{{w.isWechatArticle && w.url}}" class="sp-action-link">阅读公众号文章 ↗</text>
+            <text wx:elif="{{w.url}}" class="sp-action-link">{{w.platformLabel ? '前往' + w.platformLabel : '查看链接'}} ↗</text>
+            <text wx:elif="{{w.wechatName}}" class="sp-wx-note">微信搜「{{w.wechatName}}」{{w.imageUrl ? '或长按海报识别' : '（点击复制）'}}</text>
           </view>
         </view>
 
         <view wx:if="{{item.activities.length > 0}}" class="sp-block">
           <text class="sp-lead">我的活动与共创——</text>
-          <view wx:for="{{item.activities}}" wx:for-item="act" wx:key="id" class="sp-entry-card">
-            <image wx:if="{{act.imageUrl}}" class="sp-entry-img" src="{{act.imageUrl}}" mode="aspectFill" data-src="{{act.imageUrl}}" bindtap="onPreviewImage" />
+          <view
+            wx:for="{{item.activities}}"
+            wx:for-item="act"
+            wx:key="id"
+            class="sp-entry-card"
+            data-url="{{act.url || ''}}"
+            data-title="{{act.title}}"
+            data-img="{{act.imageUrl || ''}}"
+            data-wechat="{{act.wechatName || ''}}"
+            data-wxarticle="{{act.isWechatArticle ? '1' : ''}}"
+            data-platform="{{act.platformLabel || ''}}"
+            bindtap="onTapWork"
+          >
+            <image wx:if="{{act.imageUrl}}" class="sp-entry-img" src="{{act.imageUrl}}" mode="aspectFill" />
             <text class="sp-entry-t">{{act.title}}</text>
             <text wx:if="{{act.desc}}" class="sp-entry-d">{{act.desc}}</text>
+            <text wx:if="{{act.isWechatArticle && act.url}}" class="sp-action-link">阅读公众号文章 ↗</text>
+            <text wx:elif="{{act.url}}" class="sp-action-link">{{act.platformLabel ? '前往' + act.platformLabel : '查看介绍'}} ↗</text>
+            <text wx:elif="{{act.wechatName}}" class="sp-wx-note">微信搜「{{act.wechatName}}」{{act.imageUrl ? '或长按海报识别' : '（点击复制）'}}</text>
           </view>
         </view>
       </view>
@@ -170,25 +213,53 @@
         </view>
 
         <view wx:if="{{item.plates.length > 0}}" class="sp-plates">
-          <view wx:for="{{item.plates}}" wx:for-item="p" wx:key="id" class="sp-plate">
-            <image wx:if="{{p.imageUrl}}" class="sp-plate-img" src="{{p.imageUrl}}" mode="aspectFill" data-src="{{p.imageUrl}}" bindtap="onPreviewImage" />
+          <view
+            wx:for="{{item.plates}}"
+            wx:for-item="p"
+            wx:key="id"
+            class="sp-plate"
+            data-url="{{p.url || ''}}"
+            data-title="{{p.title}}"
+            data-img="{{p.imageUrl || ''}}"
+            data-wechat="{{p.wechatName || ''}}"
+            data-wxarticle="{{p.isWechatArticle ? '1' : ''}}"
+            data-platform="{{p.platformLabel || ''}}"
+            bindtap="onTapWork"
+          >
+            <image wx:if="{{p.imageUrl}}" class="sp-plate-img" src="{{p.imageUrl}}" mode="aspectFill" />
             <view class="sp-plate-body">
               <text class="sp-plate-t">{{p.title}}</text>
               <text wx:if="{{p.desc}}" class="sp-plate-d">{{p.desc}}</text>
-              <text wx:if="{{p.url}}" class="sp-action-link" data-value="{{p.url}}" data-label="已复制作品链接" bindtap="onCopyText">复制链接去看 →</text>
-              <text wx:elif="{{p.wechatName}}" class="sp-wx-note" data-value="{{p.wechatName}}" data-label="已复制公众号名" bindtap="onCopyText">在微信里搜「{{p.wechatName}}」（点击复制）</text>
+              <text wx:if="{{p.isWechatArticle && p.url}}" class="sp-action-link">阅读公众号文章 ↗</text>
+              <text wx:elif="{{p.url}}" class="sp-action-link">{{p.platformLabel ? '前往' + p.platformLabel : '查看链接'}} ↗</text>
+              <text wx:elif="{{p.wechatName}}" class="sp-wx-note">{{p.imageUrl ? '查看二维码或搜「' + p.wechatName + '」' : '在微信里搜「' + p.wechatName + '」（点击复制）'}}</text>
+              <text wx:elif="{{p.imageUrl}}" class="sp-action-link">查看长图 / 二维码</text>
             </view>
           </view>
         </view>
 
         <view wx:if="{{item.elsewhere.length > 0}}" class="sp-block">
-          <view wx:for="{{item.elsewhere}}" wx:for-item="w" wx:key="id" class="sp-else-row">
+          <view
+            wx:for="{{item.elsewhere}}"
+            wx:for-item="w"
+            wx:key="id"
+            class="sp-else-row"
+            data-url="{{w.url || ''}}"
+            data-title="{{w.title}}"
+            data-img="{{w.imageUrl || ''}}"
+            data-wechat="{{w.wechatName || ''}}"
+            data-wxarticle="{{w.isWechatArticle ? '1' : ''}}"
+            data-platform="{{w.platformLabel || ''}}"
+            bindtap="onTapWork"
+          >
             <view class="sp-else-main">
               <text class="sp-else-t">{{w.title}}</text>
               <text wx:if="{{w.desc}}" class="sp-else-d">{{w.desc}}</text>
             </view>
-            <text wx:if="{{w.url}}" class="sp-else-v" data-value="{{w.url}}" data-label="已复制链接" bindtap="onCopyText">{{w.verb}}</text>
-            <text wx:elif="{{w.wechatName}}" class="sp-else-v" data-value="{{w.wechatName}}" data-label="已复制公众号名" bindtap="onCopyText">搜公众号</text>
+            <text wx:if="{{w.isWechatArticle && w.url}}" class="sp-else-v">读文章 ↗</text>
+            <text wx:elif="{{w.url}}" class="sp-else-v">{{w.verb || '去看看'}} ↗</text>
+            <text wx:elif="{{w.wechatName}}" class="sp-else-v">{{w.imageUrl ? '扫码关注' : '搜公众号'}}</text>
+            <text wx:elif="{{w.imageUrl}}" class="sp-else-v">看图</text>
           </view>
         </view>
 
@@ -205,10 +276,19 @@
 
         <view wx:if="{{item.learning.length > 0}}" class="sp-block">
           <text class="sp-lead">最近在读、在听、在学——</text>
-          <view wx:for="{{item.learning}}" wx:for-item="it" wx:key="id" class="sp-learn-row">
+          <view
+            wx:for="{{item.learning}}"
+            wx:for-item="it"
+            wx:key="id"
+            class="sp-learn-row"
+            data-url="{{it.url || ''}}"
+            data-title="{{it.title}}"
+            data-wxarticle="{{it.isWechatArticle ? '1' : ''}}"
+            bindtap="onTapLearning"
+          >
             <text class="sp-learn-k">{{it.kindLabel}}</text>
             <view class="sp-learn-b">
-              <text class="sp-learn-t">{{it.title}}</text>
+              <text class="sp-learn-t">{{it.title}}{{it.url ? ' ↗' : ''}}</text>
               <text wx:if="{{it.note}}" class="sp-learn-n">{{it.note}}</text>
             </view>
           </view>
@@ -261,5 +341,49 @@
     </view>
 
     <text class="sp-colophon">在附近森林生长{{space.cover.city ? ' · 写于' + space.cover.city : ''}} · 版式：{{space.themeName}}</text>
+  </view>
+
+  <!-- ══ 自媒体名片底部抽屉（支持长按识别公众号/视频号二维码 + 一键直开代表文章） ══ -->
+  <view wx:if="{{activeChannel}}" class="sp-sheet-mask" bindtap="onCloseChannelSheet">
+    <view class="sp-channel-modal" catchtap="onNoop">
+      <view class="sp-cm-head">
+        <text class="sp-cm-tag">{{activeChannel.platformLabel}}</text>
+        <text class="sp-cm-close" bindtap="onCloseChannelSheet">×</text>
+      </view>
+      <text class="sp-cm-title">{{activeChannel.name}}</text>
+      <text wx:if="{{activeChannel.note}}" class="sp-cm-note">{{activeChannel.note}}</text>
+
+      <view wx:if="{{activeChannel.qrUrl}}" class="sp-cm-qr-box">
+        <image
+          class="sp-cm-qr"
+          src="{{activeChannel.qrUrl}}"
+          mode="widthFix"
+          show-menu-by-longpress="{{true}}"
+          data-src="{{activeChannel.qrUrl}}"
+          bindtap="onPreviewImage"
+        />
+        <text class="sp-cm-qr-tip" wx:if="{{activeChannel.platform === 'wechat_mp'}}">长按上方二维码 → 点击「前往图中包含的公众号」即可直接关注</text>
+        <text class="sp-cm-qr-tip" wx:elif="{{activeChannel.platform === 'wechat_channels'}}">长按上方二维码 → 点击「前往图中包含的视频号」即可直达主页</text>
+        <text class="sp-cm-qr-tip" wx:else>长按二维码可识别或保存图片（点击可放大）</text>
+      </view>
+
+      <view class="sp-cm-acts">
+        <button
+          wx:if="{{activeChannel.isWechatArticle && activeChannel.url}}"
+          class="sp-cm-btn sp-cm-btn--main"
+          bindtap="onOpenActiveChannelArticle"
+        >直接阅读公众号代表文章 ↗</button>
+        <button
+          class="sp-cm-btn {{activeChannel.isWechatArticle && activeChannel.url ? '' : 'sp-cm-btn--main'}}"
+          bindtap="onCopyActiveChannelHandle"
+        >{{activeChannel.copyLabel}}</button>
+        <button
+          wx:if="{{!activeChannel.isWechatArticle && activeChannel.url}}"
+          class="sp-cm-btn"
+          bindtap="onCopyActiveChannelUrl"
+        >复制{{activeChannel.platformLabel}}主页链接</button>
+      </view>
+      <text class="sp-cm-hint">{{activeChannel.appHint}}</text>
+    </view>
   </view>
 </view>

@@ -11,10 +11,13 @@ import {
   isDisplayableImage, linkVerb, nameScale, pickPathTitle, splitCredentials, visualLen,
 } from '@/lib/space/story';
 import { tokensToStyle, type SpaceTheme } from '@/lib/space/themes';
+import ChannelBar from '@/components/space/ChannelBar';
+import ChannelsEditor from '@/components/space/edit/ChannelsEditor';
 import {
   CoverFocus, CoverRecentEditor, LearningEditor, OfferIntroEditor, OrderEditor, OriginalLink, RolesEditor, ServicesEditor, StoryEditor, TaglineEditor,
   ValuesEditor, WorksEditor,
 } from '@/components/space/edit/EditKit';
+import type { ChannelItem } from '@/lib/space/channels';
 import NotMe from '@/components/space/tune/NotMe';
 import WorkPeek from '@/components/space/WorkPeek';
 import { CopyLink } from '@/components/space/interact/RegistrationActions';
@@ -59,8 +62,8 @@ type Props = {
   hasEvents: boolean;
   /** AI 起稿和本人编辑合成后「现在显示的」（见 edits.ts）；还没有画像时为 null */
   eff: Effective | null;
-  /** 只属于网站的内容：章节顺序、照片焦点、最近在读在听、一个生命故事 */
-  extras: { order: ChapterKey[]; cover: { x: number; y: number } | null; learning: LearningItem[]; story: string; offerIntro?: string; coverRecent?: { text: string; visible: boolean } };
+  /** 只属于网站的内容：章节顺序、照片焦点、最近在读在听、一个生命故事、自媒体渠道矩阵 */
+  extras: { order: ChapterKey[]; cover: { x: number; y: number } | null; learning: LearningItem[]; story: string; offerIntro?: string; coverRecent?: { text: string; visible: boolean }; channels?: ChannelItem[] };
   /** 编辑模式（只给本人）：每一块旁边出现编辑控件 */
   editing: boolean;
   /** 本人在调风格：每一块角上放「这不像我」 */
@@ -520,7 +523,7 @@ export default function SpaceSite({
           {lifeHas && <Vis on={marks} tone={audTone.knowing}>生活：{audLabel.knowing}</Vis>}
           {tuning && <NotMe block="path" label={`「${pathLabel}」`} />}
         </ChapterMark>
-        {visible.path && <>{worksEl}{elsewhereEl}{worksEditor}</>}
+        {visible.path && <>{worksEl}{elsewhereEl}{worksEditor}{editing && works.length === 0 && <OriginalLink memberId={memberId} what="作品与公众号代表文章" />}</>}
         {lifeHas && <div className="sp-block">
           <h3 className="sp-life-title">工作之外的我</h3>
           {interestsEl}
@@ -665,6 +668,8 @@ export default function SpaceSite({
             )}
             {editing && <RolesEditor memberId={memberId} mark={mark('roles')} value={roles} />}
             {editing && <OriginalLink memberId={memberId} what="「正在做」和城市" />}
+            <ChannelBar channels={extras.channels ?? []} variant="space" />
+            {editing && <ChannelsEditor memberId={memberId} value={extras.channels ?? []} variant="space" />}
             {contactAction && <a className="sp-btn sp-cover-consult" href={contactAction.href}>咨询</a>}
           </div>
           {(editing || (extras.coverRecent?.visible && extras.coverRecent.text)) && (

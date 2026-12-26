@@ -9,6 +9,9 @@ import AvatarUploader from '@/components/AvatarUploader';
 import RelationNetwork from '@/components/RelationNetwork';
 import WorksCarousel from '@/components/WorksCarousel';
 import WorksEditor from '@/components/WorksEditor';
+import ChannelBar from '@/components/space/ChannelBar';
+import ChannelsEditor from '@/components/space/edit/ChannelsEditor';
+import type { ChannelItem } from '@/lib/space/channels';
 import AIRecommendations from '@/components/AIRecommendations';
 import ProfileEditor from '@/components/ProfileEditor';
 import PhilMemoriesManager from '@/components/PhilMemoriesManager';
@@ -91,20 +94,25 @@ export default async function CreatorDetail({ params }: Props) {
     ? me.ai_recommendations
     : [];
 
-  // 「我的网站空间」那张卡：只给本人和管理员。读不到空间（比如线上还没有这份存储）就不显示
+  // 自媒体渠道矩阵默认公开；「我的网站空间」那张卡只给本人和管理员
+  let channels: ChannelItem[] = [];
   let space: { published: boolean; href: string; ready: boolean; pending: number; shortUrl: string | null } | null = null;
-  if ((isOwner || isAdmin) && me.id) {
+  if (me.id) {
     try {
-      const [settings, rec] = await Promise.all([getSettings(me.id), readSpace(me.id)]);
-      space = {
-        published: settings.published,
-        href: settings.slug ? `/@${settings.slug}` : `/space/${me.id}`,
-        ready: !!rec.result,
-        pending: rec.result ? effectiveDraft(rec.result.draft, rec.edits).pending.length : 0,
-        shortUrl: settings.slug ? `${getSiteOrigin().replace(/^https?:\/\//, '')}/@${settings.slug}` : null,
-      };
-      // 还没有 AI 起稿（注册时没赶上）：本人来看资料页时在后台补上
-      if (!rec.result && isOwner) after(() => draftInBackground(me));
+      const rec = await readSpace(me.id);
+      channels = rec.edits?.channels ?? [];
+      if (isOwner || isAdmin) {
+        const settings = await getSettings(me.id);
+        space = {
+          published: settings.published,
+          href: settings.slug ? `/@${settings.slug}` : `/space/${me.id}`,
+          ready: !!rec.result,
+          pending: rec.result ? effectiveDraft(rec.result.draft, rec.edits).pending.length : 0,
+          shortUrl: settings.slug ? `${getSiteOrigin().replace(/^https?:\/\//, '')}/@${settings.slug}` : null,
+        };
+        // 还没有 AI 起稿（注册时没赶上）：本人来看资料页时在后台补上
+        if (!rec.result && isOwner) after(() => draftInBackground(me));
+      }
     } catch (err) {
       console.error('[creators] space entry unavailable', err);
     }
@@ -195,6 +203,9 @@ export default async function CreatorDetail({ params }: Props) {
               ))}
             </div>
           )}
+
+          {/* 自媒体渠道矩阵（默认公开） */}
+          <ChannelBar channels={channels} variant="creator" />
         </div>
       </header>
 
@@ -211,6 +222,9 @@ export default async function CreatorDetail({ params }: Props) {
             <div className="mb-10 max-md:mb-7">
               <PhilMemoriesManager locale={locale} />
             </div>
+          )}
+          {canEditWorks && me.id && (
+            <ChannelsEditor memberId={me.id} value={channels} variant="creator" />
           )}
           <div className="space-y-12 max-md:space-y-9">
             <Section label={t.section.doing} body={me.doing} />

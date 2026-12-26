@@ -8,6 +8,7 @@
  *
  * 前后端都能用，不引任何服务端依赖（类型从 portrait.ts 引入，编译后会被擦掉）。
  */
+import type { ChannelItem } from './channels.ts';
 import type { SpaceDraft, WorkKind } from './portrait';
 
 export type DraftBlock = 'tagline' | 'roles' | 'values' | 'services' | 'works';
@@ -79,6 +80,8 @@ export type SpaceEdits = {
   offerIntro?: string;
   /** 一个对我很重要的生命故事（放在种子层，可见性跟「心里的种子」一样） */
   story?: string;
+  /** 本人公开的自媒体与渠道矩阵（公众号 / 视频号 / 小红书 / 小宇宙等），默认公开 */
+  channels?: ChannelItem[];
   updatedAt?: string;
 };
 

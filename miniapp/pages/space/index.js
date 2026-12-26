@@ -12,6 +12,19 @@ const MODE_LABELS = {
   both: '线上与线下',
 };
 
+function buildChannelModalData(ch) {
+  const isSph = ch.platform === 'wechat_channels' && /^sph/i.test(ch.handle || '');
+  const copyValue = (ch.handle && !isSph) ? ch.handle : ch.name;
+  const copyLabel = (ch.handle && !isSph)
+    ? `复制账号：${ch.handle}`
+    : `复制${ch.platformLabel}名称`;
+  return {
+    ...ch,
+    copyValue,
+    copyLabel,
+  };
+}
+
 Page({
   data: {
     slugOrId: '',
@@ -20,6 +33,7 @@ Page({
     space: null,
     themeStyle: themeVarsStyle(DEFAULT_THEME),
     expandedMap: {},
+    activeChannel: null,
   },
 
   onLoad(options) {
@@ -63,7 +77,12 @@ Page({
         return { ...ch, events };
       });
 
-      const hydrated = { ...space, chapters };
+      const channels = Array.isArray(space.cover.channels) ? space.cover.channels : [];
+      const hydrated = {
+        ...space,
+        cover: { ...space.cover, channels },
+        chapters,
+      };
       const theme = space.theme || DEFAULT_THEME;
       const rawNavBg = theme.cover === 'dark' ? theme.sheet : theme.bg;
       const navBg = /^#[0-9a-fA-F]{6}$/.test(rawNavBg || '') ? rawNavBg : '#f5f1e8';
@@ -123,6 +142,157 @@ Page({
     const { src } = e.currentTarget.dataset;
     if (!src) return;
     wx.previewImage({ urls: [src], current: src });
+  },
+
+  onNoop() {},
+
+  copyWithGuide(value, title, modalTitle, content) {
+    wx.setClipboardData({
+      data: String(value),
+      success() {
+        wx.showModal({
+          title: modalTitle || '已复制',
+          content: content || `${title || ''}\n已复制到剪贴板。`,
+          showCancel: false,
+          confirmText: '知道了',
+        });
+      },
+    });
+  },
+
+  openWechatArticle(url, title) {
+    if (!url) return;
+    if (typeof wx.openOfficialAccountArticle === 'function') {
+      wx.openOfficialAccountArticle({
+        url,
+        fail: () => {
+          this.copyWithGuide(
+            url,
+            title,
+            '已复制公众号文章链接',
+            '当前微信版本暂未直接拉起文章。已复制链接，可粘贴到任意微信聊天框打开阅读。',
+          );
+        },
+      });
+      return;
+    }
+    this.copyWithGuide(
+      url,
+      title,
+      '已复制公众号文章链接',
+      '当前微信版本暂不支持小程序内直开公众号文章。已复制链接，粘贴到微信聊天框即可打开。',
+    );
+  },
+
+  onTapChannel(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    const channels = (this.data.space && this.data.space.cover && this.data.space.cover.channels) || [];
+    const ch = channels[idx];
+    if (!ch) return;
+    // 视频号双轨：同主体/关联号直接拉起原生主页，非同主体自动滑出二维码名片抽屉零报错兜底
+    if (ch.platform === 'wechat_channels' && ch.channelsFinderId && typeof wx.openChannelsUserProfile === 'function') {
+      wx.openChannelsUserProfile({
+        finderUserName: ch.channelsFinderId,
+        fail: () => {
+          this.setData({ activeChannel: buildChannelModalData(ch) });
+        },
+      });
+      return;
+    }
+    // 无二维码但有公众号代表文章链接：一键原生打开阅读
+    if (!ch.qrUrl && ch.isWechatArticle && ch.url) {
+      this.openWechatArticle(ch.url, ch.name);
+      return;
+    }
+    this.setData({ activeChannel: buildChannelModalData(ch) });
+  },
+
+  onCloseChannelSheet() {
+    this.setData({ activeChannel: null });
+  },
+
+  onOpenActiveChannelArticle() {
+    const ch = this.data.activeChannel;
+    if (!ch || !ch.url) return;
+    this.openWechatArticle(ch.url, ch.name);
+  },
+
+  onCopyActiveChannelHandle() {
+    const ch = this.data.activeChannel;
+    if (!ch || !ch.copyValue) return;
+    wx.setClipboardData({
+      data: String(ch.copyValue),
+      success() {
+        wx.showToast({ title: '已复制', icon: 'success' });
+      },
+    });
+  },
+
+  onCopyActiveChannelUrl() {
+    const ch = this.data.activeChannel;
+    if (!ch || !ch.url) return;
+    this.copyWithGuide(ch.url, ch.name, `已复制${ch.platformLabel}链接`, ch.appHint || '请切到对应 App 或浏览器粘贴打开。');
+  },
+
+  onTapWork(e) {
+    const ds = e.currentTarget.dataset || {};
+    const url = String(ds.url || '').trim();
+    const title = String(ds.title || '').trim();
+    const img = String(ds.img || '').trim();
+    const wechat = String(ds.wechat || '').trim();
+    const isWxArticle = ds.wxarticle === '1';
+    const platform = String(ds.platform || '').trim();
+
+    if (isWxArticle && url) {
+      this.openWechatArticle(url, title);
+      return;
+    }
+    if (!url && wechat) {
+      if (img) {
+        this.setData({
+          activeChannel: buildChannelModalData({
+            id: `wx_${title}`,
+            platform: 'wechat_mp',
+            platformLabel: '公众号',
+            displayName: wechat,
+            name: wechat,
+            handle: null,
+            note: title,
+            url: null,
+            qrUrl: img,
+            isWechatArticle: false,
+            channelsFinderId: null,
+            appHint: '长按上方海报二维码可直达公众号，或复制名称在微信顶部「搜一搜」关注。',
+          }),
+        });
+        return;
+      }
+      this.copyWithGuide(wechat, title, '已复制公众号名称', `已复制「${wechat}」，回到微信顶部「搜一搜」粘贴即可关注。`);
+      return;
+    }
+    if (url) {
+      const hint = platform
+        ? `微信内无法直接打开外部平台链接。已复制${platform}链接，请切到${platform} App 或手机浏览器打开。`
+        : '微信内暂不支持直接打开外部网页。已为你复制链接，切到手机浏览器粘贴即可打开。';
+      this.copyWithGuide(url, title, `已复制${platform || '作品'}链接`, `${title}\n${hint}`);
+      return;
+    }
+    if (img) {
+      wx.previewImage({ urls: [img], current: img });
+    }
+  },
+
+  onTapLearning(e) {
+    const ds = e.currentTarget.dataset || {};
+    const url = String(ds.url || '').trim();
+    const title = String(ds.title || '').trim();
+    const isWxArticle = ds.wxarticle === '1';
+    if (!url) return;
+    if (isWxArticle) {
+      this.openWechatArticle(url, title);
+      return;
+    }
+    this.copyWithGuide(url, title, '已复制推荐链接', `${title}\n已复制到剪贴板，可在浏览器或对应 App 中打开。`);
   },
 
   onBackCreators() {

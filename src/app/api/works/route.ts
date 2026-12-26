@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { isAdminId } from '@/lib/admin';
 import { getAuthenticatedMemberId } from '@/lib/session';
+import { canOptimize } from '@/lib/space/image';
 import type { Work } from '@/lib/supabase';
 
 const BUCKET = 'works';
@@ -25,6 +26,16 @@ function trimOr(value: FormDataEntryValue | null, max: number): string {
   if (typeof value !== 'string') return '';
   const t = value.trim();
   return t.length > max ? t.slice(0, max) : t;
+}
+
+function isOwnWorksBucketUrl(url: string, nodeId: string): boolean {
+  if (!canOptimize(url)) return false;
+  try {
+    const u = new URL(url);
+    return u.pathname.startsWith(`/storage/v1/object/public/${BUCKET}/${nodeId.toLowerCase()}/`);
+  } catch {
+    return false;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -82,8 +93,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'too-many-works' }, { status: 400 });
   }
 
-  // 2) 可选封面图上传
+  // 2) 可选封面图上传（或沿用本站 works 桶内已转存的公众号封面图）
   let imageUrl: string | undefined;
+  const presetImageUrl = trimOr(form.get('imageUrl'), 1000);
   if (file instanceof File && file.size > 0) {
     if (!ALLOWED_MIME.has(file.type)) {
       return NextResponse.json({ error: 'bad-file-type' }, { status: 400 });
@@ -118,6 +130,8 @@ export async function POST(request: NextRequest) {
     }
     const { data: pub } = sb.storage.from(BUCKET).getPublicUrl(path);
     imageUrl = pub.publicUrl;
+  } else if (presetImageUrl && isOwnWorksBucketUrl(presetImageUrl, nodeId)) {
+    imageUrl = presetImageUrl;
   }
 
   const work: Work = {
@@ -266,6 +280,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   let oldImageToCleanup: string | undefined;
+  const presetImageUrl = trimOr(form.get('imageUrl'), 1000);
   const file = form.get('file');
   if (file instanceof File && file.size > 0) {
     if (!ALLOWED_MIME.has(file.type)) {
@@ -301,6 +316,9 @@ export async function PATCH(request: NextRequest) {
     }
     const { data: pub } = sb.storage.from(BUCKET).getPublicUrl(path);
     patch.image_url = pub.publicUrl;
+    oldImageToCleanup = current.image_url;
+  } else if (presetImageUrl && isOwnWorksBucketUrl(presetImageUrl, nodeId) && presetImageUrl !== current.image_url) {
+    patch.image_url = presetImageUrl;
     oldImageToCleanup = current.image_url;
   }
 

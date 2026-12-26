@@ -361,7 +361,7 @@ export function WorksEditor({ memberId, mark, works, split }: {
       onHide={() => s.run({ op: 'hide', block: 'works' })}
       onReset={() => s.run({ op: 'reset', block: 'works' })}>
       <div className="ek-form">
-        <p className="ek-hint">每件作品放在哪一组。作品本身（标题、图片、介绍）在资料页的「作品」里改。</p>
+        <p className="ek-hint">每件作品放在哪一组。作品本身（标题、图片、介绍）在资料页的「作品」里改，支持粘贴公众号文章链接一键导入标题与封面。</p>
         {works.map(w => (
           <label key={w.id} className="ek-work">
             <span>{w.title}</span>
