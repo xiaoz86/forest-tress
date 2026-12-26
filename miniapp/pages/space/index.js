@@ -14,40 +14,46 @@ const MODE_LABELS = {
 
 function buildChannelModalData(ch) {
   const isSph = ch.platform === 'wechat_channels' && /^sph/i.test(ch.handle || '');
-  const copyValue = (ch.handle && !isSph) ? ch.handle : ch.name;
+  const copyValue = (ch.handle && !isSph) ? ch.handle : ch.displayName || ch.name;
   const copyLabel = (ch.handle && !isSph)
     ? `复制账号：${ch.handle}`
     : `复制${ch.platformLabel}名称`;
+  let linkLabel = `复制${ch.platformLabel}链接`;
+  if (ch.isWechatArticle) linkLabel = articleActionLabel();
+  else if (ch.platform === 'xiaoyuzhou') linkLabel = '复制收听链接';
+  else if (ch.platform === 'website') linkLabel = '复制网址';
   return {
     ...ch,
     copyValue,
     copyLabel,
+    linkLabel,
   };
+}
+
+function canOpenVideoChannel(ch) {
+  return ch.platform === 'wechat_channels' && ch.channelsFinderId && typeof wx.openChannelsUserProfile === 'function';
+}
+
+function articleActionLabel() {
+  return typeof wx.openOfficialAccountArticle === 'function' ? '读代表文章' : '复制文章链接';
+}
+
+function miniappChannelAction(ch) {
+  if (canOpenVideoChannel(ch)) return '看视频号';
+  if (ch.qrUrl) return '查看二维码';
+  if (!ch.url) return '查看名片';
+  if (ch.isWechatArticle) return articleActionLabel();
+  return ch.platform === 'xiaoyuzhou' ? '获取收听链接' : '获取链接';
 }
 
 function hydrateChannels(rawChannels) {
   return (Array.isArray(rawChannels) ? rawChannels : []).map((ch) => ({
     ...ch,
-    actionLabel: ch.actionLabel || (ch.qrUrl
-      ? (ch.platform === 'xiaoyuzhou' ? '扫码收听' : ch.platform === 'wechat_channels' ? '扫码观看' : ch.platform === 'zsxq' ? '扫码加入' : '扫码关注')
-      : ch.isWechatArticle
-        ? '读代表文章 ↗'
-        : ch.url
-          ? (ch.platform === 'xiaoyuzhou' ? '去收听 ↗' : ch.platform === 'website' ? '访问网站 ↗' : '去看看 ↗')
-          : '查看名片'),
+    actionLabel: miniappChannelAction(ch),
+    appHint: !ch.qrUrl && (ch.platform === 'wechat_mp' || ch.platform === 'wechat_channels')
+      ? `复制后，在微信「搜一搜」中查找${ch.platformLabel}。`
+      : ch.appHint,
   }));
-}
-
-function buildChannelPlatformsLine(channels) {
-  const seen = {};
-  const labels = [];
-  for (let i = 0; i < channels.length; i++) {
-    const ch = channels[i];
-    if (!ch || seen[ch.platform]) continue;
-    seen[ch.platform] = true;
-    labels.push(ch.platformLabel || ch.name);
-  }
-  return labels.length > 4 ? `${labels.slice(0, 4).join(' · ')} 等` : labels.join(' · ');
 }
 
 Page({
@@ -104,11 +110,9 @@ Page({
         return { ...ch, events };
       });
 
-      const channels = hydrateChannels(space.cover.channels);
-      const channelPlatformsLine = space.cover.channelPlatformsLine || buildChannelPlatformsLine(channels);
       const hydrated = {
         ...space,
-        cover: { ...space.cover, channels, channelPlatformsLine },
+        cover: { ...space.cover, channels: hydrateChannels(space.cover.channels) },
         chapters,
       };
       const theme = space.theme || DEFAULT_THEME;
@@ -228,7 +232,7 @@ Page({
     const ch = channels[idx];
     if (!ch) return;
     // 视频号双轨：同主体/关联号直接拉起原生主页，非同主体自动滑出二维码名片抽屉零报错兜底
-    if (ch.platform === 'wechat_channels' && ch.channelsFinderId && typeof wx.openChannelsUserProfile === 'function') {
+    if (canOpenVideoChannel(ch)) {
       wx.openChannelsUserProfile({
         finderUserName: ch.channelsFinderId,
         fail: () => {

@@ -307,10 +307,11 @@ export default function SpaceSite({
   // 原文自己就在说「想找 / 希望找到」时，不再加「我也在找——」
   const seekingSaysIt = /^(我)?(也)?(想|希望|正在|一直在|在)?(寻找|找|链接|联结|认识|结识|遇见)/.test(seeking);
   const shownContacts = !!(contacts.wechat || contacts.email);
+  const hasChannels = !!extras.channels?.length;
   // 正文的联系入口和首屏的内容入口分开，支持区不链接回自己。
   const contactAction = slots.greet
     ? { href: '#greet', label: '打个招呼' }
-    : shownContacts ? { href: '#connect', label: '联系我' } : null;
+    : shownContacts ? { href: '#contact', label: '联系我' } : null;
   const knowingTitle = '关于我';
   const pathLabel = '作品与生活';
   const offerTitle = '如何支持到你';
@@ -703,11 +704,11 @@ export default function SpaceSite({
             {editing && <OriginalLink memberId={memberId} what="「正在做」和城市" />}
             {editing && (
               <p className="ek-orig">
-                <span>自媒体渠道矩阵放在页面末尾「尾声 · 连接区」展示</span>
+                <span>首屏只显示「在别处找到我」，完整账号展示在页尾</span>
                 <a href="#space-channels">去添加或修改 →</a>
               </p>
             )}
-            {(contactAction || (extras.channels?.length ?? 0) > 0) && (
+            {(contactAction || hasChannels) && (
               <div className="sp-cover-actions">
                 {contactAction && <a className="sp-btn sp-cover-consult" href={contactAction.href}>咨询</a>}
                 <ChannelBar channels={extras.channels ?? []} hostName={name} variant="cover-link" />
@@ -731,8 +732,12 @@ export default function SpaceSite({
         {!sparse && chapters.length > 1 && (
           <span className="sp-run-toc">
             {chapters.map(c => <a key={c.id} href={`#${c.id}`}>{c.title}</a>)}
-            <a href="#connect">关注与联系</a>
           </span>
+        )}
+        {(hasChannels || contactAction) && (
+          <a className="sp-run-contact" href={hasChannels ? '#channels' : contactAction?.href}>
+            {hasChannels ? (contactAction ? '关注与联系' : '关注我') : '联系我'}
+          </a>
         )}
       </nav>
 
@@ -814,7 +819,7 @@ export default function SpaceSite({
             </div>
           )}
           {shownContacts ? (
-            <div className="sp-contact">
+            <div className="sp-contact" id="contact">
               <p className="sp-end-k">想直接找我，也可以这样——</p>
               <dl>
                 {contacts.wechat && (

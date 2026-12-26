@@ -320,69 +320,45 @@ export function summarizeChannelPlatforms(channels: ChannelItem[], maxPlatforms 
   return labels.join(' · ');
 }
 
+export function shouldOpenChannelLink(
+  ch: Pick<ChannelItem, 'platform' | 'url'>,
+  hasDisplayableQr: boolean,
+): boolean {
+  return Boolean(ch.url) && (!hasDisplayableQr || ch.platform === 'xiaoyuzhou' || ch.platform === 'website');
+}
+
 /** 生成自然的右侧操作提示词（替代机械的「码 / ·」） */
 export function channelActionLabel(
   ch: Pick<ChannelItem, 'platform' | 'url'>,
   hasDisplayableQr: boolean,
 ): string {
+  if (shouldOpenChannelLink(ch, hasDisplayableQr)) {
+    if (ch.platform === 'xiaoyuzhou') return '去收听';
+    if (ch.platform === 'website') return '访问网站';
+    return isWechatArticleUrl(ch.url) ? '读代表文章' : '去看看';
+  }
   if (hasDisplayableQr) {
     if (ch.platform === 'xiaoyuzhou') return '扫码收听';
     if (ch.platform === 'wechat_channels') return '扫码观看';
     if (ch.platform === 'zsxq') return '扫码加入';
     return '扫码关注';
   }
-  if (isWechatArticleUrl(ch.url)) return '读代表文章 ↗';
-  if (ch.url) {
-    if (ch.platform === 'xiaoyuzhou') return '去收听 ↗';
-    if (ch.platform === 'website') return '访问网站 ↗';
-    return '去看看 ↗';
-  }
   return '查看名片';
 }
 
-const ALL_PREFIXES = [
-  '微信公众号', '公众号', '微信视频号', '视频号', '小红书',
-  '小宇宙播客', '小宇宙', '播客', 'bilibili', 'B站', 'b站', '哔哩哔哩',
-  '抖音', '知识星球', '星球', '个人网站', '独立站', '官网', '网站',
-];
-
-function normalizeWorkTitleForDedup(title: string): string {
-  const raw = title.trim();
-  const unwrap = (s: string) => {
-    const t = s.trim();
-    const pairs: [string, string][] = [['《', '》'], ['「', '」'], ['『', '』'], ['“', '”'], ['"', '"']];
-    for (const [l, r] of pairs) {
-      if (t.startsWith(l) && t.endsWith(r) && t.length > l.length + r.length) {
-        return t.slice(l.length, t.length - r.length).trim() || t;
-      }
-    }
-    return t;
-  };
-  for (const p of ALL_PREFIXES) {
-    const escaped = p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const m = new RegExp(`^${escaped}(?:\\s*[:：·\\-—]\\s*|\\s+)(.+)$`, 'i').exec(raw)
-      || new RegExp(`^${escaped}\\s*([《「『“"].+[》」』”"])$`, 'i').exec(raw);
-    if (m && m[1].trim()) return unwrap(m[1]).toLowerCase();
-  }
-  return unwrap(raw).toLowerCase();
-}
-
-/**
- * 判断旧的「在别处」条目是否已经配置进自媒体渠道矩阵（避免同一页重复出现两次）。
- * 单篇公众号代表作文章（isWechatArticleUrl）永不去重隐藏。
- */
+/** 只折叠带有同平台前缀的旧渠道条目，保留单篇文章和独立海报。 */
 export function isWorkDuplicatedByChannels(
-  work: { title: string; url?: string | null },
+  work: { title: string; url?: string | null; image_url?: string | null },
   channels: ChannelItem[],
 ): boolean {
-  if (!channels || channels.length === 0) return false;
-  if (isWechatArticleUrl(work.url)) return false;
-  const workNorm = normalizeWorkTitleForDedup(work.title);
-  if (!workNorm) return false;
-  const workUrl = (work.url || '').trim();
+  const title = work.title.trim();
+  const url = work.url?.trim();
+  const poster = work.image_url?.trim();
+  if (!title || !channels?.length || isWechatArticleUrl(url)) return false;
   return channels.some(ch => {
-    const chNorm = cleanChannelDisplayName(ch.platform, ch.name).toLowerCase();
-    if (!chNorm || chNorm !== workNorm) return false;
-    return !workUrl || workUrl === (ch.url || '').trim();
+    const name = cleanChannelDisplayName(ch.platform, title);
+    if (name === title || name.toLowerCase() !== cleanChannelDisplayName(ch.platform, ch.name).toLowerCase()) return false;
+    if (url) return url === ch.url;
+    return !poster || (poster === ch.qrUrl && !shouldOpenChannelLink(ch, true));
   });
 }

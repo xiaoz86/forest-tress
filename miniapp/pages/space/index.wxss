@@ -591,9 +591,8 @@
 .sp-cover-ch-entry {
   display: inline-flex;
   align-items: center;
-  gap: 8rpx;
-  margin-top: 24rpx;
-  padding: 10rpx 0;
+  min-height: 88rpx;
+  margin-top: 8rpx;
   color: var(--sheet-soft);
   font-size: 25rpx;
   line-height: 1.4;
@@ -604,8 +603,17 @@
   text-underline-offset: 6rpx;
 }
 
-.sp-cover-ch-arr {
-  font-size: 24rpx;
+.sp-ch-platform {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 10rpx;
+  min-width: 116rpx;
+}
+
+.sp-ch-icon {
+  width: 32rpx;
+  height: 32rpx;
 }
 
 .sp-end-channels {
@@ -613,7 +621,7 @@
 }
 
 .sp-end-ch-item {
-  padding: 18rpx 0;
+  padding: 24rpx 0;
   border-top: 1rpx solid rgba(128, 128, 128, 0.28);
 }
 
@@ -623,18 +631,18 @@
 
 .sp-end-ch-top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 14rpx;
 }
 
 .sp-end-ch-tag {
-  flex-shrink: 0;
-  min-width: 74rpx;
   font-size: 23rpx;
   opacity: 0.72;
 }
 
 .sp-end-ch-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 30rpx;
   font-weight: 500;
   line-height: 1.35;
@@ -645,7 +653,6 @@
   min-width: 24rpx;
   border-bottom: 1rpx dotted currentColor;
   opacity: 0.35;
-  transform: translateY(-6rpx);
 }
 
 .sp-end-ch-act {
@@ -656,7 +663,7 @@
 
 .sp-end-ch-note {
   display: block;
-  margin: 6rpx 0 0 88rpx;
+  margin: 6rpx 0 0 130rpx;
   font-size: 23rpx;
   line-height: 1.5;
   opacity: 0.68;
@@ -713,7 +720,8 @@
   font-size: 25rpx;
   font-weight: 500;
   color: var(--accent-text);
-  padding: 8rpx 4rpx;
+  line-height: 88rpx;
+  margin: -16rpx 0;
 }
 
 .sp-cm-subtag {
@@ -726,9 +734,10 @@
 }
 
 .sp-cm-close {
-  width: 56rpx;
-  height: 56rpx;
-  line-height: 52rpx;
+  width: 88rpx;
+  height: 88rpx;
+  margin: -16rpx -16rpx -16rpx 0;
+  line-height: 84rpx;
   text-align: center;
   font-size: 40rpx;
   color: var(--meta);
@@ -736,6 +745,7 @@
 
 .sp-cm-title {
   display: block;
+  overflow-wrap: anywhere;
   font-size: 36rpx;
   font-weight: 600;
   color: var(--ink);
@@ -755,14 +765,13 @@
 .sp-dir-item {
   display: flex;
   align-items: center;
-  gap: 18rpx;
-  padding: 24rpx 4rpx;
+  min-height: 88rpx;
+  gap: 14rpx;
+  padding: 24rpx 0;
   border-top: 1rpx solid var(--line);
 }
 
 .sp-dir-tag {
-  flex-shrink: 0;
-  min-width: 78rpx;
   font-size: 23rpx;
   font-weight: 500;
   color: var(--accent-text);
@@ -777,6 +786,7 @@
 }
 
 .sp-dir-name {
+  overflow-wrap: anywhere;
   font-size: 29rpx;
   font-weight: 500;
   color: var(--ink);
@@ -785,9 +795,11 @@
 .sp-dir-note {
   font-size: 22rpx;
   color: var(--meta);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .sp-dir-act {
@@ -838,8 +850,11 @@
 
 .sp-cm-btn {
   width: 100%;
-  height: 82rpx;
-  line-height: 82rpx;
+  min-height: 88rpx;
+  padding: 22rpx;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-radius: 999rpx;
   background-color: transparent;
   border: 2rpx solid var(--line);

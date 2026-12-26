@@ -1,12 +1,13 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import Image from 'next/image';
+import { useEffect, useRef, useState } from 'react';
 import {
   CHANNEL_PLATFORM_META,
   channelActionLabel,
   cleanChannelDisplayName,
   isWechatArticleUrl,
-  summarizeChannelPlatforms,
+  shouldOpenChannelLink,
   type ChannelItem,
 } from '@/lib/space/channels';
 import { isDisplayableImage } from '@/lib/space/story';
@@ -17,6 +18,11 @@ type Props = {
   hostName?: string;
 };
 
+// 平台标识取自 SVGLOGO（github.com/HeyHuazi/SVGLOGO），商标归各平台所有。
+function PlatformIcon({ platform }: { platform: ChannelItem['platform'] }) {
+  return <Image src={`/assets/channels/${platform}.png`} width={22} height={22} unoptimized alt="" className="shrink-0 rounded-md bg-white" />;
+}
+
 export default function ChannelBar({ channels, variant = 'ending-list', hostName }: Props) {
   const [view, setView] = useState<'none' | 'directory' | 'detail'>('none');
   const [active, setActive] = useState<ChannelItem | null>(null);
@@ -24,29 +30,32 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
   const [copied, setCopied] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  if (!channels || channels.length === 0) return null;
+  const showing = view !== 'none' && channels.length > 0;
 
-  const ensureOpen = () => {
-    const d = dialogRef.current;
-    if (d && typeof d.showModal === 'function' && !d.open) {
-      d.showModal();
-    }
-  };
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!showing || !dialog) return;
+    if (!dialog.open) dialog.showModal();
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => { root.style.overflow = overflow; };
+  }, [showing]);
 
-  const openDirectory = () => {
-    setCopied(false);
-    setActive(null);
-    setFromDir(false);
-    setView('directory');
-    ensureOpen();
-  };
+  if (!channels.length) return null;
 
   const openDetail = (ch: ChannelItem, openedFromDir: boolean) => {
+    if (typeof dialogRef.current?.showModal !== 'function') {
+      const href = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : ch.url;
+      if (href) window.location.assign(href);
+      else void copyText(ch.handle || ch.name);
+      return;
+    }
     setCopied(false);
     setActive(ch);
     setFromDir(openedFromDir);
     setView('detail');
-    ensureOpen();
+    if (dialogRef.current) dialogRef.current.scrollTop = 0;
   };
 
   const backToDirectory = () => {
@@ -95,67 +104,63 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
   };
 
   const isSpace = variant !== 'creator';
-  const platformsLine = summarizeChannelPlatforms(channels);
+  const renderRow = (ch: ChannelItem) => {
+    const directory = variant === 'cover-link';
+    const name = cleanChannelDisplayName(ch.platform, ch.name);
+    const qr = isDisplayableImage(ch.qrUrl);
+    const direct = shouldOpenChannelLink(ch, qr);
+    const row = (
+      <>
+        <span className="sp-ch-platform">
+          <PlatformIcon platform={ch.platform} />
+          {CHANNEL_PLATFORM_META[ch.platform].shortLabel}
+        </span>
+        <span className="sp-ch-name">{name}</span>
+        <span className="sp-ch-action">{channelActionLabel(ch, qr)}</span>
+      </>
+    );
+    return (
+      <li key={ch.id} className="sp-ch-item">
+        {direct ? (
+          <a href={ch.url} target="_blank" rel="noreferrer noopener" className="sp-ch-row">{row}</a>
+        ) : (
+          <button type="button" className="sp-ch-row" onClick={() => openDetail(ch, directory)}>{row}</button>
+        )}
+        {direct && qr && (
+          <button type="button" className="sp-ch-show-qr" aria-label={`查看${name}的二维码`} onClick={() => openDetail(ch, directory)}>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M2 2h6v6H2zm10 0h6v6h-6zM2 12h6v6H2zm9 0h3v3h-3m6-4v3m-3 3h4v-2m-6 2v2" />
+            </svg>
+          </button>
+        )}
+        {!directory && ch.note && <p className="sp-ch-note">{ch.note}</p>}
+      </li>
+    );
+  };
 
   const renderTrigger = () => {
     if (variant === 'cover-link') {
       return (
-        <button
-          type="button"
+        <a
           className="sp-cover-ch-link"
-          onClick={openDirectory}
+          href="#channels"
           aria-haspopup="dialog"
+          onClick={e => {
+            if (typeof dialogRef.current?.showModal !== 'function') return;
+            e.preventDefault();
+            setView('directory');
+          }}
         >
-          <span>在 {platformsLine} 找到我</span>
-          <span className="sp-cover-ch-arr" aria-hidden>→</span>
-        </button>
+          在别处找到我
+        </a>
       );
     }
 
     if (variant === 'ending-list') {
       return (
         <div className="sp-end-channels" id="channels">
-          <p className="sp-end-k">在这里也能读到、听到我——</p>
-          <ul className="sp-end-ch-list">
-            {channels.map(ch => {
-              const meta = CHANNEL_PLATFORM_META[ch.platform];
-              const displayName = cleanChannelDisplayName(ch.platform, ch.name);
-              const safeQr = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : '';
-              const directLink = !safeQr && Boolean(ch.url);
-              const action = channelActionLabel(ch, Boolean(safeQr));
-              const inner = (
-                <>
-                  <span className="sp-end-ch-tag">{meta.shortLabel}</span>
-                  <span className="sp-end-ch-name">{displayName}</span>
-                  <span className="sp-end-dots" aria-hidden />
-                  <span className="sp-end-ch-act">{action}</span>
-                </>
-              );
-              return (
-                <li key={ch.id} className="sp-end-ch-item">
-                  {directLink ? (
-                    <a
-                      href={ch.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="sp-end-ch-row"
-                    >
-                      {inner}
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="sp-end-ch-row"
-                      onClick={() => openDetail(ch, false)}
-                    >
-                      {inner}
-                    </button>
-                  )}
-                  {ch.note && <p className="sp-end-ch-note">{ch.note}</p>}
-                </li>
-              );
-            })}
-          </ul>
+          <p className="sp-end-k">在这里也能读到、听到我</p>
+          <ul className="sp-ch-list">{channels.map(renderRow)}</ul>
         </div>
       );
     }
@@ -166,10 +171,9 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
           const meta = CHANNEL_PLATFORM_META[ch.platform];
           const displayName = cleanChannelDisplayName(ch.platform, ch.name);
           const safeQr = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : '';
-          const directLink = !safeQr && Boolean(ch.url);
+          const directLink = shouldOpenChannelLink(ch, Boolean(safeQr));
           const cls = 'inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/90 px-3.5 py-1.5 text-[12.5px] text-forest-deep shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-colors hover:border-forest-mid/40 hover:bg-white';
           const tagCls = 'text-[11px] font-medium text-moss';
-          const arrowCls = 'text-[11px] text-text-light';
 
           if (directLink) {
             return (
@@ -180,9 +184,9 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
                 rel="noreferrer noopener"
                 className={cls}
               >
+                <PlatformIcon platform={ch.platform} />
                 <span className={tagCls}>{meta.shortLabel}</span>
                 <span>{displayName}</span>
-                <span className={arrowCls} aria-hidden>↗</span>
               </a>
             );
           }
@@ -194,9 +198,9 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
               onClick={() => openDetail(ch, false)}
               className={cls}
             >
+              <PlatformIcon platform={ch.platform} />
               <span className={tagCls}>{meta.shortLabel}</span>
               <span>{displayName}</span>
-              <span className={arrowCls} aria-hidden>↗</span>
             </button>
           );
         })}
@@ -232,51 +236,9 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
             >
               ×
             </button>
-            <p className="sp-ch-dialog-tag">关注与连接</p>
-            <h3 className="sp-ch-dialog-title">
-              {hostName ? `在别处找到 ${hostName}` : '全部自媒体渠道'}
-            </h3>
-            <ul className="sp-ch-dir-list">
-              {channels.map(ch => {
-                const meta = CHANNEL_PLATFORM_META[ch.platform];
-                const displayName = cleanChannelDisplayName(ch.platform, ch.name);
-                const safeQr = isDisplayableImage(ch.qrUrl) ? ch.qrUrl : '';
-                const directLink = !safeQr && Boolean(ch.url);
-                const action = channelActionLabel(ch, Boolean(safeQr));
-                const inner = (
-                  <>
-                    <span className="sp-ch-dir-tag">{meta.shortLabel}</span>
-                    <span className="sp-ch-dir-main">
-                      <strong>{displayName}</strong>
-                      {ch.note && <small>{ch.note}</small>}
-                    </span>
-                    <span className="sp-ch-dir-act">{action}</span>
-                  </>
-                );
-                return (
-                  <li key={ch.id}>
-                    {directLink ? (
-                      <a
-                        href={ch.url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="sp-ch-dir-item"
-                      >
-                        {inner}
-                      </a>
-                    ) : (
-                      <button
-                        type="button"
-                        className="sp-ch-dir-item"
-                        onClick={() => openDetail(ch, true)}
-                      >
-                        {inner}
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <p className="sp-ch-dialog-tag">关注与联系</p>
+            <h3 className="sp-ch-dialog-title">在别处找到我</h3>
+            <ul className="sp-ch-list">{channels.map(renderRow)}</ul>
           </div>
         )}
 
@@ -289,7 +251,7 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
             : `复制${meta.label}名称`;
           const isWxArticle = isWechatArticleUrl(active.url);
           const safeQr = isDisplayableImage(active.qrUrl) ? active.qrUrl : '';
-          const preferUrlPrimary = active.platform === 'website' && Boolean(active.url);
+          const preferUrlPrimary = shouldOpenChannelLink(active, Boolean(safeQr));
           return (
             <div className={isSpace ? 'sp-ch-dialog-in' : 'relative p-6 text-center text-[#1e3528]'}>
               {fromDir && (
@@ -298,7 +260,7 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
                   onClick={backToDirectory}
                   className={isSpace ? 'sp-ch-back' : 'absolute top-3 left-3 px-2 py-1 text-[13px] text-[#5f7357] hover:underline'}
                 >
-                  ← 全部渠道
+                  全部平台
                 </button>
               )}
               <button
@@ -322,18 +284,20 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
               )}
               {safeQr && (
                 <div className={isSpace ? 'sp-ch-qr-wrap' : 'mt-4 rounded-xl bg-[#f5f3ec] p-3'}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- 原图用于长按识别二维码，不经过压缩 */}
-                  <img
-                    src={safeQr}
-                    alt={`${active.name} 二维码`}
-                    className={isSpace ? 'sp-ch-qr-img' : 'mx-auto max-h-[236px] w-auto max-w-full rounded-lg'}
-                  />
+                  <a href={safeQr} target="_blank" rel="noopener noreferrer" aria-label="查看二维码原图">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- 原图用于长按识别二维码，不经过压缩 */}
+                    <img
+                      src={safeQr}
+                      alt={`${active.name} 二维码`}
+                      className={isSpace ? 'sp-ch-qr-img' : 'mx-auto h-64 max-w-full object-contain'}
+                    />
+                  </a>
                   <p className={isSpace ? 'sp-ch-qr-hint' : 'mt-2 text-[12px] text-[#646b5b]'}>
                     {active.platform === 'wechat_mp'
                       ? '微信内长按二维码，或手机扫码关注'
                       : active.platform === 'wechat_channels'
                         ? '微信内长按二维码，或手机扫码打开视频号'
-                        : '手机扫码或长按图片即可识别 / 保存'}
+                        : '点开原图或长按识别二维码'}
                   </p>
                 </div>
               )}
@@ -346,7 +310,7 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
                       rel="noreferrer noopener"
                       className={isSpace ? 'sp-ch-act is-main' : 'w-full rounded-full bg-[#2f513d] px-4 py-2.5 text-[13.5px] font-medium text-white no-underline hover:bg-[#244030]'}
                     >
-                      打开{meta.label}主页 ↗
+                      {active.platform === 'xiaoyuzhou' ? '去小宇宙收听' : '访问网站'}
                     </a>
                     <button
                       type="button"
@@ -372,7 +336,7 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
                         rel="noreferrer noopener"
                         className={isSpace ? 'sp-ch-act' : 'w-full rounded-full border border-black/[0.12] px-4 py-2.5 text-[13.5px] text-[#1e3528] no-underline hover:bg-[#fafaf7]'}
                       >
-                        {isWxArticle ? '阅读公众号代表文章 ↗' : `打开${meta.label}主页 ↗`}
+                        {isWxArticle ? '阅读公众号代表文章' : `打开${meta.label}主页`}
                       </a>
                     )}
                   </>

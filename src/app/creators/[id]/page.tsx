@@ -204,8 +204,11 @@ export default async function CreatorDetail({ params }: Props) {
             </div>
           )}
 
-          {/* 自媒体渠道矩阵（默认公开） */}
-          <ChannelBar channels={channels} variant="creator" />
+          {channels.length > 0 && (
+            <a href="#channels" className="mt-4 inline-flex min-h-11 items-center text-sm text-moss underline underline-offset-4">
+              {locale === 'en' ? 'Find me elsewhere' : '在别处找到我'}
+            </a>
+          )}
         </div>
       </header>
 
@@ -265,6 +268,13 @@ export default async function CreatorDetail({ params }: Props) {
               />
             </div>
           </div>
+        )}
+
+        {channels.length > 0 && (
+          <section id="channels" className="mx-auto max-w-[680px] scroll-mt-28 px-6 pb-12 text-center max-md:pb-8">
+            <h2 className="text-lg text-forest-deep">{locale === 'en' ? 'Find me elsewhere' : '在别处找到我'}</h2>
+            <ChannelBar channels={channels} variant="creator" />
+          </section>
         )}
 
         {/* 联系方式 — 卡片化 */}

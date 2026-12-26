@@ -9,6 +9,7 @@ import {
   isWorkDuplicatedByChannels,
   normalizePastedUrl,
   sanitizeChannelList,
+  shouldOpenChannelLink,
   summarizeChannelPlatforms,
 } from '../src/lib/space/channels.ts';
 import {
@@ -149,9 +150,25 @@ test('channelActionLabel 返回自然人文操作词', () => {
   assert.equal(channelActionLabel({ platform: 'wechat_mp', url: '' }, true), '扫码关注');
   assert.equal(channelActionLabel({ platform: 'xiaoyuzhou', url: '' }, true), '扫码收听');
   assert.equal(channelActionLabel({ platform: 'wechat_channels', url: '' }, true), '扫码观看');
-  assert.equal(channelActionLabel({ platform: 'wechat_mp', url: 'https://mp.weixin.qq.com/s/abc' }, false), '读代表文章 ↗');
-  assert.equal(channelActionLabel({ platform: 'website', url: 'https://example.com' }, false), '访问网站 ↗');
+  assert.equal(channelActionLabel({ platform: 'wechat_mp', url: 'https://mp.weixin.qq.com/s/abc' }, false), '读代表文章');
+  assert.equal(channelActionLabel({ platform: 'xiaohongshu', url: 'https://www.xiaohongshu.com/user/profile/abc' }, false), '去看看');
   assert.equal(channelActionLabel({ platform: 'wechat_channels', url: '' }, false), '查看名片');
+});
+
+test('有链接和二维码时，播客和独立站直接打开，公众号仍可扫码', () => {
+  const podcast = { platform: 'xiaoyuzhou', url: 'https://www.xiaoyuzhoufm.com/podcast/abc' } as const;
+  const website = { platform: 'website', url: 'https://example.com' } as const;
+  const account = { platform: 'wechat_mp', url: 'https://mp.weixin.qq.com/s/abc' } as const;
+  for (const hasQr of [true, false]) {
+    assert.equal(shouldOpenChannelLink(podcast, hasQr), true);
+    assert.equal(channelActionLabel(podcast, hasQr), '去收听');
+    assert.equal(shouldOpenChannelLink(website, hasQr), true);
+    assert.equal(channelActionLabel(website, hasQr), '访问网站');
+    assert.equal(shouldOpenChannelLink({ ...podcast, url: '' }, hasQr), false);
+  }
+  assert.equal(shouldOpenChannelLink(account, false), true);
+  assert.equal(shouldOpenChannelLink(account, true), false);
+  assert.equal(channelActionLabel(account, true), '扫码关注');
 });
 
 test('isWorkDuplicatedByChannels 自动去重已配渠道但保留单篇公众号文章', () => {
@@ -166,4 +183,28 @@ test('isWorkDuplicatedByChannels 自动去重已配渠道但保留单篇公众�
     false,
   );
   assert.equal(isWorkDuplicatedByChannels({ title: '其他无关作品', url: '' }, channels), false);
+});
+
+test('同名的跨平台账号、独立作品和其他链接不随渠道隐藏', () => {
+  const url = 'https://mp.weixin.qq.com/s/rep';
+  const channels = sanitizeChannelList([{ platform: 'wechat_mp', name: '山林笔记', url }]);
+  for (const title of ['播客《山林笔记》', '小红书：山林笔记', '山林笔记', '《山林笔记》']) {
+    assert.equal(isWorkDuplicatedByChannels({ title }, channels), false, title);
+  }
+  assert.equal(isWorkDuplicatedByChannels({ title: '公众号：山林笔记', url }, channels), false);
+  const podcast = sanitizeChannelList([{ platform: 'xiaoyuzhou', name: '山林笔记', url: 'https://www.xiaoyuzhoufm.com/podcast/1' }]);
+  assert.equal(isWorkDuplicatedByChannels({ title: '播客《山林笔记》', url: podcast[0].url }, podcast), true);
+  assert.equal(isWorkDuplicatedByChannels({ title: '播客《山林笔记》', url: 'https://www.xiaoyuzhoufm.com/episode/2' }, podcast), false);
+});
+
+test('旧渠道海报有独立二维码时保留，已带入同一张二维码时才隐藏', () => {
+  const work = { title: '公众号：山林笔记', image_url: 'https://example.com/qr.png' };
+  const account = { platform: 'wechat_mp', name: '山林笔记' };
+  assert.equal(isWorkDuplicatedByChannels(work, sanitizeChannelList([account])), false);
+  assert.equal(isWorkDuplicatedByChannels(work, sanitizeChannelList([{ ...account, qrUrl: 'https://example.com/other.png' }])), false);
+  assert.equal(isWorkDuplicatedByChannels(work, sanitizeChannelList([{ ...account, qrUrl: work.image_url }])), true);
+  const podcast = sanitizeChannelList([{
+    platform: 'xiaoyuzhou', name: '山林笔记', url: 'https://www.xiaoyuzhoufm.com/podcast/1', qrUrl: work.image_url,
+  }]);
+  assert.equal(isWorkDuplicatedByChannels({ ...work, title: '播客《山林笔记》' }, podcast), false);
 });

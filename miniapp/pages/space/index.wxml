@@ -46,10 +46,10 @@
       <view
         wx:if="{{space.cover.channels && space.cover.channels.length > 0}}"
         class="sp-cover-ch-entry"
+        aria-role="button"
         bindtap="onOpenAllChannels"
       >
-        <text class="sp-cover-ch-text">在 {{space.cover.channelPlatformsLine}} 找到我</text>
-        <text class="sp-cover-ch-arr">→</text>
+        <text class="sp-cover-ch-text">在别处找到我</text>
       </view>
 
       <view wx:if="{{space.cover.coverRecent}}" class="sp-recent">
@@ -324,12 +324,16 @@
         wx:for="{{space.cover.channels}}"
         wx:key="id"
         class="sp-end-ch-item"
+        aria-role="button"
         data-index="{{index}}"
         data-from="ending"
         bindtap="onTapChannel"
       >
         <view class="sp-end-ch-top">
-          <text class="sp-end-ch-tag">{{item.platformLabel}}</text>
+          <view class="sp-ch-platform">
+            <image class="sp-ch-icon" src="/assets/channels/{{item.platform}}.png" mode="aspectFit" aria-hidden="true" />
+            <text class="sp-end-ch-tag">{{item.platformLabel}}</text>
+          </view>
           <text class="sp-end-ch-name">{{item.displayName}}</text>
           <view class="sp-end-ch-dots"></view>
           <text class="sp-end-ch-act">{{item.actionLabel}}</text>
@@ -363,20 +367,24 @@
   <view wx:if="{{showChannelDir}}" class="sp-sheet-mask" bindtap="onCloseChannelSheet" catchtouchmove="onNoop">
     <scroll-view scroll-y="{{true}}" class="sp-channel-modal sp-channel-modal--dir" catchtap="onNoop">
       <view class="sp-cm-head">
-        <text class="sp-cm-tag">关注与连接</text>
-        <text class="sp-cm-close" bindtap="onCloseChannelSheet">×</text>
+        <text class="sp-cm-tag">关注与联系</text>
+        <text class="sp-cm-close" aria-role="button" aria-label="关闭" bindtap="onCloseChannelSheet">×</text>
       </view>
-      <text class="sp-cm-title sp-cm-title--left">在别处找到 {{space.cover.name}}</text>
+      <text class="sp-cm-title sp-cm-title--left">在别处找到我</text>
       <view class="sp-dir-list">
         <view
           wx:for="{{space.cover.channels}}"
           wx:key="id"
           class="sp-dir-item"
+          aria-role="button"
           data-index="{{index}}"
           data-from="dir"
           bindtap="onTapChannel"
         >
-          <text class="sp-dir-tag">{{item.platformLabel}}</text>
+          <view class="sp-ch-platform">
+            <image class="sp-ch-icon" src="/assets/channels/{{item.platform}}.png" mode="aspectFit" aria-hidden="true" />
+            <text class="sp-dir-tag">{{item.platformLabel}}</text>
+          </view>
           <view class="sp-dir-main">
             <text class="sp-dir-name">{{item.displayName}}</text>
             <text wx:if="{{item.note}}" class="sp-dir-note">{{item.note}}</text>
@@ -391,9 +399,9 @@
   <view wx:if="{{activeChannel}}" class="sp-sheet-mask" bindtap="onCloseChannelSheet" catchtouchmove="onNoop">
     <scroll-view scroll-y="{{true}}" class="sp-channel-modal" catchtap="onNoop">
       <view class="sp-cm-head">
-        <text wx:if="{{channelFromDir}}" class="sp-cm-back" bindtap="onBackToChannelDir">← 全部渠道</text>
+        <text wx:if="{{channelFromDir}}" class="sp-cm-back" aria-role="button" bindtap="onBackToChannelDir">返回全部平台</text>
         <text wx:else class="sp-cm-tag">{{activeChannel.platformLabel}}</text>
-        <text class="sp-cm-close" bindtap="onCloseChannelSheet">×</text>
+        <text class="sp-cm-close" aria-role="button" aria-label="关闭" bindtap="onCloseChannelSheet">×</text>
       </view>
       <text wx:if="{{channelFromDir}}" class="sp-cm-subtag">{{activeChannel.platformLabel}}</text>
       <text class="sp-cm-title">{{activeChannel.displayName || activeChannel.name}}</text>
@@ -408,8 +416,8 @@
           data-src="{{activeChannel.qrUrl}}"
           bindtap="onPreviewImage"
         />
-        <text class="sp-cm-qr-tip" wx:if="{{activeChannel.platform === 'wechat_mp'}}">长按二维码 → 前往公众号直接关注</text>
-        <text class="sp-cm-qr-tip" wx:elif="{{activeChannel.platform === 'wechat_channels'}}">长按二维码 → 前往视频号直达主页</text>
+        <text class="sp-cm-qr-tip" wx:if="{{activeChannel.platform === 'wechat_mp'}}">长按识别二维码，关注公众号</text>
+        <text class="sp-cm-qr-tip" wx:elif="{{activeChannel.platform === 'wechat_channels'}}">长按识别二维码，打开视频号</text>
         <text class="sp-cm-qr-tip" wx:else>长按二维码可识别或保存（点击可放大）</text>
       </view>
 
@@ -418,21 +426,16 @@
           wx:if="{{activeChannel.isWechatArticle && activeChannel.url}}"
           class="sp-cm-btn sp-cm-btn--main"
           bindtap="onOpenActiveChannelArticle"
-        >直接阅读公众号代表文章 ↗</button>
+        >{{activeChannel.linkLabel}}</button>
         <button
-          wx:elif="{{activeChannel.platform === 'website' && activeChannel.url}}"
+          wx:elif="{{activeChannel.url}}"
           class="sp-cm-btn sp-cm-btn--main"
           bindtap="onCopyActiveChannelUrl"
-        >复制{{activeChannel.platformLabel}}主页链接</button>
+        >{{activeChannel.linkLabel}}</button>
         <button
-          class="sp-cm-btn {{(activeChannel.isWechatArticle && activeChannel.url) || (activeChannel.platform === 'website' && activeChannel.url) ? '' : 'sp-cm-btn--main'}}"
+          class="sp-cm-btn {{activeChannel.url ? '' : 'sp-cm-btn--main'}}"
           bindtap="onCopyActiveChannelHandle"
         >{{activeChannel.copyLabel}}</button>
-        <button
-          wx:if="{{!activeChannel.isWechatArticle && activeChannel.platform !== 'website' && activeChannel.url}}"
-          class="sp-cm-btn"
-          bindtap="onCopyActiveChannelUrl"
-        >复制{{activeChannel.platformLabel}}主页链接</button>
       </view>
       <text wx:if="{{!activeChannel.qrUrl}}" class="sp-cm-hint">{{activeChannel.appHint}}</text>
     </scroll-view>

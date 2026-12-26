@@ -28,7 +28,7 @@ type Props = {
 function inferPlatformFromWork(w: Work): ChannelPlatform | null {
   const t = w.title.trim();
   const isNamedMp = /^(?:微信)?公众号\s*[:：·\-—\s]/i.test(t);
-  // 单篇公众号代表作文章不是公众号名片，不混入首屏渠道候选（除非标题显式写了「公众号：xxx」）
+  // 单篇公众号代表作文章不是公众号名片，不混入渠道候选（除非标题显式写了「公众号：xxx」）
   if (isWechatArticleUrl(w.url) && !isNamedMp) return null;
   if (isNamedMp) return 'wechat_mp';
   const byUrl = detectPlatformFromUrl(w.url);
@@ -44,14 +44,15 @@ function inferPlatformFromWork(w: Work): ChannelPlatform | null {
 
 function buildSuggestions(works: Work[] | undefined, existing: ChannelItem[]): ChannelItem[] {
   if (!works || works.length === 0) return [];
-  const usedNames = new Set(existing.map(c => cleanChannelDisplayName(c.platform, c.name).toLowerCase()));
+  const usedNames = new Set(existing.map(c => `${c.platform}:${cleanChannelDisplayName(c.platform, c.name).toLowerCase()}`));
   const out: ChannelItem[] = [];
   for (const w of works) {
     const platform = inferPlatformFromWork(w);
     if (!platform) continue;
     const cleanName = cleanChannelDisplayName(platform, w.title);
-    if (usedNames.has(cleanName.toLowerCase())) continue;
-    usedNames.add(cleanName.toLowerCase());
+    const key = `${platform}:${cleanName.toLowerCase()}`;
+    if (usedNames.has(key)) continue;
+    usedNames.add(key);
     // 仅当作品无外链且有可显示图片（即海报二维码作品）时才带入 qrUrl，避免误把文章/播客封面配图当成二维码
     const qrUrl = !w.url && isDisplayableImage(w.image_url) ? w.image_url!.trim() : '';
     out.push({
@@ -161,16 +162,7 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
     setItems(xs => {
       // 自动清理完全空白的占位首行，避免一键带入后留一个空必填框
       const next = xs.filter(x => x.name.trim() || x.handle.trim() || x.url.trim() || x.qrUrl.trim());
-      const existingNames = new Set(next.map(c => cleanChannelDisplayName(c.platform, c.name).toLowerCase()));
-      for (const s of buildSuggestions(legacyWorks, next)) {
-        if (next.length >= LIMITS_CHANNEL.maxItems) break;
-        const key = cleanChannelDisplayName(s.platform, s.name).toLowerCase();
-        if (!existingNames.has(key)) {
-          existingNames.add(key);
-          next.push(s);
-        }
-      }
-      return next;
+      return [...next, ...buildSuggestions(legacyWorks, next)].slice(0, LIMITS_CHANNEL.maxItems);
     });
   };
 
@@ -189,11 +181,11 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
       />
 
       <div className="ek-bar">
-        <span className="ek-label">自媒体与渠道矩阵</span>
+        <span className="ek-label">我的自媒体</span>
         <span className="ek-hint-inline">
           {value.length > 0
-            ? `已添加 ${value.length} 个渠道 · 网页首屏与小程序个人页公开展示`
-            : '放上你的公众号、视频号、小红书、小宇宙等，小程序里也能直接访问与关注'}
+            ? `已添加 ${value.length} 个渠道 · 个人页首屏显示入口，完整账号在页尾展示`
+            : '添加公众号、视频号或播客，让访客从「在别处找到我」查看你的账号'}
         </span>
         <span className="ek-acts">
           {!editing && (
@@ -206,7 +198,7 @@ export default function ChannelsEditor({ id, memberId, value, variant = 'space',
 
       {!editing && value.length === 0 && suggestions.length > 0 && (
         <p className="ek-hint" style={{ marginTop: 6 }}>
-          检测到你有 {suggestions.length} 个可直接带入的自媒体（如「{suggestions[0].name}」），点上方按钮即可一键填入并登上首屏与小程序。
+          检测到你有 {suggestions.length} 个可直接带入的自媒体（如「{suggestions[0].name}」），点上方按钮带入，保存后会在个人页末尾展示。
         </p>
       )}
 
