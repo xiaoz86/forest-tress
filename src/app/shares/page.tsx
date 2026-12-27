@@ -17,7 +17,7 @@ import Image from 'next/image';
 import { createClient } from '@supabase/supabase-js';
 import { canSeeContacts } from '@/lib/memberTrust';
 import { canOptimize } from '@/lib/space/image';
-import { eventSharePath, eventShareText, formatEventTime, formatFee, MODE_LABEL, MODE_LABEL_EN } from '@/lib/space/eventTime';
+import { eventSharePath, eventShareText, formatEventTime, formatFee, formatMoment, MODE_LABEL, MODE_LABEL_EN } from '@/lib/space/eventTime';
 import { countdown, listSquareEvents, type SquareEvent } from '@/lib/space/square';
 import type { NodeCard } from '@/lib/supabase';
 
@@ -188,14 +188,20 @@ const ICON_DATE = 'M7 3v3M17 3v3M4 9h16M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a
 const ICON_PLACE = 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z';
 const ICON_TIME = 'M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9';
 
-/** 「发起吧」的一条：封面 · 标题 · 时间 · 地点 · 报名截止 · 发起人 · 费用 · 已报名人数 */
+/** 「发起吧」的一条：封面 · 标题 · 时间 · 地点 · 报名截止/长期开放 · 发起人 · 费用/状态 · 已报名人数/去咨询 */
 function EventRow({ e, q, en }: { e: SquareEvent; q: ReturnType<typeof dict>['shares']['square']; en: boolean }) {
   const modes = en ? MODE_LABEL_EN : MODE_LABEL;
+  const isActivity = e.kind === 'activity';
   const place = e.mode === 'online'
     ? `${q.online}${e.place ? ` - ${e.place}` : ''}`
     : e.mode === 'both' ? `${modes.both}${e.place ? ` · ${e.place}` : ''}` : e.place || modes.offline;
   const hostName = e.host.name || (en ? 'A forest member' : '一位森林成员');
   const full = e.left === 0;
+  const countdownTarget = e.startsAt || e.endsAt || '';
+  const sharePath = isActivity ? e.href : eventSharePath(e.host.href, e.id);
+  const shareText = isActivity
+    ? (e.summary || `${q.alwaysOpen} · ${place} · ${hostName}`)
+    : eventShareText(e, hostName, en);
   return (
     <li className="border-b border-forest-deep/[0.07] last:border-b-0">
       <div className="relative flex gap-5 px-6 py-5 transition-colors hover:bg-[#faf8f2] has-[a:focus-visible]:bg-[#faf8f2] max-md:gap-3.5 max-md:px-4">
@@ -214,14 +220,31 @@ function EventRow({ e, q, en }: { e: SquareEvent; q: ReturnType<typeof dict>['sh
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-[19px] font-medium leading-[1.4] text-forest-deep max-md:text-[16px]">{e.title}</h2>
+          {isActivity && e.summary && (
+            <p className="mt-2 mb-0 line-clamp-2 text-[14.5px] leading-[1.7] text-text-secondary max-md:text-[13px]">{e.summary}</p>
+          )}
           <p className="mt-2 mb-0 flex items-start gap-2 text-[14.5px] text-text-secondary max-md:text-[13px]">
-            <Icon d={ICON_DATE} /><span>{formatEventTime(e.startsAt, e.endsAt, undefined, en)}<span className="whitespace-nowrap">{q.beijing}</span></span>
+            <Icon d={ICON_DATE} />
+            {isActivity ? (
+              e.endsAt ? (
+                <span>{q.deadlineUntil}{en ? formatEventTime(e.endsAt, null, undefined, true) : formatMoment(e.endsAt)}<span className="whitespace-nowrap">{q.beijing}</span></span>
+              ) : (
+                <span>{q.flexibleTime}</span>
+              )
+            ) : (
+              <span>{formatEventTime(e.startsAt, e.endsAt, undefined, en)}<span className="whitespace-nowrap">{q.beijing}</span></span>
+            )}
           </p>
           <p className="mt-1.5 mb-0 flex items-start gap-2 text-[14.5px] text-text-secondary max-md:text-[13px]">
             <Icon d={ICON_PLACE} /><span className="min-w-0 break-words">{place}</span>
           </p>
           <p className="mt-1.5 mb-0 flex items-center gap-2 text-[14.5px] text-text-secondary max-md:text-[13px]">
-            <Icon d={ICON_TIME} /><span>{q.deadline}<span className="whitespace-nowrap font-medium text-[#b84f36]">{countdown(e.startsAt, en)}</span></span>
+            <Icon d={ICON_TIME} />
+            {countdownTarget ? (
+              <span>{q.deadline}<span className="whitespace-nowrap font-medium text-[#b84f36]">{countdown(countdownTarget, en)}</span></span>
+            ) : (
+              <span className="font-medium text-forest">{q.alwaysOpen}</span>
+            )}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 max-md:mt-3">
             {/* 发起人：点它去 TA 的空间（压在整行链接上面） */}
@@ -231,16 +254,29 @@ function EventRow({ e, q, en }: { e: SquareEvent; q: ReturnType<typeof dict>['sh
               </span>
               {hostName}
             </a>
-            <span className={`inline-flex min-w-[72px] justify-center rounded-md px-3 py-1 text-[13px] font-medium ${e.feeCents ? 'bg-[#fde6d4] text-[#9a4a2c]' : 'bg-forest-mid text-white'}`}>
-              {e.feeCents ? formatFee(e.feeCents) : q.free}
-            </span>
-            <span className="ml-auto text-[13.5px] text-text-secondary max-md:ml-0">
-              {full ? q.full : <>{q.signedUp}{e.taken}/{e.capacity ?? q.unlimited}</>}
-            </span>
+            {isActivity ? (
+              <>
+                <span className="inline-flex min-w-[72px] justify-center rounded-md bg-forest-mid/15 px-3 py-1 text-[13px] font-medium text-forest-deep">
+                  {q.openConsultBadge}
+                </span>
+                <span className="ml-auto text-[13.5px] font-medium text-forest-deep max-md:ml-0">
+                  {q.goConsult}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className={`inline-flex min-w-[72px] justify-center rounded-md px-3 py-1 text-[13px] font-medium ${e.feeCents ? 'bg-[#fde6d4] text-[#9a4a2c]' : 'bg-forest-mid text-white'}`}>
+                  {e.feeCents ? formatFee(e.feeCents) : q.free}
+                </span>
+                <span className="ml-auto text-[13.5px] text-text-secondary max-md:ml-0">
+                  {full ? q.full : <>{q.signedUp}{e.taken}/{e.capacity ?? q.unlimited}</>}
+                </span>
+              </>
+            )}
             <ShareEvent
-              path={eventSharePath(e.host.href, e.id)}
+              path={sharePath}
               title={e.title}
-              text={eventShareText(e, hostName, en)}
+              text={shareText}
               locale={en ? 'en' : 'zh'}
             />
           </div>

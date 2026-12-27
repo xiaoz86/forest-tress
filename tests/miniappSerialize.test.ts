@@ -359,3 +359,43 @@ test('自媒体渠道矩阵在空间与基础资料卡下均默认公开，并�
     assert.equal(xhsWork?.platformLabel, '小红书');
   }
 });
+
+test('我的活动按截止时间与同步开关分流到 open activities 与 pastActivities', () => {
+  const nodeWithActivities: NodeCard = {
+    ...sampleNode,
+    works: [
+      { id: 'act_open', title: '长期开放静修营', desc: '随时报名咨询', created_at: '2026-10-01T00:00:00Z' },
+      { id: 'act_expired', title: '已结束秋季沙龙', desc: '往期回顾', created_at: '2026-09-01T00:00:00Z' },
+      { id: 'act_off', title: '仅展示回顾营', desc: '关闭同步', created_at: '2026-08-01T00:00:00Z' },
+    ],
+  };
+  const edits: SpaceEdits = {
+    works: {
+      state: 'edited',
+      value: { act_open: 'activity', act_expired: 'activity', act_off: 'activity' },
+    },
+    activityMeta: {
+      act_expired: { syncSquare: true, deadline: '2020-01-01' },
+      act_off: { syncSquare: false, deadline: null },
+    },
+  };
+  const view = serializeSpaceView({
+    node: nodeWithActivities,
+    settings: sampleSettings,
+    result: sampleResult,
+    edits,
+    themeId: baseTheme.id,
+    themeName: baseTheme.name,
+    tokens: baseTheme.tokens,
+    visible: publicVisible(),
+    events: [],
+    siteOrigin: 'https://nearby-forest.club',
+  });
+  const offer = view.chapters.find(c => c.id === 'offer');
+  assert.ok(offer && offer.id === 'offer');
+  assert.deepEqual(offer.activities.map(a => a.id), ['act_open']);
+  assert.equal(offer.activities[0].isOpenActivity, true);
+  assert.equal(offer.activities[0].statusLabel, '长期开放报名 · 可咨询');
+  assert.equal(offer.activities[0].anchorId, 'act-act_open');
+  assert.deepEqual(offer.pastActivities?.map(a => a.id), ['act_expired', 'act_off']);
+});

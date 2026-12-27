@@ -139,9 +139,13 @@ Page({
       const square = d.square || FALLBACK_SQUARE.square;
       const events = (square.events || []).map(ev => ({
         ...ev,
-        timeText: formatDateTime(ev.startsAt),
-        modeLabel: MODE_LABELS[ev.mode] || '线上',
-        feeText: ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费',
+        timeText: formatDateTime(ev.startsAt) || (ev.endsAt ? `截止 ${formatDateTime(ev.endsAt)}` : '长期开放 · 可报名/咨询'),
+        modeLabel: ev.kind === 'activity'
+          ? `${MODE_LABELS[ev.mode] || '线上与线下'} · 常驻活动`
+          : (MODE_LABELS[ev.mode] || '线上'),
+        feeText: ev.kind === 'activity'
+          ? '开放报名 · 可咨询'
+          : (ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费'),
       }));
       const shares = enrichShares(square.shares);
       const rawAbout = d.about || FALLBACK_SQUARE.about;

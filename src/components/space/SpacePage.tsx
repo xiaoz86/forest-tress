@@ -104,6 +104,7 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
     offerIntro: rec.edits?.offerIntro,
     coverRecent: editing || rec.edits?.coverRecent?.visible ? rec.edits?.coverRecent : undefined,
     channels: rec.edits?.channels ?? [],
+    activityMeta: rec.edits?.activityMeta ?? {},
   };
   const pending = eff?.pending.length ?? 0;
 
@@ -280,6 +281,17 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
           bookFor: settings.bookingsOpen ? (title: string) => (
             <BookButton memberId={memberId} serviceTitle={title} open preview={preview} viewerName={viewerName} />
           ) : undefined,
+          bookActivity: (title: string, anchorId: string) => (
+            <BookButton
+              memberId={memberId}
+              serviceTitle={title}
+              open={settings.bookingsOpen}
+              preview={preview}
+              viewerName={viewerName}
+              kind="activity"
+              anchorId={anchorId}
+            />
+          ),
         }}
       />
     </>

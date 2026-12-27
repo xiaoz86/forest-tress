@@ -18,8 +18,11 @@ import {
   type ChannelPlatform,
 } from '../space/channels.ts';
 import {
+  activityAnchor,
+  activityDeadlineDateInput,
   chapterOrder,
   effectiveDraft,
+  isActivityOpen,
   LEARNING_KIND_LABEL,
   serviceMeta,
   type ChapterKey,
@@ -135,6 +138,9 @@ export type MiniappWorkView = {
   wechatName: string | null;
   isWechatArticle: boolean;
   platformLabel: string | null;
+  isOpenActivity?: boolean;
+  statusLabel?: string;
+  anchorId?: string;
 };
 
 export type MiniappLearningView = {
@@ -171,6 +177,7 @@ export type MiniappOfferChapter = {
   events: MiniappEventView[];
   longTerm: MiniappWorkView[];
   activities: MiniappWorkView[];
+  pastActivities?: MiniappWorkView[];
 };
 
 export type MiniappKnowingChapter = {
@@ -674,7 +681,25 @@ export function serializeSpaceView(input: {
     meta: serviceMeta(s),
   }));
   const longTerm = visible.offer ? byKind('service').map(serializeWork) : [];
-  const activities = visible.offer ? byKind('activity').map(serializeWork) : [];
+  const rawActivities = visible.offer ? byKind('activity') : [];
+  const activityMeta = edits?.activityMeta;
+  const activities: MiniappWorkView[] = [];
+  const pastActivities: MiniappWorkView[] = [];
+  for (const w of rawActivities) {
+    const meta = activityMeta?.[w.id];
+    const base = serializeWork(w);
+    if (isActivityOpen(meta)) {
+      const deadline = activityDeadlineDateInput(meta?.deadline);
+      activities.push({
+        ...base,
+        isOpenActivity: true,
+        statusLabel: deadline ? `开放报名至 ${deadline} · 可咨询` : '长期开放报名 · 可咨询',
+        anchorId: activityAnchor(w.id),
+      });
+    } else {
+      pastActivities.push(base);
+    }
+  }
   const safeEvents: MiniappEventView[] = visible.offer
     ? events.map(e => ({
         id: e.id,
@@ -698,6 +723,7 @@ export function serializeSpaceView(input: {
       (offerRaw.length > 0 && mark('services') !== 'hidden') ||
       longTerm.length > 0 ||
       activities.length > 0 ||
+      pastActivities.length > 0 ||
       safeEvents.length > 0);
   const experienceHas = visible.path && !!(pathTitle || pathBody || doingFold || creds.length || extraRoles.length);
   const valuesHas = visible.knowing && !!(showCreate || values.length);
@@ -728,6 +754,7 @@ export function serializeSpaceView(input: {
         events: safeEvents,
         longTerm,
         activities,
+        pastActivities,
       };
     }
     if (k === 'knowing') {

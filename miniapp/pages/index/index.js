@@ -170,8 +170,10 @@ Page({
       const d = res.data || FALLBACK_HOME;
       const upcomingEvents = (d.upcomingEvents || []).map(ev => ({
         ...ev,
-        timeText: formatDateTime(ev.startsAt),
-        feeText: ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费参与',
+        timeText: formatDateTime(ev.startsAt) || (ev.endsAt ? `截止 ${formatDateTime(ev.endsAt)}` : '长期开放 · 可报名/咨询'),
+        feeText: ev.kind === 'activity'
+          ? '开放报名 · 可咨询'
+          : (ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费参与'),
       }));
       const showcaseGroups = buildShowcaseGroups(d.featuredCreators || []);
       const relationGraphView = layoutRelationGraph(d.relationGraph);

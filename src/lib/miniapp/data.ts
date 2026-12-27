@@ -384,6 +384,7 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       id: e.id,
       title: e.title,
       startsAt: e.startsAt,
+      endsAt: e.endsAt,
       place: e.place,
       mode: e.mode,
       feeCents: e.feeCents,
@@ -391,6 +392,8 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       coverUrl: toAbsoluteOriginUrl(e.coverUrl, origin),
       hostName: e.host.name || '森林创造者',
       hostId: e.host.id,
+      kind: e.kind ?? 'scheduled',
+      summary: e.summary ?? '',
     })),
   };
 }

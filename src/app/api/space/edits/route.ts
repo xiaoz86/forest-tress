@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sanitizeChannelList } from '@/lib/space/channels';
 import {
-  DEFAULT_ORDER, LEARNING_KIND_LABEL, LIMITS_EDIT, effectiveDraft, servicesFromDraft,
+  DEFAULT_ORDER, LEARNING_KIND_LABEL, LIMITS_EDIT, effectiveDraft, sanitizeActivityMetaMap, servicesFromDraft,
   type ChapterKey, type DraftBlock, type LearningItem, type LearningKind, type ServiceFormat, type ServiceItem,
   type SpaceEdits, type ValueEntry,
 } from '@/lib/space/edits';
@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
  * body 是一个操作：
  *   { op: 'confirm' | 'hide' | 'reset', block }            —— AI 起稿块：就这样 / 不要 / 恢复成 AI 起稿
  *   { op: 'set', block, value }                             —— 改成我写的
+ *   { op: 'activityMeta', value: Record<string, ActivityMeta> } —— 「我的活动」开放报名与广场同步设置
  *   { op: 'order', value: ChapterKey[] }                   —— 中间三章的顺序
  *   { op: 'cover', x, y }                                  —— 首屏照片焦点（0–100）
  *   { op: 'coverRecent', value: { text, visible } }         —— 首屏近况与公开开关
@@ -133,6 +134,12 @@ export async function PATCH(request: NextRequest) {
           if (workIds.has(k) && KINDS.includes(kind as WorkKind)) split[k] = kind as WorkKind;
         }
         edits.works = { state: 'edited', value: split };
+        if (body.activityMeta && typeof body.activityMeta === 'object' && !Array.isArray(body.activityMeta)) {
+          edits.activityMeta = sanitizeActivityMetaMap(
+            { ...(edits.activityMeta ?? {}), ...(body.activityMeta as Record<string, unknown>) },
+            workIds,
+          );
+        }
       } else {
         problem = '不认识这一块';
         return {};
@@ -182,6 +189,8 @@ export async function PATCH(request: NextRequest) {
       const text = clean(body.value, LIMITS_EDIT.story);
       if (text) edits.story = text;
       else delete edits.story;
+    } else if (op === 'activityMeta') {
+      edits.activityMeta = sanitizeActivityMetaMap(body.value, workIds);
     } else if (op === 'channels') {
       edits.channels = sanitizeChannelList(body.value);
     } else {

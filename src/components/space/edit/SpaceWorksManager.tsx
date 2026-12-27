@@ -3,6 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { normalizePastedUrl } from '@/lib/space/channels';
+import {
+  activityDeadlineDateInput, isActivityOpen,
+  type ActivityMeta, type ActivityMode,
+} from '@/lib/space/edits';
 import type { WorkKind } from '@/lib/space/portrait';
 import type { Work } from '@/lib/supabase';
 import './edit.css';
@@ -11,20 +15,21 @@ type Props = {
   memberId: string;
   works: Work[];
   split: Record<string, WorkKind>;
+  activityMeta?: Record<string, ActivityMeta>;
 };
 
 const GROUP_OPTIONS: { value: WorkKind; label: string }[] = [
   { value: 'work', label: '作品与项目（带封面大图卡片）' },
   { value: 'content', label: '在别处的我（列表索引）' },
   { value: 'service', label: '长期在做的（支持区）' },
-  { value: 'activity', label: '过往活动回顾（仅展示不报名）' },
+  { value: 'activity', label: '我的活动（默认开放报名/咨询 · 同步社区广场）' },
 ];
 
 /**
  * 个人空间编辑模式（/@slug?edit=1）专用：内联导入公众号代表作 / 新建与管理作品。
  * 创建时直接写入 /api/works 并同步更新当前空间的作品分组（/api/space/edits），全程无需跳页。
  */
-export default function SpaceWorksManager({ memberId, works, split }: Props) {
+export default function SpaceWorksManager({ memberId, works, split, activityMeta }: Props) {
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -33,6 +38,10 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
   const [title, setTitle] = useState('');
   const [desc, setDesc] = useState('');
   const [group, setGroup] = useState<WorkKind>('work');
+  const [syncSquare, setSyncSquare] = useState(true);
+  const [deadline, setDeadline] = useState('');
+  const [actMode, setActMode] = useState<'' | ActivityMode>('');
+  const [actPlace, setActPlace] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
   const [importedCoverUrl, setImportedCoverUrl] = useState<string | null>(null);
@@ -55,6 +64,10 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
     setTitle('');
     setDesc('');
     setGroup('work');
+    setSyncSquare(true);
+    setDeadline('');
+    setActMode('');
+    setActPlace('');
     setFile(null);
     if (filePreview) URL.revokeObjectURL(filePreview);
     setFilePreview(null);
@@ -76,6 +89,11 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
     setTitle(w.title);
     setDesc(w.desc || '');
     setGroup(split[w.id] ?? 'work');
+    const meta = activityMeta?.[w.id];
+    setSyncSquare(meta?.syncSquare !== false);
+    setDeadline(activityDeadlineDateInput(meta?.deadline));
+    setActMode(meta?.mode ?? '');
+    setActPlace(meta?.place ?? '');
     setImportedCoverUrl(w.image_url || null);
     setFormOpen(true);
   };
@@ -114,10 +132,20 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
 
   const saveWorkGroup = async (workId: string, nextGroup: WorkKind) => {
     const nextSplit: Record<string, WorkKind> = { ...split, [workId]: nextGroup };
+    const payload: Record<string, unknown> = { op: 'set', block: 'works', value: nextSplit };
+    if (nextGroup === 'activity') {
+      const meta: ActivityMeta = {
+        syncSquare,
+        deadline: deadline.trim() || null,
+      };
+      if (actMode) meta.mode = actMode;
+      if (actPlace.trim()) meta.place = actPlace.trim();
+      payload.activityMeta = { [workId]: meta };
+    }
     await fetch(`/api/space/edits?id=${encodeURIComponent(memberId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ op: 'set', block: 'works', value: nextSplit }),
+      body: JSON.stringify(payload),
     }).catch(() => {});
   };
 
@@ -292,6 +320,67 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
             </select>
           </label>
 
+          {group === 'activity' && (
+            <div className="ek-act-opts">
+              <label className="ek-check">
+                <input
+                  type="checkbox"
+                  checked={syncSquare}
+                  disabled={busy}
+                  onChange={e => setSyncSquare(e.target.checked)}
+                />
+                <span>开放报名与咨询，并同步到社区广场</span>
+              </label>
+              {!syncSquare ? (
+                <p className="ek-hint">已设为往期活动回顾，仅在个人页静态展示，不开放报名也不同步广场。</p>
+              ) : (
+                <>
+                  <label>
+                    报名截止日期（选填，留空则一直开放）
+                    <div className="ek-row">
+                      <input
+                        type="date"
+                        value={deadline}
+                        disabled={busy}
+                        onChange={e => setDeadline(e.target.value)}
+                      />
+                      {deadline && (
+                        <button type="button" className="ek-btn is-quiet" disabled={busy} onClick={() => setDeadline('')}>
+                          清空（长期开放）
+                        </button>
+                      )}
+                    </div>
+                  </label>
+                  <div className="ek-grid">
+                    <label>
+                      活动形式
+                      <select
+                        value={actMode}
+                        disabled={busy}
+                        onChange={e => setActMode(e.target.value as '' | ActivityMode)}
+                      >
+                        <option value="">自动识别</option>
+                        <option value="both">线上线下均可</option>
+                        <option value="offline">线下</option>
+                        <option value="online">线上</option>
+                      </select>
+                    </label>
+                    <label>
+                      地点（选填）
+                      <input
+                        value={actPlace}
+                        disabled={busy}
+                        maxLength={40}
+                        placeholder="如：杭州莫干山"
+                        onChange={e => setActPlace(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
           <div className="ek-channel-qr-row">
             <input
               ref={fileRef}
@@ -340,10 +429,25 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
 
       {listOpen && works.length > 0 && (
         <ul className="ek-worklist">
-          {works.map(w => (
+          {works.map(w => {
+            const isAct = (split[w.id] ?? 'work') === 'activity';
+            const meta = activityMeta?.[w.id];
+            const openAct = isAct && isActivityOpen(meta);
+            const ddl = isAct ? activityDeadlineDateInput(meta?.deadline) : '';
+            const actTag = !isAct
+              ? null
+              : !openAct
+                ? '往期回顾'
+                : ddl
+                  ? `截止 ${ddl}`
+                  : '长期开放 · 已同步广场';
+            return (
             <li key={w.id} className="ek-workitem">
               <div className="ek-workitem-main">
-                <strong>{w.title}</strong>
+                <strong>
+                  {w.title}
+                  {actTag && <span className={`ek-act-tag ${openAct ? '' : 'is-past'}`}>{actTag}</span>}
+                </strong>
                 {w.url && <small>{w.url}</small>}
               </div>
               <div className="ek-workitem-acts">
@@ -355,7 +459,8 @@ export default function SpaceWorksManager({ memberId, works, split }: Props) {
                 </button>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

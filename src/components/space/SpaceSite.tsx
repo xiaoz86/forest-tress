@@ -23,7 +23,8 @@ import NotMe from '@/components/space/tune/NotMe';
 import WorkPeek from '@/components/space/WorkPeek';
 import { CopyLink } from '@/components/space/interact/RegistrationActions';
 import {
-  LEARNING_KIND_LABEL, serviceMeta, type ChapterKey, type DraftBlock, type Effective, type LearningItem,
+  LEARNING_KIND_LABEL, activityAnchor, activityDeadlineDateInput, isActivityOpen, serviceMeta,
+  type ActivityMeta, type ChapterKey, type DraftBlock, type Effective, type LearningItem,
 } from '@/lib/space/edits';
 import type { VisibilityKey } from '@/lib/space/types';
 import type { NodeCard, Work } from '@/lib/supabase';
@@ -64,7 +65,16 @@ type Props = {
   /** AI 起稿和本人编辑合成后「现在显示的」（见 edits.ts）；还没有画像时为 null */
   eff: Effective | null;
   /** 只属于网站的内容：章节顺序、照片焦点、最近在读在听、一个生命故事、自媒体渠道矩阵 */
-  extras: { order: ChapterKey[]; cover: { x: number; y: number } | null; learning: LearningItem[]; story: string; offerIntro?: string; coverRecent?: { text: string; visible: boolean }; channels?: ChannelItem[] };
+  extras: {
+    order: ChapterKey[];
+    cover: { x: number; y: number } | null;
+    learning: LearningItem[];
+    story: string;
+    offerIntro?: string;
+    coverRecent?: { text: string; visible: boolean };
+    channels?: ChannelItem[];
+    activityMeta?: Record<string, ActivityMeta>;
+  };
   /** 编辑模式（只给本人）：每一块旁边出现编辑控件 */
   editing: boolean;
   /** 本人在调风格：每一块角上放「这不像我」 */
@@ -74,6 +84,7 @@ type Props = {
     events?: React.ReactNode;
     greet?: React.ReactNode;
     bookFor?: (serviceTitle: string) => React.ReactNode;
+    bookActivity?: (activityTitle: string, anchorId: string) => React.ReactNode;
   };
 };
 
@@ -207,6 +218,62 @@ function Entry({ w, action, image }: { w: Work; action: string; image?: boolean 
   );
 }
 
+/**
+ * 开放报名与咨询的「我的活动」卡片：
+ * 媒体/标题区与操作区分离，避免在 <a> 或 <WorkPeek> 内嵌套按钮与表单。
+ */
+function ActivityCard({
+  w, meta, marks, classified, actionSlot,
+}: {
+  w: Work;
+  meta?: ActivityMeta;
+  marks: boolean;
+  classified: boolean;
+  actionSlot: React.ReactNode;
+}) {
+  const anchor = activityAnchor(w.id);
+  const img = isDisplayableImage(w.image_url) ? w.image_url : null;
+  const peek = peekImage(w);
+  const deadline = activityDeadlineDateInput(meta?.deadline);
+  const statusText = deadline ? `开放报名至 ${deadline} · 提供咨询` : '长期开放报名 · 提供咨询';
+  const media = (
+    <>
+      {img && (
+        <div className="sp-entry-img"><Photo src={img} alt="" sizes="(min-width: 1024px) 420px, 100vw" /></div>
+      )}
+      <span className="sp-entry-t">{w.title}</span>
+    </>
+  );
+  return (
+    <article id={anchor} className="sp-entry sp-act-card">
+      {w.url ? (
+        <a className="sp-act-media" href={w.url} target="_blank" rel="noreferrer noopener">{media}</a>
+      ) : peek ? (
+        <WorkPeek className="sp-act-media" src={peek} title={w.title} wechat={wechatName(w.title)}>{media}</WorkPeek>
+      ) : (
+        <div className="sp-act-media">{media}</div>
+      )}
+      <p className="sp-act-status">
+        {statusText}
+        {marks && (
+          <small>{classified ? '· 确认分组后同步广场' : '· 已同步社区广场'}</small>
+        )}
+      </p>
+      {w.desc && <p className="sp-entry-d">{w.desc}</p>}
+      <div className="sp-act-actions">
+        {actionSlot}
+        {w.url && (
+          <a className="sp-go-link" href={w.url} target="_blank" rel="noreferrer noopener">看活动介绍 ↗</a>
+        )}
+        {peek && (
+          <WorkPeek className="sp-go-link" src={peek} title={w.title} wechat={wechatName(w.title)}>看活动海报</WorkPeek>
+        )}
+        <WechatHint w={w} />
+      </div>
+    </article>
+  );
+}
+
 export default function SpaceSite({
   node, theme, result, marks, bar, sparse, photo, visible, audLabel, audTone, contacts, contactHint, hasEvents, slots,
   eff, extras, editing, tuning = false,
@@ -299,6 +366,9 @@ export default function SpaceSite({
   const services = mark('services') === 'ai' ? (offerRaw.length ? eff?.services ?? [] : []) : eff?.services ?? [];
   const longTerm = byKind('service');
   const activities = byKind('activity');
+  const activityMeta = extras.activityMeta ?? {};
+  const openActivities = activities.filter(w => isActivityOpen(activityMeta[w.id]));
+  const pastActivities = activities.filter(w => !isActivityOpen(activityMeta[w.id]));
   const hasOffer = visible.offer
     && (services.length > 0 || (offerRaw.length > 0 && mark('services') !== 'hidden') || longTerm.length > 0 || activities.length > 0 || hasEvents);
 
@@ -499,6 +569,7 @@ export default function SpaceSite({
       mark={mark('works')}
       works={works.map(w => ({ id: w.id, title: w.title, desc: w.desc }))}
       split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
+      activityMeta={activityMeta}
     />
   );
   // ══ 关于我：经历、正在做的、想守护和看重的事 ══
@@ -540,6 +611,7 @@ export default function SpaceSite({
               memberId={memberId}
               works={works}
               split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
+              activityMeta={activityMeta}
             />
           )}
           {worksEditor}
@@ -582,10 +654,10 @@ export default function SpaceSite({
                     <ServicesEditor memberId={memberId} mark={mark('services')} value={eff?.services ?? []} />
                     <div className="ek ek-act-bar">
                       <div className="ek-bar">
-                        <span className="ek-label">近期活动与报名</span>
-                        <span className="ek-hint-inline">新建活动默认开放报名，自动同步到「社区广场 · 发起吧」与小程序</span>
+                        <span className="ek-label">定时排期活动</span>
+                        <span className="ek-hint-inline">「我的活动」作品已默认长期开放报名并同步广场；若有固定开场时间与人数上限的单场排期，也可在这里新建</span>
                         <span className="ek-acts">
-                          <a className="ek-btn is-main" href={`/space/${memberId}/manage?tab=events&new=1`}>＋ 新建社区活动</a>
+                          <a className="ek-btn is-main" href={`/space/${memberId}/manage?tab=events&new=1`}>＋ 新建定时排期活动</a>
                           {hasEvents && <a className="ek-btn" href={`/space/${memberId}/manage?tab=events`}>管理报名名单</a>}
                         </span>
                       </div>
@@ -634,19 +706,43 @@ export default function SpaceSite({
                       wrap={(c) => <div className="sp-entries" data-line="accent">{c}</div>} />
                   </div>
                 )}
-                {activities.length > 0 && (
+                {openActivities.length > 0 && (
+                  <div className="sp-block">
+                    <Note on={marks && classified}>分组由 AI 起稿 · 点下方「作品分组 → 就这样」确认后，我的活动将自动同步到社区广场</Note>
+                    <p className="sp-lead">我的活动——</p>
+                    <Folded
+                      items={openActivities}
+                      render={w => (
+                        <ActivityCard
+                          key={w.id}
+                          w={w}
+                          meta={activityMeta[w.id]}
+                          marks={marks}
+                          classified={classified}
+                          actionSlot={
+                            slots.bookActivity
+                              ? slots.bookActivity(w.title, activityAnchor(w.id))
+                              : contactAction ? <a className="sp-act-cta" href={contactAction.href}>报名 / 咨询</a> : null
+                          }
+                        />
+                      )}
+                      wrap={(c) => (
+                        <div className="sp-entries sp-acts-grid" data-line="ink" data-one={openActivities.length === 1 ? '' : undefined}>{c}</div>
+                      )}
+                    />
+                  </div>
+                )}
+                {pastActivities.length > 0 && (
                   <div className="sp-block">
                     <Note on={marks && classified}>分组由 AI 起稿 · 待你确认</Note>
-                    <p className="sp-lead">{hasEvents ? '以前办过的——' : '我的活动——'}</p>
-                    <Folded items={activities} render={w => <Entry key={w.id} w={w} action="看活动介绍" image />}
+                    <p className="sp-lead">以前办过的——</p>
+                    <Folded
+                      items={pastActivities}
+                      render={w => <Entry key={w.id} w={w} action="看活动回顾" image />}
                       wrap={(c) => (
-                        <div className="sp-entries sp-acts-grid" data-line="ink" data-one={activities.length === 1 ? '' : undefined}>{c}</div>
-                      )} />
-                    {marks && !hasEvents && (
-                      <p className="sp-note">
-                        还没有正在报名的活动：<a href={`/space/${memberId}/manage?tab=events&new=1`}>去新建一场社区活动 →</a>（默认开放报名，会自动出现在这里与社区广场）
-                      </p>
-                    )}
+                        <div className="sp-entries sp-acts-grid" data-line="ink" data-one={pastActivities.length === 1 ? '' : undefined}>{c}</div>
+                      )}
+                    />
                   </div>
                 )}
               </div>

@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState, type ReactNode } from 'react';
 import {
-  LEARNING_KIND_LABEL, LIMITS_EDIT,
-  type BlockMark, type ChapterKey, type DraftBlock, type LearningItem, type LearningKind, type ServiceFormat,
+  LEARNING_KIND_LABEL, LIMITS_EDIT, activityDeadlineDateInput,
+  type ActivityMeta, type BlockMark, type ChapterKey, type DraftBlock, type LearningItem, type LearningKind, type ServiceFormat,
   type ServiceItem, type ValueEntry,
 } from '@/lib/space/edits';
 import type { WorkKind } from '@/lib/space/portrait';
@@ -344,19 +344,30 @@ const KIND_LABEL: Record<WorkKind, string> = {
   work: '作品与项目（作品与生活）',
   content: '在别处的我（作品与生活）',
   service: '长期在做的（一起做点什么）',
-  activity: '过往活动回顾（一起做点什么 · 仅展示不报名）',
+  activity: '我的活动（一起做点什么 · 默认开放报名与同步广场）',
 };
 
-export function WorksEditor({ memberId, mark, works, split }: {
-  memberId: string; mark: BlockMark; works: { id: string; title: string; desc?: string }[]; split: Record<string, WorkKind>;
+export function WorksEditor({ memberId, mark, works, split, activityMeta }: {
+  memberId: string;
+  mark: BlockMark;
+  works: { id: string; title: string; desc?: string }[];
+  split: Record<string, WorkKind>;
+  activityMeta?: Record<string, ActivityMeta>;
 }) {
   const s = useSaver(memberId);
   const [editing, setEditing] = useState(false);
   const [v, setV] = useState<Record<string, WorkKind>>(split);
+  const [m, setM] = useState<Record<string, ActivityMeta>>(activityMeta ?? {});
   if (!works.length) return null;
+  const updateMeta = (id: string, patch: Partial<ActivityMeta>) => {
+    setM(prev => ({
+      ...prev,
+      [id]: { syncSquare: prev[id]?.syncSquare !== false, deadline: prev[id]?.deadline ?? null, ...prev[id], ...patch },
+    }));
+  };
   return (
     <Shell label="作品分组" mark={mark} busy={s.busy} err={s.err} editing={editing}
-      onEdit={() => { setV(split); setEditing(true); }}
+      onEdit={() => { setV(split); setM(activityMeta ?? {}); setEditing(true); }}
       onConfirm={() => s.run({ op: 'confirm', block: 'works' })}
       onHide={() => s.run({ op: 'hide', block: 'works' })}
       onReset={() => s.run({ op: 'reset', block: 'works' })}>
@@ -364,6 +375,9 @@ export function WorksEditor({ memberId, mark, works, split }: {
         <p className="ek-hint">每件作品放在哪一组。新增作品或粘贴公众号文章一键导入，请用上方的「作品与公众号代表作」。</p>
         {works.map(w => {
           const picked = v[w.id] ?? 'work';
+          const meta = m[w.id];
+          const syncOn = meta?.syncSquare !== false;
+          const ddl = activityDeadlineDateInput(meta?.deadline);
           return (
             <div key={w.id} className="ek-work">
               <label>
@@ -373,19 +387,42 @@ export function WorksEditor({ memberId, mark, works, split }: {
                 </select>
               </label>
               {picked === 'activity' && (
-                <p className="ek-work-tip">
-                  这是过往活动/项目展示卡；若要开启报名并同步到社区广场：
-                  <a href={`/space/${memberId}/manage?tab=events&new=1&title=${encodeURIComponent(w.title)}&desc=${encodeURIComponent(w.desc || '')}`}>
-                    用它新建一场可报名活动 →
-                  </a>
-                </p>
+                <div className="ek-act-opts">
+                  <label className="ek-check">
+                    <input
+                      type="checkbox"
+                      checked={syncOn}
+                      onChange={e => updateMeta(w.id, { syncSquare: e.target.checked })}
+                    />
+                    <span>开放报名与咨询，并同步到社区广场</span>
+                  </label>
+                  {!syncOn ? (
+                    <p className="ek-hint">已设为往期活动回顾，仅在个人页静态展示。</p>
+                  ) : (
+                    <label>
+                      截止日期（留空 = 长期开放）
+                      <div className="ek-row">
+                        <input
+                          type="date"
+                          value={ddl}
+                          onChange={e => updateMeta(w.id, { deadline: e.target.value || null })}
+                        />
+                        {ddl && (
+                          <button type="button" className="ek-btn is-quiet" onClick={() => updateMeta(w.id, { deadline: null })}>
+                            清空
+                          </button>
+                        )}
+                      </div>
+                    </label>
+                  )}
+                </div>
               )}
             </div>
           );
         })}
         <div className="ek-row">
           <button type="button" className="ek-btn is-main" disabled={s.busy}
-            onClick={() => s.run({ op: 'set', block: 'works', value: v }, () => setEditing(false))}>存好</button>
+            onClick={() => s.run({ op: 'set', block: 'works', value: v, activityMeta: m }, () => setEditing(false))}>存好</button>
           <button type="button" className="ek-btn is-quiet" onClick={() => setEditing(false)}>算了</button>
         </div>
       </div>

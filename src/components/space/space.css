@@ -545,6 +545,51 @@ body { margin: 0; }
   .sp-acts-grid { grid-template-columns: 1fr 1fr; column-gap: 40px; }
   .sp-acts-grid[data-one] { grid-template-columns: 1fr; }
 }
+.sp-act-card {
+  scroll-margin-top: 96px;
+}
+.sp-act-media {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+.sp-act-status {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sp-accent-text);
+}
+.sp-act-status small {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--sp-meta);
+}
+.sp-act-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 10px;
+}
+.sp-act-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--sp-accent);
+  border-radius: 999px;
+  background: var(--sp-accent);
+  color: var(--sp-accent-ink);
+  font: 500 14px/1 var(--sp-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sp-act-actions .sp-go-link {
+  margin-top: 0;
+}
 .sp-placeholder-box {
   margin: 0; padding: 24px; border: 1px dashed var(--sp-muted); border-radius: var(--sp-radius);
   font-size: 14px; color: var(--sp-meta);

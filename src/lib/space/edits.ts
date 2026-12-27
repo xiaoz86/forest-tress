@@ -63,12 +63,25 @@ export const CHAPTER_LABEL: Record<ChapterKey, string> = {
   offer: '一起做点什么',
 };
 
+export type ActivityMode = 'online' | 'offline' | 'both';
+
+export type ActivityMeta = {
+  /** 是否开放报名/咨询并同步到社区广场；未设置时默认为 true；设为 false 时仅在个人页作为往期活动回顾展示 */
+  syncSquare?: boolean;
+  /** 可选截止日期（YYYY-MM-DD 按北京时间当天 23:59:59.999 理解，或 ISO 时间戳；留空/null 表示长期开放） */
+  deadline?: string | null;
+  mode?: ActivityMode;
+  place?: string;
+};
+
 export type SpaceEdits = {
   tagline?: Kept<string>;
   roles?: Kept<string[]>;
   values?: Kept<ValueEntry[]>;
   services?: Kept<ServiceItem[]>;
   works?: Kept<Record<string, WorkKind>>;
+  /** 「我的活动」分组的报名/同步元数据：截止时间、是否同步到社区广场、形式与地点 */
+  activityMeta?: Record<string, ActivityMeta>;
   /** 中间三章的顺序；种子（最后一页）和尾声永远在最后 */
   order?: ChapterKey[];
   /** 首屏照片的焦点（0–100 的百分比），手机和桌面的裁切都跟着它 */
@@ -176,4 +189,90 @@ export function serviceMeta(s: ServiceItem): string {
     s.availability.trim(),
     s.showPrice && s.price.trim() ? s.price.trim() : '',
   ].filter(Boolean).join(' · ');
+}
+
+const BEIJING_OFFSET_MS = 8 * 3600_000;
+const ACTIVITY_MODES: ActivityMode[] = ['online', 'offline', 'both'];
+
+/** 「我的活动」在个人空间页的锚点：保留完整清洗后的 work.id，避免同毫秒前缀撞车 */
+export function activityAnchor(workId: string): string {
+  return `act-${String(workId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40)}`;
+}
+
+/** 解析活动截止时间为毫秒时间戳；留空或非法则返回 null（表示长期开放） */
+export function parseActivityDeadlineMs(deadline?: string | null): number | null {
+  const raw = typeof deadline === 'string' ? deadline.trim() : '';
+  if (!raw) return null;
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (dateOnly) {
+    const y = Number(dateOnly[1]);
+    const m = Number(dateOnly[2]);
+    const d = Number(dateOnly[3]);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) {
+      return null;
+    }
+    return Date.UTC(y, m - 1, d, 23, 59, 59, 999) - BEIJING_OFFSET_MS;
+  }
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** 将已存截止日期转为北京时间 YYYY-MM-DD（供 date 输入框与展示使用） */
+export function activityDeadlineDateInput(deadline?: string | null): string {
+  const ms = parseActivityDeadlineMs(deadline);
+  if (ms === null) return '';
+  const d = new Date(ms + BEIJING_OFFSET_MS);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+/** 判断「我的活动」当前是否开放报名/咨询（未关闭同步且未过截止时间） */
+export function isActivityOpen(meta: ActivityMeta | undefined, nowMs: number = Date.now()): boolean {
+  if (meta?.syncSquare === false) return false;
+  const ms = parseActivityDeadlineMs(meta?.deadline);
+  if (ms === null) return true;
+  return ms > nowMs;
+}
+
+/** 仅当主理人确认或手动保存过作品分组时，其「我的活动」才同步至社区广场（过滤 AI 未确认草稿） */
+export function isWorksConfirmedForSquare(mark: BlockMark): boolean {
+  return mark === 'confirmed' || mark === 'edited';
+}
+
+/** 根据活动元信息或标题/简介推断活动形式 */
+export function inferActivityMode(work: { title?: string; desc?: string }, meta?: ActivityMeta): ActivityMode {
+  if (meta?.mode && ACTIVITY_MODES.includes(meta.mode)) return meta.mode;
+  const text = `${work.title || ''}\n${work.desc || ''}`;
+  const hasOnline = /线上|直播|腾讯会议|飞书会议|zoom/i.test(text);
+  const hasOffline = /线下|静修|营|徒步|市集|工作坊/.test(text);
+  if (hasOnline && hasOffline) return 'both';
+  if (hasOnline) return 'online';
+  if (hasOffline) return 'offline';
+  return 'both';
+}
+
+/** 清洗前端提交的 activityMeta 映射，只保留合法存在的 workId */
+export function sanitizeActivityMetaMap(raw: unknown, validWorkIds: Set<string>): Record<string, ActivityMeta> {
+  const out: Record<string, ActivityMeta> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [id, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!validWorkIds.has(id) || !val || typeof val !== 'object' || Array.isArray(val)) continue;
+    const o = val as Record<string, unknown>;
+    const syncSquare = typeof o.syncSquare === 'boolean' ? o.syncSquare : true;
+    const rawDeadline = typeof o.deadline === 'string' ? o.deadline.trim() : '';
+    const deadline = rawDeadline && parseActivityDeadlineMs(rawDeadline) !== null
+      ? activityDeadlineDateInput(rawDeadline)
+      : null;
+    const mode = ACTIVITY_MODES.includes(o.mode as ActivityMode) ? (o.mode as ActivityMode) : undefined;
+    const place = typeof o.place === 'string' ? o.place.replace(/[\r\n\t]+/g, ' ').trim().slice(0, 40) : '';
+    const entry: ActivityMeta = { syncSquare, deadline };
+    if (mode) entry.mode = mode;
+    if (place) entry.place = place;
+    out[id] = entry;
+  }
+  return out;
 }

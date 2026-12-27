@@ -133,7 +133,7 @@
         </view>
 
         <view wx:if="{{item.activities.length > 0}}" class="sp-block">
-          <text class="sp-lead">我的活动与共创——</text>
+          <text class="sp-lead">我的活动——</text>
           <view
             wx:for="{{item.activities}}"
             wx:for-item="act"
@@ -149,9 +149,42 @@
           >
             <image wx:if="{{act.imageUrl}}" class="sp-entry-img" src="{{act.imageUrl}}" mode="aspectFill" />
             <text class="sp-entry-t">{{act.title}}</text>
+            <text wx:if="{{act.statusLabel}}" class="sp-act-status">{{act.statusLabel}}</text>
+            <text wx:if="{{act.desc}}" class="sp-entry-d">{{act.desc}}</text>
+            <view class="sp-act-foot">
+              <view
+                class="sp-act-consult"
+                data-title="{{act.title}}"
+                data-anchor="{{act.anchorId || ''}}"
+                catchtap="onConsultActivity"
+              >报名 / 咨询</view>
+              <text wx:if="{{act.isWechatArticle && act.url}}" class="sp-action-link">阅读公众号文章 ↗</text>
+              <text wx:elif="{{act.url}}" class="sp-action-link">{{act.platformLabel ? '前往' + act.platformLabel : '查看介绍'}} ↗</text>
+              <text wx:elif="{{act.wechatName}}" class="sp-wx-note">微信搜「{{act.wechatName}}」{{act.imageUrl ? '或长按海报识别' : '（点击复制）'}}</text>
+            </view>
+          </view>
+        </view>
+
+        <view wx:if="{{item.pastActivities && item.pastActivities.length > 0}}" class="sp-block">
+          <text class="sp-lead">过往活动与共创</text>
+          <view
+            wx:for="{{item.pastActivities}}"
+            wx:for-item="act"
+            wx:key="id"
+            class="sp-entry-card"
+            data-url="{{act.url || ''}}"
+            data-title="{{act.title}}"
+            data-img="{{act.imageUrl || ''}}"
+            data-wechat="{{act.wechatName || ''}}"
+            data-wxarticle="{{act.isWechatArticle ? '1' : ''}}"
+            data-platform="{{act.platformLabel || ''}}"
+            bindtap="onTapWork"
+          >
+            <image wx:if="{{act.imageUrl}}" class="sp-entry-img" src="{{act.imageUrl}}" mode="aspectFill" />
+            <text class="sp-entry-t">{{act.title}}</text>
             <text wx:if="{{act.desc}}" class="sp-entry-d">{{act.desc}}</text>
             <text wx:if="{{act.isWechatArticle && act.url}}" class="sp-action-link">阅读公众号文章 ↗</text>
-            <text wx:elif="{{act.url}}" class="sp-action-link">{{act.platformLabel ? '前往' + act.platformLabel : '查看介绍'}} ↗</text>
+            <text wx:elif="{{act.url}}" class="sp-action-link">{{act.platformLabel ? '前往' + act.platformLabel : '查看回顾'}} ↗</text>
             <text wx:elif="{{act.wechatName}}" class="sp-wx-note">微信搜「{{act.wechatName}}」{{act.imageUrl ? '或长按海报识别' : '（点击复制）'}}</text>
           </view>
         </view>
@@ -313,7 +346,7 @@
   </view>
 
   <!-- ══ 尾声（连接与名片分享） ══ -->
-  <view class="sp-end">
+  <view id="connect" class="sp-end">
     <text class="sp-end-lead">如果你读到了这里——</text>
     <block wx:if="{{space.ending.seeking}}">
       <text wx:if="{{space.ending.seekingHasPrefix}}" class="sp-end-k">我也在找——</text>

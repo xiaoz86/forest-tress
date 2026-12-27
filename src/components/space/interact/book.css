@@ -89,3 +89,64 @@
 
 /* 蜜罐：人看不见、读屏跳过，脚本常常会填 */
 .bk-hp { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; opacity: 0; }
+
+/* 活动卡片内的「报名 / 咨询」按钮与内联表单（非 grid 菜单布局） */
+.sp-act-card .bk-go {
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--sp-accent);
+  border-radius: 999px;
+  background: var(--sp-accent);
+  color: var(--sp-accent-ink);
+  font: 500 14px/1 var(--sp-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+.sp-act-card .bk-go:hover:not(:disabled) { opacity: 0.9; }
+.sp-act-card .bk-go[aria-expanded='true'] {
+  background: transparent;
+  color: var(--sp-accent-text);
+  border-color: var(--sp-line);
+}
+.sp-act-card .bk-go:disabled { opacity: 0.65; color: var(--sp-accent-ink); cursor: default; }
+.sp-act-card .bk-wrap {
+  flex-basis: 100%;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--sp-line);
+  border-radius: var(--sp-radius);
+  background: var(--sp-surface);
+}
+.sp-act-card .bk-mine {
+  flex-basis: 100%;
+  margin: 4px 0 0;
+}
+.bk-intents {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.bk-intent {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--sp-line);
+  border-radius: 999px;
+  background: var(--sp-bg);
+  color: var(--sp-ink-soft);
+  font: 13.5px/1 var(--sp-body);
+  cursor: pointer;
+}
+.bk-intent.is-on {
+  border-color: var(--sp-accent);
+  background: var(--sp-accent-soft);
+  color: var(--sp-accent-text);
+  font-weight: 500;
+}
+.bk-intent:focus-visible { outline: 2px solid var(--sp-accent-text); outline-offset: 2px; }

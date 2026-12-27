@@ -324,6 +324,40 @@ Page({
     }
   },
 
+  onConsultActivity(e) {
+    const ds = e.currentTarget.dataset || {};
+    const title = String(ds.title || '这项活动').trim();
+    const anchor = String(ds.anchor || '').trim();
+    const space = this.data.space;
+    if (!space) return;
+    const baseUrl = space.webFullUrl || `${config.siteUrl}/space/${encodeURIComponent(space.id || '')}`;
+    const webUrl = anchor ? `${baseUrl}#${anchor}` : baseUrl;
+    const wechat = space.ending && space.ending.contacts && space.ending.contacts.wechat;
+    const itemList = [];
+    const actions = [];
+    if (wechat) {
+      itemList.push(`复制主理人微信（${wechat}）`);
+      actions.push('wechat');
+    }
+    itemList.push('复制网页报名/咨询直达链接');
+    actions.push('web');
+    itemList.push('查看页面底部联系方式');
+    actions.push('connect');
+    wx.showActionSheet({
+      itemList,
+      success: ({ tapIndex }) => {
+        const act = actions[tapIndex];
+        if (act === 'wechat' && wechat) {
+          this.copyWithGuide(wechat, title, '已复制主理人微信号', `请打开微信添加「${wechat}」，备注「${title}」即可报名或咨询。`);
+        } else if (act === 'web') {
+          this.copyWithGuide(webUrl, title, '已复制报名直达链接', `请切到手机浏览器粘贴打开，即可在线提交「${title}」的报名或咨询表单。`);
+        } else if (act === 'connect') {
+          wx.pageScrollTo({ selector: '#connect', duration: 320 });
+        }
+      },
+    });
+  },
+
   onTapLearning(e) {
     const ds = e.currentTarget.dataset || {};
     const url = String(ds.url || '').trim();

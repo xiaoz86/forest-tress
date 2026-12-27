@@ -904,3 +904,37 @@
   line-height: 1.6;
   color: var(--meta);
 }
+
+.sp-act-status {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  line-height: 1.45;
+  color: var(--accent-text);
+}
+
+.sp-act-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16rpx 22rpx;
+  margin-top: 18rpx;
+}
+
+.sp-act-consult {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64rpx;
+  padding: 0 28rpx;
+  border-radius: 999rpx;
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.sp-act-foot .sp-action-link,
+.sp-act-foot .sp-wx-note {
+  margin-top: 0;
+}
