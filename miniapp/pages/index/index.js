@@ -168,13 +168,22 @@ Page({
     try {
       const res = await requestMiniapp('/api/miniapp/home');
       const d = res.data || FALLBACK_HOME;
-      const upcomingEvents = (d.upcomingEvents || []).map(ev => ({
-        ...ev,
-        timeText: formatDateTime(ev.startsAt) || (ev.endsAt ? `截止 ${formatDateTime(ev.endsAt)}` : '长期开放 · 可报名/咨询'),
-        feeText: ev.kind === 'activity'
+      const upcomingEvents = (d.upcomingEvents || []).map(ev => {
+        const feeText = ev.kind === 'activity'
           ? '开放报名 · 可咨询'
-          : (ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费参与'),
-      }));
+          : (ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费参与');
+        return {
+          ...ev,
+          summary: typeof ev.summary === 'string' ? ev.summary.trim() : '',
+          titleGlyph: Array.from(ev.title || '活')[0] || '活',
+          statusBadge: feeText,
+          timeText: formatDateTime(ev.startsAt) || (ev.endsAt ? `截止 ${formatDateTime(ev.endsAt)}` : '长期开放 · 可报名/咨询'),
+          modeLabel: ev.kind === 'activity'
+            ? `${ev.mode === 'online' ? '线上' : ev.mode === 'offline' ? '线下' : '线上与线下'} · 常驻活动`
+            : (ev.mode === 'online' ? '线上' : ev.mode === 'offline' ? '线下' : '公开日程'),
+          feeText,
+        };
+      });
       const showcaseGroups = buildShowcaseGroups(d.featuredCreators || []);
       const relationGraphView = layoutRelationGraph(d.relationGraph);
       const cursor = 0;

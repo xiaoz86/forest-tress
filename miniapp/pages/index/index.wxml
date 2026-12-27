@@ -278,12 +278,25 @@
         data-hostid="{{item.hostId}}"
         bindtap="onTapEvent"
       >
-        <view class="upcoming-top">
-          <text class="nf-pill">{{item.feeText}}</text>
-          <text class="nf-muted">{{item.timeText}}</text>
+        <view class="upcoming-body">
+          <view class="upcoming-thumb-wrap">
+            <image wx:if="{{item.coverUrl}}" class="upcoming-thumb" src="{{item.coverUrl}}" mode="aspectFill" />
+            <image wx:elif="{{item.hostAvatarUrl}}" class="upcoming-thumb" src="{{item.hostAvatarUrl}}" mode="aspectFill" />
+            <text wx:else class="upcoming-thumb-glyph nf-serif">{{item.titleGlyph}}</text>
+          </view>
+          <view class="upcoming-main">
+            <text class="upcoming-title nf-serif">{{item.title}}</text>
+            <text wx:if="{{item.summary}}" class="upcoming-summary">{{item.summary}}</text>
+            <text class="upcoming-time">{{item.timeText}}</text>
+          </view>
         </view>
-        <text class="upcoming-title nf-serif">{{item.title}}</text>
-        <text class="nf-muted">发起人：{{item.hostName}}{{item.place ? ' · ' + item.place : ''}}</text>
+        <view class="upcoming-foot">
+          <view class="upcoming-host">
+            <image wx:if="{{item.hostAvatarUrl}}" class="upcoming-avatar" src="{{item.hostAvatarUrl}}" mode="aspectFill" />
+            <text class="upcoming-host-text">{{item.hostName}}{{item.place ? ' · ' + item.place : ''}}</text>
+          </view>
+          <text class="nf-pill upcoming-pill">{{item.modeLabel}}</text>
+        </view>
       </view>
     </view>
 

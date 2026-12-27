@@ -120,6 +120,7 @@ export async function listSquareEvents(who: Who, sort: 'new' | 'soon'): Promise<
         href: `${hostHref}#${eventAnchor(e.id)}`,
         host: { id: e.memberId, name: (host.name || '').trim(), avatarUrl: host.avatar_url || null, href: hostHref },
         kind: 'scheduled',
+        summary: (e.desc || '').trim(),
       });
     }
 

@@ -65,15 +65,27 @@
           data-id="{{item.host.id}}"
           bindtap="onOpenHostSpace"
         >
-          <image wx:if="{{item.coverUrl}}" class="event-cover" src="{{item.coverUrl}}" mode="aspectFill" />
-          <view class="event-meta-top">
-            <text class="nf-pill">{{item.feeText}} · {{item.modeLabel}}</text>
-            <text class="nf-muted">{{item.timeText}}</text>
+          <view class="event-row">
+            <view class="event-thumb-wrap">
+              <image wx:if="{{item.coverUrl}}" class="event-thumb" src="{{item.coverUrl}}" mode="aspectFill" />
+              <image wx:elif="{{item.host.avatarUrl}}" class="event-thumb" src="{{item.host.avatarUrl}}" mode="aspectFill" />
+              <text wx:else class="event-thumb-glyph nf-serif">{{item.titleGlyph}}</text>
+            </view>
+            <view class="event-main">
+              <text class="event-title nf-serif">{{item.title}}</text>
+              <text wx:if="{{item.summary}}" class="event-summary">{{item.summary}}</text>
+              <text class="event-meta-line">{{item.modeLabel}}{{item.place ? ' · ' + item.place : ''}}</text>
+              <text class="event-time-line">{{item.timeText}}</text>
+            </view>
           </view>
-          <text class="event-title nf-serif">{{item.title}}</text>
-          <text class="nf-muted">发起人：{{item.host.name}}{{item.place ? ' · ' + item.place : ''}}</text>
-          <text wx:if="{{item.left !== null}}" class="nf-muted">已报名 {{item.taken}} 人 · 剩余 {{item.left}} 名额</text>
-          <text class="event-go">查看发起人空间 →</text>
+          <view class="event-foot">
+            <view class="event-host">
+              <image wx:if="{{item.host.avatarUrl}}" class="event-host-avatar" src="{{item.host.avatarUrl}}" mode="aspectFill" />
+              <text class="event-host-name">{{item.host.name}}</text>
+              <text class="event-badge">{{item.statusBadge}}</text>
+            </view>
+            <text class="event-go">查看个人页 →</text>
+          </view>
         </view>
       </view>
     </view>

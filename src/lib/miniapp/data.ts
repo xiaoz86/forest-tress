@@ -392,6 +392,7 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       coverUrl: toAbsoluteOriginUrl(e.coverUrl, origin),
       hostName: e.host.name || '森林创造者',
       hostId: e.host.id,
+      hostAvatarUrl: toAbsoluteOriginUrl(e.host.avatarUrl, origin),
       kind: e.kind ?? 'scheduled',
       summary: e.summary ?? '',
     })),
@@ -630,7 +631,7 @@ export async function getMiniappSquareAndAbout(viewer: MiniappViewer) {
         host: {
           id: e.host.id,
           name: e.host.name || '森林创造者',
-          avatarUrl: e.host.avatarUrl,
+          avatarUrl: toAbsoluteOriginUrl(e.host.avatarUrl, origin),
         },
       })),
       shareMeta: {

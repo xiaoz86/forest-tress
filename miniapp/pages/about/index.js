@@ -137,16 +137,22 @@ Page({
       const res = await requestMiniapp('/api/miniapp/square');
       const d = res.data || FALLBACK_SQUARE;
       const square = d.square || FALLBACK_SQUARE.square;
-      const events = (square.events || []).map(ev => ({
-        ...ev,
-        timeText: formatDateTime(ev.startsAt) || (ev.endsAt ? `截止 ${formatDateTime(ev.endsAt)}` : '长期开放 · 可报名/咨询'),
-        modeLabel: ev.kind === 'activity'
-          ? `${MODE_LABELS[ev.mode] || '线上与线下'} · 常驻活动`
-          : (MODE_LABELS[ev.mode] || '线上'),
-        feeText: ev.kind === 'activity'
+      const events = (square.events || []).map(ev => {
+        const feeText = ev.kind === 'activity'
           ? '开放报名 · 可咨询'
-          : (ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费'),
-      }));
+          : (ev.feeCents > 0 ? `¥${(ev.feeCents / 100).toFixed(ev.feeCents % 100 === 0 ? 0 : 2)}` : '免费');
+        return {
+          ...ev,
+          summary: typeof ev.summary === 'string' ? ev.summary.trim() : '',
+          titleGlyph: Array.from(ev.title || '活')[0] || '活',
+          statusBadge: feeText,
+          timeText: formatDateTime(ev.startsAt) || (ev.endsAt ? `截止 ${formatDateTime(ev.endsAt)}` : '长期开放 · 可报名/咨询'),
+          modeLabel: ev.kind === 'activity'
+            ? `${MODE_LABELS[ev.mode] || '线上与线下'} · 常驻活动`
+            : (MODE_LABELS[ev.mode] || '线上'),
+          feeText,
+        };
+      });
       const shares = enrichShares(square.shares);
       const rawAbout = d.about || FALLBACK_SQUARE.about;
       const mergedAbout = {
