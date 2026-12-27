@@ -625,6 +625,8 @@ export async function getMiniappSquareAndAbout(viewer: MiniappViewer) {
         taken: e.taken,
         left: e.left,
         coverUrl: toAbsoluteOriginUrl(e.coverUrl, origin),
+        kind: e.kind ?? 'scheduled',
+        summary: e.summary ?? '',
         host: {
           id: e.host.id,
           name: e.host.name || '森林创造者',
