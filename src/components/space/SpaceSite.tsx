@@ -704,7 +704,7 @@ export default function SpaceSite({
             {editing && <OriginalLink memberId={memberId} what="「正在做」和城市" />}
             {editing && (
               <p className="ek-orig">
-                <span>首屏只显示「在别处找到我」，完整账号展示在页尾</span>
+                <span>首屏显示「在别处找到我」和前两个不同平台的图标，完整账号展示在页尾</span>
                 <a href="#space-channels">去添加或修改 →</a>
               </p>
             )}

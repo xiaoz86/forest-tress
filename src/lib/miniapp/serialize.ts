@@ -7,6 +7,7 @@ import {
   CHANNEL_PLATFORM_META,
   channelActionLabel,
   cleanChannelDisplayName,
+  coverChannelIcons,
   detectPlatformFromUrl,
   isChannelsFinderId,
   isWechatArticleUrl,
@@ -218,6 +219,7 @@ export type MiniappSpaceView = {
     nowLine: string;
     coverRecent: string | null;
     channelPlatformsLine: string;
+    channelIcons: ChannelPlatform[];
     channels: MiniappChannelView[];
   };
   chapters: MiniappChapter[];
@@ -799,6 +801,7 @@ export function serializeSpaceView(input: {
       nowLine: showNow ? now : '',
       coverRecent,
       channelPlatformsLine: summarizeChannelPlatforms(rawChannels),
+      channelIcons: coverChannelIcons(rawChannels),
       channels: serializeChannels(rawChannels),
     },
     chapters,

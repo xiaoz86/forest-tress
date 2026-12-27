@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   channelActionLabel,
   cleanChannelDisplayName,
+  coverChannelIcons,
   detectPlatformFromUrl,
   isChannelsFinderId,
   isWechatArticleUrl,
@@ -149,6 +150,20 @@ test('parseArticleHtml 识别微信环境异常验证页', () => {
   assert.equal(parsed.blocked, true);
   assert.equal(parsed.title, '');
   assert.equal(parsed.rawCoverUrl, null);
+});
+
+test('封面图标按添加顺序取前两个不同平台，保留所有账号', () => {
+  const list = sanitizeChannelList([
+    { id: '1', platform: 'xiaoyuzhou', name: '百种蜕变' },
+    { id: '2', platform: 'xiaoyuzhou', name: '随机漫步的进化' },
+    { id: '3', platform: 'xiaohongshu', name: '山林笔记' },
+    { id: '4', platform: 'wechat_mp', name: '青青有華' },
+  ]);
+  assert.deepEqual(coverChannelIcons([]), []);
+  assert.deepEqual(coverChannelIcons(list.slice(0, 1)), ['xiaoyuzhou']);
+  assert.deepEqual(coverChannelIcons(list.slice(0, 2)), ['xiaoyuzhou']);
+  assert.deepEqual(coverChannelIcons(list), ['xiaoyuzhou', 'xiaohongshu']);
+  assert.deepEqual(list.map(ch => ch.id), ['1', '2', '3', '4']);
 });
 
 test('summarizeChannelPlatforms 去重合并平台并控制长度', () => {

@@ -757,7 +757,7 @@ body { margin: 0; }
   .sp[data-layout='support'] .sp-sheet { padding-bottom: 48px; }
 }
 
-/* 首屏只留一句邀请，目录和页尾共用账号列表。 */
+/* 首屏文字和图标共用一个入口，目录和页尾共用账号列表。 */
 .sp-cover-actions {
   display: flex; align-items: center; flex-wrap: wrap;
   gap: 8px 22px; margin-top: 24px;
@@ -765,7 +765,7 @@ body { margin: 0; }
 .sp[data-align='center'] .sp-cover-actions { justify-content: center; }
 .sp .sp-cover-actions .sp-cover-consult { margin-top: 0; }
 .sp .sp-cover-ch-link {
-  display: inline-flex; align-items: center; min-height: 44px;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap;
   color: var(--sp-sheet-soft); font: 400 14px/1.5 var(--sp-body);
   text-decoration: underline; text-underline-offset: 0.34em;
   text-decoration-color: color-mix(in srgb, currentColor 48%, transparent);

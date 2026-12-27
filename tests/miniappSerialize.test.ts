@@ -338,6 +338,7 @@ test('自媒体渠道矩阵在空间与基础资料卡下均默认公开，并�
       kind,
     });
     assert.equal(view.cover.channels.length, 2);
+    assert.deepEqual(view.cover.channelIcons, ['wechat_mp', 'wechat_channels']);
     assert.equal(view.cover.channelPlatformsLine, '公众号 · 视频号');
     assert.equal(view.cover.channels[0].displayName, '山林笔记');
     assert.equal(view.cover.channels[0].actionLabel, '扫码关注');

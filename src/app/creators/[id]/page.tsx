@@ -9,7 +9,7 @@ import AvatarUploader from '@/components/AvatarUploader';
 import RelationNetwork from '@/components/RelationNetwork';
 import WorksCarousel from '@/components/WorksCarousel';
 import WorksEditor from '@/components/WorksEditor';
-import ChannelBar from '@/components/space/ChannelBar';
+import ChannelBar, { CoverChannelIcons } from '@/components/space/ChannelBar';
 import ChannelsEditor from '@/components/space/edit/ChannelsEditor';
 import type { ChannelItem } from '@/lib/space/channels';
 import AIRecommendations from '@/components/AIRecommendations';
@@ -205,8 +205,9 @@ export default async function CreatorDetail({ params }: Props) {
           )}
 
           {channels.length > 0 && (
-            <a href="#channels" className="mt-4 inline-flex min-h-11 items-center text-sm text-moss underline underline-offset-4">
+            <a href="#channels" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-moss underline underline-offset-4">
               {locale === 'en' ? 'Find me elsewhere' : '在别处找到我'}
+              <CoverChannelIcons channels={channels} />
             </a>
           )}
         </div>

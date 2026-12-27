@@ -603,6 +603,14 @@
   text-underline-offset: 6rpx;
 }
 
+.sp-cover-ch-icon {
+  width: 36rpx;
+  height: 36rpx;
+  margin-left: 12rpx;
+  border-radius: 10rpx;
+  background: #fff;
+}
+
 .sp-ch-platform {
   display: flex;
   align-items: center;

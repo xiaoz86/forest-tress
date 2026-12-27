@@ -6,6 +6,7 @@ import {
   CHANNEL_PLATFORM_META,
   channelActionLabel,
   cleanChannelDisplayName,
+  coverChannelIcons,
   isWechatArticleUrl,
   shouldOpenChannelLink,
   type ChannelItem,
@@ -19,8 +20,16 @@ type Props = {
 };
 
 // 平台标识取自 SVGLOGO（github.com/HeyHuazi/SVGLOGO），商标归各平台所有。
-function PlatformIcon({ platform }: { platform: ChannelItem['platform'] }) {
-  return <Image src={`/assets/channels/${platform}.png`} width={22} height={22} unoptimized alt="" className="shrink-0 rounded-md bg-white" />;
+function PlatformIcon({ platform, size = 22 }: { platform: ChannelItem['platform']; size?: number }) {
+  return <Image src={`/assets/channels/${platform}.png`} width={size} height={size} unoptimized alt="" className="shrink-0 rounded-md bg-white" />;
+}
+
+export function CoverChannelIcons({ channels }: Pick<Props, 'channels'>) {
+  return (
+    <span className="inline-flex shrink-0 gap-[5px]" aria-hidden="true">
+      {coverChannelIcons(channels).map(platform => <PlatformIcon key={platform} platform={platform} size={18} />)}
+    </span>
+  );
 }
 
 export default function ChannelBar({ channels, variant = 'ending-list', hostName }: Props) {
@@ -158,7 +167,8 @@ export default function ChannelBar({ channels, variant = 'ending-list', hostName
             setView('directory');
           }}
         >
-          在别处找到我
+          <span>在别处找到我</span>
+          <CoverChannelIcons channels={channels} />
         </a>
       );
     }

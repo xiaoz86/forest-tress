@@ -309,15 +309,17 @@ export function sanitizeChannelList(raw: unknown): ChannelItem[] {
   return out;
 }
 
+function distinctPlatforms(channels: ChannelItem[]): ChannelPlatform[] {
+  return [...new Set(channels.map(ch => ch.platform))];
+}
+
+export function coverChannelIcons(channels: ChannelItem[]): ChannelPlatform[] {
+  return distinctPlatforms(channels).slice(0, 2);
+}
+
 /** 按出现顺序汇总去重后的平台名称（如「公众号 · 视频号 · 小红书 · 小宇宙」） */
 export function summarizeChannelPlatforms(channels: ChannelItem[], maxPlatforms = 4): string {
-  const seen = new Set<ChannelPlatform>();
-  const labels: string[] = [];
-  for (const ch of channels) {
-    if (seen.has(ch.platform)) continue;
-    seen.add(ch.platform);
-    labels.push(CHANNEL_PLATFORM_META[ch.platform].label);
-  }
+  const labels = distinctPlatforms(channels).map(platform => CHANNEL_PLATFORM_META[platform].label);
   if (!labels.length) return '';
   if (labels.length > maxPlatforms) {
     return `${labels.slice(0, maxPlatforms).join(' · ')} 等`;

@@ -50,6 +50,10 @@
         bindtap="onOpenAllChannels"
       >
         <text class="sp-cover-ch-text">在别处找到我</text>
+        <block wx:if="{{space.cover.channelIcons}}">
+          <image wx:for="{{space.cover.channelIcons}}" wx:key="*this" class="sp-cover-ch-icon"
+            src="/assets/channels/{{item}}.png" mode="aspectFit" aria-hidden="true" />
+        </block>
       </view>
 
       <view wx:if="{{space.cover.coverRecent}}" class="sp-recent">
