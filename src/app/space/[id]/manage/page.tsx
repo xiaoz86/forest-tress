@@ -10,7 +10,10 @@ import Unavailable from '@/components/space/Unavailable';
 import { list } from '@/lib/space/db';
 import { gateHost, isFail } from '@/lib/space/gate';
 import { getSiteOrigin } from '@/lib/notify';
-import { DRAFT_BLOCK_LABEL, effectiveDraft } from '@/lib/space/edits';
+import {
+  activityDeadlineDateInput, DRAFT_BLOCK_LABEL, effectiveDraft,
+  isActivityConfirmedForSquare, isActivityOpen,
+} from '@/lib/space/edits';
 import { readSpace } from '@/lib/space/store';
 
 export const dynamic = 'force-dynamic';
@@ -42,27 +45,48 @@ export default async function ManagePage({ params, searchParams }: Props) {
 
   // 标签上的小数字：没读的招呼、新的预约、等你处理的报名
   let counts = { inbox: 0, events: 0 };
+  let newBookingsCount = 0;
   try {
     const [greetings, bookings, regs] = await Promise.all([
       list('greetings', r => r.memberId === g.memberId && !r.readAt),
       list('bookings', r => r.memberId === g.memberId && r.status === 'new'),
       list('registrations', r => r.memberId === g.memberId && (r.status === 'claimed' || r.status === 'waitlist')),
     ]);
+    newBookingsCount = bookings.length;
     counts = { inbox: greetings.length + bookings.length, events: regs.length };
   } catch (err) {
     console.error('[space] manage counts', err);
   }
 
-  // 还有哪些 AI 起稿本人没确认过：顶部提醒，发布前也提醒
+  // 还有哪些 AI 起稿本人没确认过：顶部提醒，发布前也提醒；同时汇总个人页开放中的「我的活动」供活动面板桥接
+  const s = g.settings;
   let pending: string[] = [];
+  let personalActivities: { id: string; title: string; statusText: string; syncedToSquare: boolean }[] = [];
   try {
     const rec = await readSpace(g.memberId);
-    if (rec.result) pending = effectiveDraft(rec.result.draft, rec.edits).pending.map(b => DRAFT_BLOCK_LABEL[b]);
+    const eff = rec.result || rec.edits ? effectiveDraft(rec.result?.draft ?? null, rec.edits) : null;
+    if (rec.result && eff) pending = eff.pending.map(b => DRAFT_BLOCK_LABEL[b]);
+    if (eff) {
+      const metaMap = rec.edits?.activityMeta;
+      personalActivities = (g.node.works ?? [])
+        .filter(w => (eff.worksSplit[w.id] ?? 'work') === 'activity' && w.title?.trim() && isActivityOpen(metaMap?.[w.id]))
+        .map(w => {
+          const deadline = activityDeadlineDateInput(metaMap?.[w.id]?.deadline);
+          const syncedToSquare = s.published
+            && s.visibility.offer !== 'self'
+            && isActivityConfirmedForSquare(rec.edits, w.id);
+          return {
+            id: w.id,
+            title: w.title.trim(),
+            statusText: deadline ? `开放报名至 ${deadline}` : '长期开放 · 可咨询',
+            syncedToSquare,
+          };
+        });
+    }
   } catch (err) {
     console.error('[space] manage pending', err);
   }
-
-  const s = g.settings;
+  const editWorksHref = s.slug ? `/@${s.slug}?edit=1#space-works` : `/space/${g.memberId}?edit=1#space-works`;
   // 管理员打开别人的管理页：能帮忙改、处理活动和收件箱，但发布要本人来
   const asAdmin = !g.viewer.isOwner;
   const you = asAdmin ? 'TA' : '你';
@@ -118,7 +142,15 @@ export default async function ManagePage({ params, searchParams }: Props) {
           <VisibilityPanel memberId={g.memberId}
             initial={{ visibility: s.visibility, greetingsOpen: s.greetingsOpen, bookingsOpen: s.bookingsOpen }} />
         )}
-        {tab === 'events' && <EventsPanel memberId={g.memberId} hostName={g.node.name || ''} />}
+        {tab === 'events' && (
+          <EventsPanel
+            memberId={g.memberId}
+            hostName={g.node.name || ''}
+            personalActivities={personalActivities}
+            newBookingsCount={newBookingsCount}
+            editWorksHref={editWorksHref}
+          />
+        )}
         {tab === 'inbox' && <InboxPanel memberId={g.memberId} />}
       </main>
     </div>

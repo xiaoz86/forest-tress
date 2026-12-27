@@ -30,12 +30,11 @@
 
   <view wx:if="{{errorNote}}" class="sky-error">{{errorNote}}</view>
 
-  <!-- 镜头说明 & 星座选择 -->
   <view wx:if="{{lens === 'nearby'}}" class="lens-note">
     <text>{{nearbyTopicsText}}</text>
   </view>
   <view wx:elif="{{lens === 'rising'}}" class="lens-note">
-    <text>最近来到森林的人。他们的光刚从地平线上亮起来，还在找自己的位置。</text>
+    <text>最近收录进名录的人。他们的光刚从地平线上亮起来。</text>
   </view>
   <view wx:elif="{{lens === 'constellation' && constellations.length > 0}}" class="const-list">
     <view
@@ -90,23 +89,23 @@
       <text class="panel-text">{{selectedStar.doing}}</text>
     </view>
     <view wx:if="{{selectedStar.offer}}" class="panel-sec">
-      <text class="panel-label">可以提供什么</text>
+      <text class="panel-label">专注与擅长方向</text>
       <text class="panel-text">{{selectedStar.offer}}</text>
     </view>
     <view wx:if="{{selectedStar.seeking}}" class="panel-sec">
-      <text class="panel-label">愿意连接什么</text>
+      <text class="panel-label">关注的同行议题</text>
       <text class="panel-text">{{selectedStar.seeking}}</text>
     </view>
     <view wx:if="{{selectedStar.moment}}" class="panel-sec">
-      <text class="panel-label">TA 生命里的一个美的时刻</text>
+      <text class="panel-label">生命里的一个美的时刻</text>
       <text class="panel-text panel-quote nf-serif">「{{selectedStar.moment}}」</text>
     </view>
     <view wx:if="{{selectedStar.create}}" class="panel-sec">
-      <text class="panel-label">TA 想创造或守护的</text>
+      <text class="panel-label">想创造或守护的</text>
       <text class="panel-text">{{selectedStar.create}}</text>
     </view>
     <view wx:if="{{selectedStar.seed}}" class="panel-sec">
-      <text class="panel-label">TA 心里的那颗种子</text>
+      <text class="panel-label">心里的那颗种子</text>
       <text class="panel-text">{{selectedStar.seed}}</text>
     </view>
     <view wx:if="{{selectedStar.keywordsLine}}" class="panel-sec">
@@ -114,10 +113,10 @@
       <text class="panel-orbit">{{selectedStar.keywordsLine}}</text>
     </view>
 
-    <view class="panel-cta" bindtap="onOpenSpace">查看 TA 的森林主页 →</view>
+    <view class="panel-cta" bindtap="onOpenSpace">进入 TA 的个人页 →</view>
   </view>
 
-  <!-- 亮起的星列表（方便直接点击名字查看） -->
+  <!-- 亮起的星列表 -->
   <view wx:if="{{highlightedStars.length > 0}}" class="star-list-sec">
     <text class="star-list-title">点一颗星走近看看（{{highlightedStars.length}}）</text>
     <view class="star-pills">
@@ -135,13 +134,13 @@
     </view>
   </view>
 
-  <!-- 底部致谢与互通入口 -->
+  <!-- 底部致谢与站内互通入口 -->
   <view class="sky-closing">
     <text class="sky-quote nf-serif">树向下扎根，星向上发光。</text>
-    <text class="sky-fair-note">星的位置、大小、明暗均由创造者标识稳定生成，视觉大小只模拟夜空里的微光感，不表示人气、付费或推荐权重。</text>
+    <text class="sky-fair-note">星的位置、大小、明暗均由标识稳定生成，视觉大小只模拟夜空里的微光感，不表示人气、排名或权重。</text>
     <view class="sky-footer-actions">
-      <text class="sky-link" bindtap="onGoCreators">也可以走进创造者平台 →</text>
-      <text class="sky-link-warm" bindtap="onCopyJoin">点亮属于我的星</text>
+      <text class="sky-link" bindtap="onGoCreators">也可以走进创造者森林 →</text>
+      <text class="sky-link-warm" bindtap="onGoMeditations">去听林间声音 →</text>
     </view>
   </view>
 </view>

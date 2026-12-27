@@ -1,6 +1,7 @@
 import 'server-only';
 import type { NodeCard } from '@/lib/supabase';
 import { effectiveDraft, isActivityOpen } from './edits';
+import { cleanLine } from './guard';
 import { readSpace } from './store';
 
 /**
@@ -39,7 +40,7 @@ export async function shownBookableTitles(memberId: string, node: OfferSource, n
   const showServices = !((!rec.result && !rec.edits?.services) || (eff.marks.services === 'ai' && !hasOfferText(node)));
   if (showServices) {
     for (const s of eff.services) {
-      const t = s.title.trim();
+      const t = cleanLine(s.title, 80);
       if (t) titles.add(t);
     }
   }
@@ -47,7 +48,7 @@ export async function shownBookableTitles(memberId: string, node: OfferSource, n
   for (const w of node.works ?? []) {
     if ((eff.worksSplit[w.id] ?? 'work') !== 'activity') continue;
     if (!isActivityOpen(activityMeta?.[w.id], nowMs)) continue;
-    const t = w.title.trim();
+    const t = cleanLine(w.title, 80);
     if (t) titles.add(t);
   }
   return [...titles];

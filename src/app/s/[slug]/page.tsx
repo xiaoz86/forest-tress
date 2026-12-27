@@ -46,9 +46,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const hit = await lookup((await params).slug);
   // 旧短链：页面本身会跳走，这里不给这个人的标题
   if (!hit?.current) return { title: '附近森林', robots: { index: false, follow: false } };
-  const e = (await searchParams).e;
-  // ?e=：单独分享出去的一场活动，预览卡片换成这一场
-  return buildSpaceMetadata(hit.settings.id, { event: typeof e === 'string' ? e : null });
+  const sp = await searchParams;
+  const e = sp.e;
+  const act = sp.act;
+  // ?e= / ?act=：单独分享出去的活动，预览卡片换成这一场
+  return buildSpaceMetadata(hit.settings.id, {
+    event: typeof e === 'string' ? e : null,
+    activity: typeof act === 'string' ? act : null,
+  });
 }
 
 export default async function ShortLinkPage({ params, searchParams }: Props) {

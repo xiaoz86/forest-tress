@@ -1,4 +1,6 @@
-const { config, copyLinkWithToast, requestMiniapp } = require('../../utils/api.js');
+const { FALLBACK_MEDITATIONS, SHARE_IMAGE_URL, config, openExternalWeb, requestMiniapp } = require('../../utils/api.js');
+
+const DEFAULT_TITLE = '走入正念，\n把注意力带回当下';
 
 const MOOD_INK = {
   forest: {
@@ -67,33 +69,63 @@ const KIND_GROUPS = [
     kind: 'guided',
     eyebrow: 'Guided',
     title: '引导冥想',
-    note: '有人声带着走。随时挑一段，按自己的节奏听。',
+    note: '选一段引导，跟着声音慢慢练习。',
   },
   {
     kind: 'program',
-    eyebrow: 'Program',
-    title: '睡眠-系列',
-    note: '有次序的一整段旅程。一周一周走，不急着走完。',
+    eyebrow: 'Sleep Calm',
+    title: '睡眠系列',
+    note: '从呼吸与放松开始，按自己的节奏安顿夜晚。',
   },
   {
     kind: 'ambient',
     eyebrow: 'Ambient',
-    title: '声音',
-    note: '没有引导。手碟、颂钵、雨声，放着就好。',
+    title: '自然声景',
+    note: '手碟、颂钵、雨声，静静听就好。',
   },
   {
     kind: 'film',
     eyebrow: 'Seeing',
-    title: '看见',
-    note: '用影像看人和世界。人物、自然、练习、创作、节气、社区纪录。',
+    title: '四时静观',
+    note: '跟着二十四节气画幅与导语，观察身边四季。',
   },
 ];
 
+// 清洗敏感虚拟交易字段，保留完整目录并以 isWebOnly 标识官网完整系列条目
+function sanitizePayload(rawCategories, rawTracks) {
+  const categories = (rawCategories || []).map((c) => {
+    const heroTitle = typeof c.heroTitle === 'string' && c.heroTitle.includes('陪伴营')
+      ? '睡前正念放松系列'
+      : (c.heroTitle || c.label);
+    const cleaned = {
+      ...c,
+      heroTitle,
+    };
+    delete cleaned.priceCents;
+    delete cleaned.payQrUrl;
+    return cleaned;
+  });
+
+  const tracks = (rawTracks || []).filter(Boolean).map((t) => {
+    const item = {
+      ...t,
+      isWebOnly: !!t.locked,
+    };
+    delete item.locked;
+    return item;
+  });
+  return { categories, tracks };
+}
+
 function buildGroveGroups(categories, tracks) {
   const counts = {};
+  const playableCounts = {};
   for (const t of tracks) {
     if (!t || !t.categoryId) continue;
     counts[t.categoryId] = (counts[t.categoryId] || 0) + 1;
+    if (t.hasAudio && !t.isWebOnly) {
+      playableCounts[t.categoryId] = (playableCounts[t.categoryId] || 0) + 1;
+    }
   }
 
   const groups = [];
@@ -106,9 +138,17 @@ function buildGroveGroups(categories, tracks) {
       const moodKey = cat.mood && MOOD_INK[cat.mood] ? cat.mood : 'forest';
       const ink = MOOD_INK[moodKey];
       const count = counts[cat.id] || 0;
-      const countText = count > 0
-        ? (isFilm ? `${count} 支影片` : `${count} 段声音`)
-        : (isFilm ? '影像开放中' : '声音开放中');
+      const playableCount = playableCounts[cat.id] || 0;
+      let countText = '整理中';
+      if (count > 0) {
+        if (isFilm) {
+          countText = `${count} 篇节气静观`;
+        } else if (playableCount > 0 && playableCount < count) {
+          countText = `精选 ${playableCount} 段可听 · 共 ${count} 段`;
+        } else {
+          countText = `${count} 段声音`;
+        }
+      }
       return {
         ...cat,
         glyph: GLYPH_MAP[cat.id] || '声',
@@ -138,69 +178,194 @@ function formatSeconds(sec) {
   return `${m}:${s}`;
 }
 
+function getBreathPhaseLabel(elapsedSec) {
+  const cycleSec = elapsedSec % 12;
+  if (cycleSec < 4) return `缓慢吸气（${4 - cycleSec} 秒）`;
+  if (cycleSec < 6) return `轻轻停驻（${6 - cycleSec} 秒）`;
+  return `柔和呼气（${12 - cycleSec} 秒）`;
+}
+
+const FALLBACK_CLEANED = sanitizePayload(FALLBACK_MEDITATIONS.categories, FALLBACK_MEDITATIONS.tracks);
+const FALLBACK_GROUPS = buildGroveGroups(FALLBACK_CLEANED.categories, FALLBACK_CLEANED.tracks);
+
 Page({
   data: {
-    loading: true,
-    errorNote: '',
-    siteUrl: `${config.siteUrl}/meditations`,
+    loading: false,
     eyebrow: 'Sounds of the Forest',
-    titleClean: '走入正念，把注意力带回当下',
-    description: '从走入正念开始，让声音与影像带你回到此刻。',
+    title: DEFAULT_TITLE,
+    description: FALLBACK_MEDITATIONS.description,
     viewMode: 'grove',
-    groveGroups: [],
-    categories: [],
-    allTracks: [],
+    groveGroups: FALLBACK_GROUPS,
+    categories: FALLBACK_CLEANED.categories,
+    allTracks: FALLBACK_CLEANED.tracks,
     activeCategoryId: '',
     activeCategory: null,
     visibleTracks: [],
     playingTrack: null,
+    playingInk: MOOD_INK.forest.text,
     isPlaying: false,
+    audioLoading: false,
     isLoop: false,
     currentTime: 0,
     duration: 0,
     currentTimeText: '00:00',
     durationText: '00:00',
     progressPercent: 0,
-    loadedFilms: {},
+
+    breathRunning: false,
+    breathSecondsLeft: 60,
+    breathPhaseText: '吸气 4 秒 · 停驻 2 秒 · 呼气 6 秒',
   },
 
   audioCtx: null,
+  playSeq: 0,
+  breathTimer: null,
 
   onLoad() {
-    this.initAudio();
+    if (typeof wx.setInnerAudioOption === 'function') {
+      try {
+        wx.setInnerAudioOption({ obeyMuteSwitch: false });
+      } catch {
+        // 忽略低版本基础库不支持
+      }
+    }
     this.loadMeditations();
   },
 
   onUnload() {
-    if (this.audioCtx) {
-      this.audioCtx.stop();
-      this.audioCtx.destroy();
-      this.audioCtx = null;
-    }
+    this.stopBreathTimer();
+    this.destroyAudioCtx();
   },
 
   onPullDownRefresh() {
     this.loadMeditations().finally(() => wx.stopPullDownRefresh());
   },
 
-  initAudio() {
+  stopBreathTimer() {
+    if (this.breathTimer) {
+      clearInterval(this.breathTimer);
+      this.breathTimer = null;
+    }
+  },
+
+  onToggleBreath() {
+    if (this.data.breathRunning) {
+      this.stopBreathTimer();
+      this.setData({
+        breathRunning: false,
+        breathSecondsLeft: 60,
+      });
+      return;
+    }
+    let elapsed = 0;
+    this.setData({
+      breathRunning: true,
+      breathSecondsLeft: 60,
+      breathPhaseText: getBreathPhaseLabel(0),
+    });
+    this.stopBreathTimer();
+    this.breathTimer = setInterval(() => {
+      elapsed += 1;
+      const left = 60 - elapsed;
+      if (left <= 0) {
+        this.stopBreathTimer();
+        this.setData({
+          breathRunning: false,
+          breathSecondsLeft: 60,
+          breathPhaseText: '已完成 1 分钟呼吸引导',
+        });
+        wx.showToast({ title: '已完成 1 分钟正念呼吸', icon: 'none' });
+        return;
+      }
+      this.setData({
+        breathSecondsLeft: left,
+        breathPhaseText: getBreathPhaseLabel(elapsed),
+      });
+    }, 1000);
+  },
+
+  destroyAudioCtx() {
+    if (!this.audioCtx) return;
+    try {
+      this.audioCtx.stop();
+    } catch {
+      // 忽略状态异常
+    }
+    try {
+      this.audioCtx.destroy();
+    } catch {
+      // 忽略销毁异常
+    }
+    this.audioCtx = null;
+  },
+
+  startTrackPlayback(track, url, isLoop, inkText, seq) {
+    if (seq !== this.playSeq) return;
+    this.destroyAudioCtx();
+
     const ctx = wx.createInnerAudioContext();
     ctx.obeyMuteSwitch = false;
-    ctx.onPlay(() => this.setData({ isPlaying: true }));
-    ctx.onPause(() => this.setData({ isPlaying: false }));
-    ctx.onStop(() => this.setData({ isPlaying: false }));
+    ctx.loop = isLoop;
+    ctx.autoplay = true;
+
+    ctx.onWaiting(() => {
+      if (seq !== this.playSeq) return;
+      this.setData({ audioLoading: true });
+    });
+
+    ctx.onCanplay(() => {
+      if (seq !== this.playSeq) return;
+      if (ctx.duration > 0) {
+        this.setData({
+          duration: ctx.duration,
+          durationText: formatSeconds(ctx.duration),
+        });
+      }
+      if (ctx.paused) {
+        try {
+          ctx.play();
+        } catch {
+          // 忽略重复调用
+        }
+      }
+    });
+
+    ctx.onPlay(() => {
+      if (seq !== this.playSeq) return;
+      this.setData({ isPlaying: true, audioLoading: false });
+    });
+
+    ctx.onPause(() => {
+      if (seq !== this.playSeq) return;
+      this.setData({ isPlaying: false });
+    });
+
+    ctx.onStop(() => {
+      if (seq !== this.playSeq) return;
+      this.setData({ isPlaying: false, audioLoading: false });
+    });
+
     ctx.onEnded(() => {
+      if (seq !== this.playSeq) return;
       if (this.data.isLoop && this.data.playingTrack) {
         ctx.seek(0);
         ctx.play();
       } else {
-        this.setData({ isPlaying: false, currentTime: 0, progressPercent: 0, currentTimeText: '00:00' });
+        this.setData({
+          isPlaying: false,
+          currentTime: 0,
+          progressPercent: 0,
+          currentTimeText: '00:00',
+        });
       }
     });
+
     ctx.onTimeUpdate(() => {
+      if (seq !== this.playSeq) return;
       const current = ctx.currentTime || 0;
-      const total = ctx.duration || 0;
+      const total = ctx.duration || this.data.duration || 0;
       this.setData({
+        audioLoading: false,
         currentTime: current,
         duration: total,
         currentTimeText: formatSeconds(current),
@@ -208,52 +373,110 @@ Page({
         progressPercent: total > 0 ? Math.min(100, Math.round((current / total) * 100)) : 0,
       });
     });
-    ctx.onError(() => {
-      this.setData({ isPlaying: false });
-      wx.showToast({ title: '音频加载失败，请稍后重试', icon: 'none' });
+
+    ctx.onError((err) => {
+      if (seq !== this.playSeq) return;
+      console.warn('[meditations] audio error', err);
+      this.setData({ isPlaying: false, audioLoading: false });
+      this.promptAudioFallback(track);
     });
+
     this.audioCtx = ctx;
+    this.setData({
+      playingTrack: track,
+      playingInk: inkText,
+      isLoop,
+      isPlaying: false,
+      audioLoading: true,
+      currentTime: 0,
+      duration: 0,
+      currentTimeText: '00:00',
+      durationText: '00:00',
+      progressPercent: 0,
+    });
+    ctx.src = url;
+    ctx.play();
+  },
+
+  promptAudioFallback(track) {
+    wx.showModal({
+      title: '音频加载暂时受阻',
+      content: `「${(track && track.title) || '当前声音'}」在微信音频通道加载超时。你可以点击「去浏览器收听」复制官网正念页面地址，在手机默认浏览器中打开畅听。`,
+      confirmText: '去浏览器收听',
+      cancelText: '稍后再试',
+      success: (res) => {
+        if (res.confirm) {
+          this.openWebMeditationSeries(track);
+        }
+      },
+    });
+  },
+
+  async resolvePlayableAudioUrl(track) {
+    const baseUrl = (config.cloudAudioBaseUrl || '').trim().replace(/\/+$/, '');
+    const cloudIds = Array.isArray(config.cloudAudioTrackIds) ? config.cloudAudioTrackIds : [];
+    if (baseUrl && cloudIds.includes(track.id)) {
+      return `${baseUrl}/${track.id}.mp3`;
+    }
+
+    const res = await requestMiniapp('/api/miniapp/meditations', { track: track.id });
+    return (res && res.data && res.data.signedUrl) || '';
+  },
+
+  openWebMeditationSeries(track) {
+    openExternalWeb({
+      url: `${config.siteUrl}/meditations`,
+      modalTitle: '已复制完整正念网页地址',
+      title: track && track.title
+        ? `《${track.title}》· 附近森林网页完整版`
+        : '睡前正念放松系列 · 完整 21 段',
+      subtitle: '小程序随身版精选前 3 段免费收听，其余 18 段完整音频收录于附近森林网页版（nearby-forest.club/meditations）。请切到手机默认浏览器（如 Safari）地址栏粘贴即可前往收听。',
+    });
+  },
+
+  onOpenWebSleepSeries() {
+    this.openWebMeditationSeries(null);
   },
 
   async loadMeditations() {
-    this.setData({ loading: true, errorNote: '' });
     try {
       const res = await requestMiniapp('/api/miniapp/meditations');
       const d = res.data || {};
-      const categories = d.categories || [];
-      const allTracks = d.tracks || [];
-      const groveGroups = buildGroveGroups(categories, allTracks);
-      const rawTitle = d.title || '走入正念，把注意力带回当下';
-      const titleClean = rawTitle.replace(/\n/g, '');
-      const currentCatId = this.data.activeCategoryId || (categories[0] && categories[0].id) || '';
+      const cleaned = sanitizePayload(d.categories, d.tracks);
+      const groveGroups = buildGroveGroups(cleaned.categories, cleaned.tracks);
+      if (!groveGroups.length || !cleaned.tracks.length) {
+        return;
+      }
+      const currentCatId = this.data.activeCategoryId || (cleaned.categories[0] && cleaned.categories[0].id) || '';
 
       this.setData({
         loading: false,
-        siteUrl: d.siteUrl || `${config.siteUrl}/meditations`,
         eyebrow: 'Sounds of the Forest',
-        titleClean,
-        description: d.description || '从走入正念开始，让声音与影像带你回到此刻。',
+        title: d.title || DEFAULT_TITLE,
+        description: d.description || FALLBACK_MEDITATIONS.description,
         groveGroups,
-        categories,
-        allTracks,
+        categories: cleaned.categories,
+        allTracks: cleaned.tracks,
       }, () => {
         if (this.data.viewMode === 'detail' && currentCatId) {
           this.selectCategory(currentCatId, false);
         }
       });
     } catch {
-      this.setData({
-        loading: false,
-        errorNote: '暂未获取到林间正念内容，请确认云函数已部署或下拉重试。',
-      });
+      this.setData({ loading: false });
     }
   },
 
   selectCategory(catId, switchToDetail = true) {
-    const { categories, allTracks } = this.data;
+    const { groveGroups, allTracks } = this.data;
+    // 详情沿用总览卡片的字标、色彩、封面和可见数量。
+    const categories = [].concat(...groveGroups.map(group => group.items));
     const cat = categories.find(c => c.id === catId) || categories[0] || null;
     const activeId = cat ? cat.id : '';
-    const visibleTracks = allTracks.filter(t => t.categoryId === activeId);
+    const visibleTracks = allTracks.filter(t => t.categoryId === activeId).map(t => ({
+      ...t,
+      meta: [t.stage !== cat.label && t.stage, t.duration].filter(Boolean).join(' · '),
+    }));
     const nextData = {
       activeCategoryId: activeId,
       activeCategory: cat,
@@ -289,8 +512,8 @@ Page({
     const track = e.currentTarget.dataset.track;
     if (!track) return;
 
-    if (track.locked) {
-      copyLinkWithToast(this.data.siteUrl, '这段陪伴营内容需在网页解锁');
+    if (track.isWebOnly) {
+      this.openWebMeditationSeries(track);
       return;
     }
 
@@ -299,41 +522,29 @@ Page({
       return;
     }
 
-    if (this.data.playingTrack && this.data.playingTrack.id === track.id) {
+    if (this.data.playingTrack && this.data.playingTrack.id === track.id && this.audioCtx) {
       this.onTogglePlay();
       return;
     }
 
+    const category = this.data.activeCategory;
+    const seq = ++this.playSeq;
     wx.showLoading({ title: '准备声音...', mask: false });
     try {
-      const res = await requestMiniapp('/api/miniapp/meditations', { track: track.id });
-      const signedUrl = res.data && res.data.signedUrl;
+      const audioUrl = await this.resolvePlayableAudioUrl(track);
       wx.hideLoading();
-      if (!signedUrl) {
-        wx.showToast({ title: '暂未获取到音频地址', icon: 'none' });
+      if (seq !== this.playSeq) return;
+      if (!audioUrl) {
+        this.promptAudioFallback(track);
         return;
       }
-      const isLoop = !!(this.data.activeCategory && this.data.activeCategory.kind === 'ambient') || !!track.loopable;
-      this.setData({
-        playingTrack: track,
-        isLoop,
-        currentTime: 0,
-        duration: 0,
-        currentTimeText: '00:00',
-        durationText: '00:00',
-        progressPercent: 0,
-      });
-      this.audioCtx.stop();
-      this.audioCtx.src = signedUrl;
-      this.audioCtx.loop = isLoop;
-      this.audioCtx.play();
-    } catch (err) {
+      const isLoop = !!(category && category.kind === 'ambient') || !!track.loopable;
+      const inkText = category ? category.inkText : MOOD_INK.forest.text;
+      this.startTrackPlayback(track, audioUrl, isLoop, inkText, seq);
+    } catch {
       wx.hideLoading();
-      if (err && err.status === 403) {
-        copyLinkWithToast(this.data.siteUrl, '这段内容需前往完整版解锁');
-      } else {
-        wx.showToast({ title: '暂时无法播放，请稍后重试', icon: 'none' });
-      }
+      if (seq !== this.playSeq) return;
+      this.promptAudioFallback(track);
     }
   },
 
@@ -359,14 +570,13 @@ Page({
     this.audioCtx.seek(sec);
   },
 
-  onActivateFilm(e) {
-    const { id } = e.currentTarget.dataset;
-    if (!id) return;
-    this.setData({ [`loadedFilms.${id}`]: true });
-  },
-
-  onCopyProgramWeb() {
-    copyLinkWithToast(this.data.siteUrl, '已复制正念频道链接');
+  onPreviewPoster(e) {
+    const { src } = e.currentTarget.dataset;
+    if (!src) return;
+    wx.previewImage({
+      current: src,
+      urls: [src],
+    });
   },
 
   onOpenXiaoya() {
@@ -375,14 +585,16 @@ Page({
 
   onShareAppMessage() {
     return {
-      title: '附近森林 · 声音林与二十四节气影像',
+      title: '附近森林 · 林间正念声音与节气静观',
       path: '/pages/meditations/index',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 
   onShareTimeline() {
     return {
       title: '附近森林 · 走入正念，把注意力带回当下',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 });

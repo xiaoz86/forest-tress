@@ -10,144 +10,154 @@
   min-height: 100vh;
   background-color: var(--bg);
   color: var(--ink);
-}
-
-.sp-cover {
-  background-color: var(--cover-base);
+  overflow-wrap: anywhere;
 }
 
 .sp-photo-box {
-  width: 100%;
-  height: 560rpx;
-  background-color: var(--cover-base);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  height: 650rpx;
+  background: linear-gradient(155deg, var(--accent-soft), var(--bg));
+}
+
+.sp-placeholder {
+  width: 78%;
+  height: 24rpx;
+  margin: 28rpx 0;
+  border-radius: 6rpx;
+  background-color: var(--line);
+  opacity: 0.55;
+}
+
+.sp-placeholder--name {
+  width: 36%;
+  height: 54rpx;
+  margin: 0 0 44rpx;
+}
+
+.sp-placeholder--short {
+  width: 54%;
 }
 
 .sp-photo {
+  display: block;
   width: 100%;
   height: 100%;
+}
+
+/* 照片下缘融入档案纸色，文字保持在浅底上。 */
+.sp-photo-box::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 218rpx;
+  background: linear-gradient(180deg, transparent, var(--bg) 96%);
+  pointer-events: none;
 }
 
 .sp-glyph-wrap {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 64rpx 40rpx;
+  background: linear-gradient(160deg, var(--accent-soft), var(--bg) 80%);
 }
 
 .sp-glyph {
-  font-size: 180rpx;
-  font-weight: 600;
-  color: var(--sheet-ink);
-  opacity: 0.25;
+  display: block;
+  width: 124rpx;
+  line-height: 124rpx;
+  text-align: center;
+  border-radius: 50%;
+  border: 1rpx solid var(--line);
+  color: var(--accent-text);
+  font-size: 56rpx;
 }
 
 .sp-sheet {
-  background-color: var(--sheet);
-  color: var(--sheet-ink);
-  padding: 46rpx 38rpx 52rpx;
-  border-top-left-radius: 32rpx;
-  border-top-right-radius: 32rpx;
-  margin-top: -32rpx;
   position: relative;
+  margin: -26rpx 40rpx 0;
+  padding-bottom: 44rpx;
 }
 
-.sp-name {
-  display: block;
-  font-size: 56rpx;
-  font-weight: 600;
-  color: var(--sheet-ink);
-  line-height: 1.25;
+.sp-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4rpx 22rpx;
   margin-bottom: 18rpx;
 }
 
-.sp-tagline-wrap {
-  margin-bottom: 22rpx;
+.sp-name {
+  min-width: 0;
+  font-size: 60rpx;
+  line-height: 1.28;
+  letter-spacing: 0.02em;
 }
 
 .sp-tagline {
   display: block;
-  font-size: 32rpx;
-  line-height: 1.65;
-  color: var(--sheet-ink);
+  font-size: 31rpx;
+  line-height: 1.7;
+  text-wrap: balance;
+  color: var(--ink);
 }
 
+.sp-city,
+.sp-byline,
 .sp-tagline--soft {
-  font-size: 27rpx;
-  color: var(--sheet-soft);
+  font-size: 25rpx;
+  color: var(--meta);
 }
 
 .sp-byline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12rpx;
-  margin-top: 12rpx;
-}
-
-.sp-city {
-  font-size: 25rpx;
-  color: var(--sheet-soft);
-}
-
-.sp-role-pill {
-  font-size: 22rpx;
-  padding: 6rpx 18rpx;
-  border-radius: 999rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.24);
-  color: var(--sheet-ink);
+  display: block;
+  margin-top: 16rpx;
+  line-height: 1.7;
 }
 
 .sp-recent {
-  margin-top: 30rpx;
-  padding-top: 24rpx;
-  border-top: 1rpx solid rgba(255, 255, 255, 0.16);
+  margin-top: 26rpx;
+  padding-left: 20rpx;
+  border-left: 3rpx solid var(--line);
 }
 
 .sp-recent-label {
   display: block;
-  font-size: 21rpx;
-  letter-spacing: 3rpx;
-  color: var(--sheet-soft);
-  margin-bottom: 6rpx;
+  font-size: 23rpx;
+  color: var(--meta);
 }
 
 .sp-recent-text {
   display: block;
   font-size: 27rpx;
-  color: var(--sheet-ink);
+  color: var(--ink-soft);
 }
 
 .sp-story {
-  padding: 16rpx 36rpx 40rpx;
+  padding: 0 40rpx 32rpx;
 }
 
-.sp-ch {
-  padding: 52rpx 0;
-  border-bottom: 1rpx solid var(--line);
+.sp-ch,
+.sp-last {
+  padding: 46rpx 0;
+  border-top: 1rpx solid var(--line);
 }
 
 .sp-mark {
   display: flex;
   align-items: baseline;
-  gap: 16rpx;
-  margin-bottom: 24rpx;
+  gap: 18rpx;
+  margin-bottom: 20rpx;
 }
 
 .sp-num {
-  font-size: 24rpx;
-  font-weight: 600;
+  font-size: 23rpx;
   color: var(--accent-text);
   letter-spacing: 2rpx;
 }
 
 .sp-mark-t {
-  font-size: 38rpx;
-  font-weight: 600;
+  font-size: 40rpx;
+  line-height: 1.4;
   color: var(--ink);
 }
 
@@ -187,49 +197,38 @@
 
 .sp-more-btn {
   display: inline-block;
-  margin-top: 14rpx;
-  font-size: 25rpx;
+  padding: 18rpx 20rpx 18rpx 0;
+  font-size: 26rpx;
   color: var(--accent-text);
   font-weight: 500;
 }
 
 .sp-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 20rpx;
+  margin-top: 30rpx;
 }
 
 .sp-menu-item {
-  background-color: var(--surface);
-  border: 1rpx solid var(--line);
-  border-radius: 20rpx;
-  padding: 26rpx;
+  padding: 26rpx 0;
+  border-top: 1rpx solid var(--line);
 }
 
-.sp-menu-top {
-  display: flex;
-  align-items: baseline;
-  gap: 14rpx;
-}
-
-.sp-menu-n {
-  font-size: 23rpx;
-  color: var(--accent-text);
-  font-weight: 600;
+.sp-menu-item:last-child {
+  padding-bottom: 0;
 }
 
 .sp-menu-t {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: var(--ink);
+  display: block;
+  font-size: 31rpx;
+  font-weight: 500;
+  color: var(--accent-text);
 }
 
 .sp-menu-d {
   display: block;
-  margin-top: 10rpx;
-  font-size: 26rpx;
+  margin-top: 8rpx;
+  font-size: 28rpx;
   color: var(--ink-soft);
-  line-height: 1.65;
+  line-height: 1.8;
 }
 
 .sp-menu-meta {
@@ -272,12 +271,22 @@
   padding: 0;
 }
 
+.sp-plate-img {
+  background-color: var(--accent-soft);
+}
+
 .sp-plate-img,
 .sp-event-img,
 .sp-entry-img {
   width: 100%;
   height: 320rpx;
   display: block;
+}
+
+.sp-act-img {
+  height: 460rpx;
+  border-radius: 14rpx;
+  margin-bottom: 18rpx;
 }
 
 .sp-plate-body {
@@ -305,10 +314,9 @@
 .sp-plate-d {
   display: block;
   margin-top: 10rpx;
-  font-size: 25rpx;
+  font-size: 27rpx;
   color: var(--ink-soft);
-  line-height: 1.65;
-  margin-bottom: 12rpx;
+  line-height: 1.75;
 }
 
 .sp-wx-note {
@@ -468,10 +476,6 @@
   margin-top: 4rpx;
 }
 
-.sp-last {
-  padding: 52rpx 0 24rpx;
-}
-
 .sp-seed {
   display: block;
   font-size: 30rpx;
@@ -488,22 +492,24 @@
 }
 
 .sp-end {
-  background-color: var(--back);
-  color: var(--back-ink);
-  padding: 56rpx 38rpx 84rpx;
+  background: linear-gradient(180deg, var(--bg), var(--accent-soft));
+  color: var(--ink);
+  padding: 0 40rpx 84rpx;
 }
 
 .sp-end-lead {
   display: block;
+  border-top: 1rpx solid var(--line);
+  padding-top: 42rpx;
   font-size: 24rpx;
-  opacity: 0.78;
+  color: var(--meta);
   margin-bottom: 14rpx;
 }
 
 .sp-end-k {
   display: block;
   font-size: 23rpx;
-  opacity: 0.75;
+  color: var(--ink-soft);
   margin-bottom: 10rpx;
 }
 
@@ -557,16 +563,44 @@
   margin-top: 20rpx;
 }
 
-.sp-share-btn {
-  width: 100%;
-  height: 82rpx;
-  line-height: 82rpx;
+.sp-web-box {
+  padding-top: 30rpx;
+  border-top: 1rpx solid var(--line);
+  margin-bottom: 24rpx;
+}
+
+.sp-web-url {
+  display: block;
+  font-size: 25rpx;
+  color: var(--ink-soft);
+  word-break: break-all;
+  margin-bottom: 18rpx;
+}
+
+.sp-web-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 86rpx;
+  padding: 12rpx 24rpx;
   border-radius: 999rpx;
-  background-color: var(--accent);
-  color: var(--accent-ink);
+  background-color: var(--accent-text);
+  color: var(--bg);
   font-size: 27rpx;
   font-weight: 500;
-  border: none;
+}
+
+.sp-share-btn {
+  width: 100% !important;
+  min-height: 84rpx;
+  line-height: 84rpx;
+  padding: 0;
+  border-radius: 999rpx;
+  background-color: transparent;
+  color: var(--accent-text);
+  font-size: 27rpx;
+  font-weight: 500;
+  border: 1rpx solid var(--accent-text);
 }
 
 .sp-share-btn::after {
@@ -574,9 +608,7 @@
 }
 
 .sp-share-btn--ghost {
-  background-color: transparent;
-  color: var(--back-ink);
-  border: 2rpx solid rgba(255, 255, 255, 0.36);
+  border: none;
 }
 
 .sp-colophon {
@@ -587,13 +619,23 @@
   text-align: center;
 }
 
-/* ══ 首屏极简轻入口 + 尾声书目点线列表 ══ */
+.sp-share-canvas {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 300px;
+  height: 240px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ══ 首屏极简轻入口 + 尾声书目点线列表（浅底封面主题融合） ══ */
 .sp-cover-ch-entry {
   display: inline-flex;
   align-items: center;
   min-height: 88rpx;
   margin-top: 8rpx;
-  color: var(--sheet-soft);
+  color: var(--ink-soft);
   font-size: 25rpx;
   line-height: 1.4;
 }
@@ -629,11 +671,11 @@
 }
 
 .sp-end-ch-item {
-  border-top: 1rpx solid rgba(128, 128, 128, 0.28);
+  border-top: 1rpx solid var(--line);
 }
 
 .sp-end-ch-item:last-child {
-  border-bottom: 1rpx solid rgba(128, 128, 128, 0.28);
+  border-bottom: 1rpx solid var(--line);
 }
 
 .sp-end-ch-top {
@@ -645,7 +687,7 @@
 
 .sp-end-ch-tag {
   font-size: 23rpx;
-  opacity: 0.72;
+  color: var(--meta);
 }
 
 .sp-end-ch-name {
@@ -653,20 +695,22 @@
   overflow-wrap: anywhere;
   font-size: 30rpx;
   font-weight: 500;
+  color: var(--ink);
   line-height: 1.35;
 }
 
 .sp-end-ch-dots {
   flex: 1;
   min-width: 24rpx;
-  border-bottom: 1rpx dotted currentColor;
-  opacity: 0.35;
+  border-bottom: 1rpx dotted var(--muted);
+  opacity: 0.65;
 }
 
 .sp-end-ch-act {
   flex-shrink: 0;
   font-size: 23rpx;
-  opacity: 0.85;
+  color: var(--accent-text);
+  font-weight: 500;
 }
 
 .sp-end-ch-note {
@@ -674,7 +718,22 @@
   margin: -18rpx 0 24rpx 130rpx;
   font-size: 23rpx;
   line-height: 1.5;
-  opacity: 0.68;
+  color: var(--meta);
+}
+
+.sp-wx-note {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: var(--accent-text);
+}
+
+.sp-else-v {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  font-size: 23rpx;
+  color: var(--accent-text);
+  font-weight: 500;
 }
 
 /* ══ 自媒体全渠道目录 + 单渠道精简名片底部抽屉 ══ */

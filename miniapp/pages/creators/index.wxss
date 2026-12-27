@@ -10,27 +10,21 @@
   margin-bottom: 32rpx;
 }
 
-.creators-title {
-  margin-top: 6rpx;
-}
-
 .creators-count {
-  font-size: 24rpx;
-  color: #2f513d;
-  font-weight: 500;
-  margin-top: 4rpx;
+  font-size: 26rpx;
+  color: #536458;
 }
 
 .creators-head-actions {
-  margin-top: 10rpx;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 14rpx;
+  margin-top: 6rpx;
 }
 
 .sky-pill-entry {
-  padding: 12rpx 28rpx;
+  padding: 16rpx 24rpx;
   border-radius: 999rpx;
   background: linear-gradient(135deg, #0d1c29 0%, #1a2f40 100%);
   color: #efc39d;
@@ -39,10 +33,9 @@
 }
 
 .xiaoya-pill-entry {
-  padding: 12rpx 26rpx;
+  padding: 16rpx 24rpx;
   border-radius: 999rpx;
   background-color: #e4eadb;
-  border: 1rpx solid rgba(47, 81, 61, 0.16);
   color: #2f513d;
   font-size: 24rpx;
   font-weight: 500;
@@ -82,18 +75,41 @@
   display: flex;
   align-items: center;
   gap: 14rpx;
-  margin-bottom: 22rpx;
+  margin-bottom: 26rpx;
+}
+
+.search-box {
+  flex: 1;
+  min-width: 0;
+  height: 78rpx;
+  padding: 0 22rpx 0 28rpx;
+  border-radius: 999rpx;
+  background-color: rgba(251, 249, 244, 0.92);
+  border: 1rpx solid rgba(26, 46, 26, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
 }
 
 .search-input {
   flex: 1;
-  height: 78rpx;
-  padding: 0 28rpx;
-  border-radius: 999rpx;
-  background-color: rgba(251, 249, 244, 0.92);
-  border: 1rpx solid rgba(26, 46, 26, 0.14);
+  min-width: 0;
+  height: 76rpx;
   font-size: 26rpx;
   color: #243229;
+}
+
+.search-clear {
+  flex-shrink: 0;
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background-color: rgba(26, 46, 26, 0.08);
+  color: #46574b;
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .search-btn {
@@ -106,34 +122,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.topics-scroll {
-  width: 100%;
-  white-space: nowrap;
-  margin-bottom: 28rpx;
-}
-
-.topics-row {
-  display: inline-flex;
-  gap: 14rpx;
-  padding-right: 16rpx;
-}
-
-.topic-chip {
-  display: inline-block;
-  padding: 12rpx 26rpx;
-  border-radius: 999rpx;
-  background-color: rgba(251, 249, 244, 0.85);
-  border: 1rpx solid rgba(26, 46, 26, 0.12);
-  color: #46574b;
-  font-size: 23rpx;
-}
-
-.topic-chip.is-active {
-  background-color: #2f513d;
-  border-color: #2f513d;
-  color: #f5f1e8;
 }
 
 .state-box {
@@ -168,7 +156,8 @@
 .orbit-stage {
   position: relative;
   width: 100%;
-  height: 540rpx;
+  /* 680rpx 的卡片内宽，保持与标签坐标系 360 × 340 同比例。 */
+  height: 642rpx;
   overflow: hidden;
 }
 
@@ -216,8 +205,8 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 194rpx;
-  height: 194rpx;
+  width: 212rpx;
+  height: 212rpx;
   transform: translate(-50%, -50%);
   border-radius: 50%;
 }
@@ -293,6 +282,8 @@
 
 .sheet-name-row {
   display: flex;
+  flex-wrap: wrap;
+  word-break: break-word;
   align-items: baseline;
   gap: 16rpx;
 }
@@ -327,6 +318,7 @@
 
 .sheet-doing {
   flex: 1;
+  min-width: 0;
   font-size: 24rpx;
   line-height: 1.5;
   display: -webkit-box;

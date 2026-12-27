@@ -4,11 +4,14 @@ import {
   activityAnchor,
   activityDeadlineDateInput,
   inferActivityMode,
+  isActivityConfirmedForSquare,
   isActivityOpen,
   isWorksConfirmedForSquare,
   parseActivityDeadlineMs,
+  parseBookingIntent,
   sanitizeActivityMetaMap,
 } from '../src/lib/space/edits.ts';
+import { formatEventDay } from '../src/lib/space/eventTime.ts';
 
 test('parseActivityDeadlineMs: 空值返回 null，YYYY-MM-DD 按北京时间当天结束解析，非法日期返回 null', () => {
   assert.equal(parseActivityDeadlineMs(undefined), null);
@@ -70,4 +73,49 @@ test('sanitizeActivityMetaMap: 过滤未知 workId、清洗非法日期与超长
     w1: { syncSquare: false, deadline: null, mode: 'offline', place: '杭州 莫干山' },
     w2: { syncSquare: true, deadline: '2027-01-15', place: 'a'.repeat(40) },
   });
+});
+
+test('isActivityConfirmedForSquare: 逐条校验已保存分组，防止未确认 AI 活动草稿误入广场', () => {
+  assert.equal(isActivityConfirmedForSquare(undefined, 'w1'), false);
+  assert.equal(isActivityConfirmedForSquare({ works: { state: 'hidden' } }, 'w1'), false);
+  assert.equal(isActivityConfirmedForSquare({ works: { state: 'edited', value: { w2: 'work' } } }, 'w1'), false);
+  assert.equal(isActivityConfirmedForSquare({ works: { state: 'edited', value: { w1: 'work' } } }, 'w1'), false);
+  assert.equal(isActivityConfirmedForSquare({ works: { state: 'confirmed', value: { w1: 'activity' } } }, 'w1'), true);
+  assert.equal(isActivityConfirmedForSquare({ works: { state: 'edited', value: { w1: 'activity' } } }, 'w1'), true);
+});
+
+test('parseBookingIntent: 剥离 [活动报名] 与 [活动咨询] 前缀并识别意图类型', () => {
+  assert.deepEqual(parseBookingIntent('[活动报名] 周末班'), {
+    kind: 'activity_signup',
+    badgeLabel: '活动报名',
+    cleanPreferred: '周末班',
+  });
+  assert.deepEqual(parseBookingIntent('[活动咨询]'), {
+    kind: 'activity_consult',
+    badgeLabel: '活动咨询',
+    cleanPreferred: '',
+  });
+  assert.deepEqual(parseBookingIntent('  [活动咨询]   周三晚上微信聊 '), {
+    kind: 'activity_consult',
+    badgeLabel: '活动咨询',
+    cleanPreferred: '周三晚上微信聊',
+  });
+  assert.deepEqual(parseBookingIntent('下周二下午'), {
+    kind: 'service',
+    badgeLabel: null,
+    cleanPreferred: '下周二下午',
+  });
+  assert.deepEqual(parseBookingIntent(null), {
+    kind: 'service',
+    badgeLabel: null,
+    cleanPreferred: '',
+  });
+});
+
+test('formatEventDay: 按北京时间输出不含时分的日期，跨年带上年份', () => {
+  const now = Date.parse('2026-12-27T04:00:00.000Z');
+  assert.equal(formatEventDay('2026-12-31T15:59:59.999Z', now, false), '12月31日 周四');
+  assert.equal(formatEventDay('2026-12-31T15:59:59.999Z', now, true), 'Thu, Dec 31');
+  assert.equal(formatEventDay('2027-01-05T15:59:59.999Z', now, false), '2027年1月5日 周二');
+  assert.equal(formatEventDay('invalid', now, false), '');
 });

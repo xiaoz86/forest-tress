@@ -17,7 +17,7 @@ import Image from 'next/image';
 import { createClient } from '@supabase/supabase-js';
 import { canSeeContacts } from '@/lib/memberTrust';
 import { canOptimize } from '@/lib/space/image';
-import { eventSharePath, eventShareText, formatEventTime, formatFee, formatMoment, MODE_LABEL, MODE_LABEL_EN } from '@/lib/space/eventTime';
+import { eventSharePath, eventShareText, formatEventDay, formatEventTime, formatFee, MODE_LABEL, MODE_LABEL_EN } from '@/lib/space/eventTime';
 import { countdown, listSquareEvents, type SquareEvent } from '@/lib/space/square';
 import type { NodeCard } from '@/lib/supabase';
 
@@ -227,7 +227,7 @@ function EventRow({ e, q, en }: { e: SquareEvent; q: ReturnType<typeof dict>['sh
             <Icon d={ICON_DATE} />
             {isActivity ? (
               e.endsAt ? (
-                <span>{q.deadlineUntil}{en ? formatEventTime(e.endsAt, null, undefined, true) : formatMoment(e.endsAt)}<span className="whitespace-nowrap">{q.beijing}</span></span>
+                <span>{q.deadlineUntil}{formatEventDay(e.endsAt, undefined, en)}</span>
               ) : (
                 <span>{q.flexibleTime}</span>
               )
@@ -238,14 +238,12 @@ function EventRow({ e, q, en }: { e: SquareEvent; q: ReturnType<typeof dict>['sh
           <p className="mt-1.5 mb-0 flex items-start gap-2 text-[14.5px] text-text-secondary max-md:text-[13px]">
             <Icon d={ICON_PLACE} /><span className="min-w-0 break-words">{place}</span>
           </p>
-          <p className="mt-1.5 mb-0 flex items-center gap-2 text-[14.5px] text-text-secondary max-md:text-[13px]">
-            <Icon d={ICON_TIME} />
-            {countdownTarget ? (
+          {countdownTarget && (
+            <p className="mt-1.5 mb-0 flex items-center gap-2 text-[14.5px] text-text-secondary max-md:text-[13px]">
+              <Icon d={ICON_TIME} />
               <span>{q.deadline}<span className="whitespace-nowrap font-medium text-[#b84f36]">{countdown(countdownTarget, en)}</span></span>
-            ) : (
-              <span className="font-medium text-forest">{q.alwaysOpen}</span>
-            )}
-          </p>
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 max-md:mt-3">
             {/* 发起人：点它去 TA 的空间（压在整行链接上面） */}
             <a href={e.host.href} className="relative z-[2] inline-flex items-center gap-2 text-[14px] text-text-secondary no-underline hover:text-forest-deep">
@@ -257,7 +255,7 @@ function EventRow({ e, q, en }: { e: SquareEvent; q: ReturnType<typeof dict>['sh
             {isActivity ? (
               <>
                 <span className="inline-flex min-w-[72px] justify-center rounded-md bg-forest-mid/15 px-3 py-1 text-[13px] font-medium text-forest-deep">
-                  {q.openConsultBadge}
+                  {e.endsAt ? q.openConsultBadge : q.alwaysOpenBadge}
                 </span>
                 <span className="ml-auto text-[13.5px] font-medium text-forest-deep max-md:ml-0">
                   {q.goConsult}

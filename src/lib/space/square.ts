@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import type { NodeCard } from '@/lib/supabase';
 import { list } from './db';
 import {
-  activityAnchor, effectiveDraft, inferActivityMode, isActivityOpen,
+  activityAnchor, effectiveDraft, inferActivityMode, isActivityConfirmedForSquare, isActivityOpen,
   isWorksConfirmedForSquare, parseActivityDeadlineMs,
 } from './edits';
 import { isRegistrationOpen, seatsLeft, seatsTaken, coverUrlOf } from './events';
@@ -138,6 +138,7 @@ export async function listSquareEvents(who: Who, sort: 'new' | 'soon'): Promise<
       const dupTitles = scheduledTitlesByMember.get(memberId);
       for (const w of host.works ?? []) {
         if ((eff.worksSplit[w.id] ?? 'work') !== 'activity') continue;
+        if (!isActivityConfirmedForSquare(rec.edits, w.id)) continue;
         const title = (w.title || '').trim();
         if (!title) continue;
         if (dupTitles?.has(title.toLowerCase())) continue;
@@ -161,8 +162,8 @@ export async function listSquareEvents(who: Who, sort: 'new' | 'soon'): Promise<
           taken: 0,
           left: null,
           coverUrl,
-          createdAt: rec.edits?.updatedAt || host.updated_at || host.created_at || '1970-01-01T00:00:00.000Z',
-          href: `${hostHref}#${anchor}`,
+          createdAt: w.created_at || rec.edits?.updatedAt || host.updated_at || host.created_at || '1970-01-01T00:00:00.000Z',
+          href: `${hostHref}?act=${encodeURIComponent(w.id)}#${anchor}`,
           host: { id: memberId, name: (host.name || '').trim(), avatarUrl: host.avatar_url || null, href: hostHref },
           kind: 'activity',
           summary: (w.desc || '').trim(),

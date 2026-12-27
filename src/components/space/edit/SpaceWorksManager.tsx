@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { normalizePastedUrl } from '@/lib/space/channels';
 import {
   activityDeadlineDateInput, isActivityOpen,
-  type ActivityMeta, type ActivityMode,
+  type ActivityMeta, type ActivityMode, type BlockMark,
 } from '@/lib/space/edits';
 import type { WorkKind } from '@/lib/space/portrait';
 import type { Work } from '@/lib/supabase';
@@ -16,6 +16,8 @@ type Props = {
   works: Work[];
   split: Record<string, WorkKind>;
   activityMeta?: Record<string, ActivityMeta>;
+  worksMark?: BlockMark;
+  savedSplit?: Record<string, WorkKind>;
 };
 
 const GROUP_OPTIONS: { value: WorkKind; label: string }[] = [
@@ -29,7 +31,7 @@ const GROUP_OPTIONS: { value: WorkKind; label: string }[] = [
  * 个人空间编辑模式（/@slug?edit=1）专用：内联导入公众号代表作 / 新建与管理作品。
  * 创建时直接写入 /api/works 并同步更新当前空间的作品分组（/api/space/edits），全程无需跳页。
  */
-export default function SpaceWorksManager({ memberId, works, split, activityMeta }: Props) {
+export default function SpaceWorksManager({ memberId, works, split, activityMeta, worksMark, savedSplit }: Props) {
   const router = useRouter();
   const [formOpen, setFormOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
@@ -130,8 +132,10 @@ export default function SpaceWorksManager({ memberId, works, split, activityMeta
     }
   };
 
-  const saveWorkGroup = async (workId: string, nextGroup: WorkKind) => {
-    const nextSplit: Record<string, WorkKind> = { ...split, [workId]: nextGroup };
+  const saveWorkGroup = async (workId: string, nextGroup: WorkKind): Promise<boolean> => {
+    // 作品分组仍停留在 AI 未确认草稿时，只持久化当前正在保存的这一条，不把其余 AI 猜测静默确认进广场
+    const baseSplit = worksMark === 'ai' ? (savedSplit ?? {}) : split;
+    const nextSplit: Record<string, WorkKind> = { ...baseSplit, [workId]: nextGroup };
     const payload: Record<string, unknown> = { op: 'set', block: 'works', value: nextSplit };
     if (nextGroup === 'activity') {
       const meta: ActivityMeta = {
@@ -142,11 +146,16 @@ export default function SpaceWorksManager({ memberId, works, split, activityMeta
       if (actPlace.trim()) meta.place = actPlace.trim();
       payload.activityMeta = { [workId]: meta };
     }
-    await fetch(`/api/space/edits?id=${encodeURIComponent(memberId)}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
+    try {
+      const res = await fetch(`/api/space/edits?id=${encodeURIComponent(memberId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
   };
 
   const submit = async () => {
@@ -189,7 +198,13 @@ export default function SpaceWorksManager({ memberId, works, split, activityMeta
       }
       const savedId: string | undefined = editingId || json.work?.id;
       if (savedId) {
-        await saveWorkGroup(savedId, group);
+        const groupSaved = await saveWorkGroup(savedId, group);
+        if (!groupSaved) {
+          setEditingId(savedId);
+          setErr('作品内容已保存，但展示分组或活动设置未存上，请再点一次保存');
+          router.refresh();
+          return;
+        }
       }
       resetForm();
       setFormOpen(false);

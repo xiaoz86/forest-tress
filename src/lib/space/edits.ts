@@ -243,6 +243,40 @@ export function isWorksConfirmedForSquare(mark: BlockMark): boolean {
   return mark === 'confirmed' || mark === 'edited';
 }
 
+/** 判断某条具体作品是否已由本人确认或手动保存为「我的活动」（防重生成或单条编辑后未确认的 AI 草稿混入广场） */
+export function isActivityConfirmedForSquare(edits: SpaceEdits | undefined, workId: string): boolean {
+  if (!edits?.works || edits.works.state === 'hidden') return false;
+  return edits.works.value[workId] === 'activity';
+}
+
+export type BookingIntentKind = 'activity_signup' | 'activity_consult' | 'service';
+
+export type BookingIntentInfo = {
+  kind: BookingIntentKind;
+  badgeLabel: '活动报名' | '活动咨询' | null;
+  cleanPreferred: string;
+};
+
+/** 解析由 BookButton 写入 preferred 字段的 [活动报名] / [活动咨询] 前缀，还原干净的展示文案 */
+export function parseBookingIntent(preferred?: string | null): BookingIntentInfo {
+  const raw = typeof preferred === 'string' ? preferred.trim() : '';
+  if (raw.startsWith('[活动报名]')) {
+    return {
+      kind: 'activity_signup',
+      badgeLabel: '活动报名',
+      cleanPreferred: raw.slice('[活动报名]'.length).trim(),
+    };
+  }
+  if (raw.startsWith('[活动咨询]')) {
+    return {
+      kind: 'activity_consult',
+      badgeLabel: '活动咨询',
+      cleanPreferred: raw.slice('[活动咨询]'.length).trim(),
+    };
+  }
+  return { kind: 'service', badgeLabel: null, cleanPreferred: raw };
+}
+
 /** 根据活动元信息或标题/简介推断活动形式 */
 export function inferActivityMode(work: { title?: string; desc?: string }, meta?: ActivityMeta): ActivityMode {
   if (meta?.mode && ACTIVITY_MODES.includes(meta.mode)) return meta.mode;

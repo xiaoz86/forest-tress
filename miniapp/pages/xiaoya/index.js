@@ -1,43 +1,66 @@
-const { config, postXiaoyaChat } = require('../../utils/api.js');
+const {
+  FALLBACK_CREATORS,
+  FALLBACK_MEDITATIONS,
+  SHARE_IMAGE_URL,
+  config,
+  openExternalWeb,
+  requestMiniapp,
+} = require('../../utils/api.js');
+const { searchXiaoyaBuiltIn } = require('../../utils/xiaoyaKnowledge.js');
 
-const MAX_INPUT_LEN = 1200;
+const MAX_INPUT_LEN = 200;
 
 const CONTEXT_SUGGESTIONS = {
-  '/': ['附近森林是什么？', '我刚来到这里，先从哪里开始？', '四条小径分别适合什么？'],
-  '/about': ['为什么叫附近森林？', '每个人是一棵树是什么意思？', '怎么参与生态社区？'],
-  '/creators': ['这里可以发现什么？', '怎么找到值得认识的人？', '为什么不是按热度排序？'],
-  '/sky': ['附近星空和创造者平台有什么不同？', '怎么找到与我靠近的星？', '如何让自己的星亮起来？'],
-  '/meditations': ['我该从哪条声音小径开始？', '引导冥想、睡眠系列和声音有什么不同？', '这些声音怎么使用？'],
-  '/shares': ['这里会分享哪些创造？', '作品、活动或服务如何出现在这里？', '为什么投稿需要审核？'],
-  '/phil-coach': ['phil-coach 和小芽有什么不同？', '向内对话适合聊什么？', '如何留住重要对话片段？'],
-  '/launch': ['这次发布了哪些功能？', '我可以先从哪里体验？', '如何完善并分享我的节点？'],
+  '/': ['附近森林是什么？', '我刚来到这里，先从哪里开始？', '小芽和向内对话有什么不同？'],
+  '/about': ['为什么叫附近森林？', '什么是小桌子？', '怎么联系主创团队？'],
+  '/creators': ['创造者森林里可以发现什么？', '为什么这里不按热度排序？', '怎么打开创造者的个人网页？'],
+  '/sky': ['附近星空和创造者森林有什么不同？', '星空的三个镜头分别看什么？', '为什么星的大小不代表排名？'],
+  '/meditations': ['我该从哪条声音小径开始？', '林间呼吸练习怎么配合使用？', '睡不着听什么内容？'],
+  '/shares': ['森林纪事里收录了哪些内容？', '11.21 积极希望围坐谈了什么？', '线下会有哪些活动形式？'],
+  '/phil-coach': ['向内对话适合写些什么？', '手记内容会保存在哪里？', '如何体验多轮深度对话与语音？'],
+  '/launch': ['上线手记讲了什么？', '为什么拒绝排行榜和热点流？', '怎么在官网注册成为一棵树？'],
 };
 
 const QUICK_PATHS = [
   { label: '林间探索', href: '/meditations' },
   { label: '向内对话', href: '/phil-coach' },
-  { label: '创造者平台', href: '/creators' },
+  { label: '创造者森林', href: '/creators' },
   { label: '附近星空', href: '/sky' },
-  { label: '社区广场', href: '/shares' },
-  { label: '生态社区', href: '/about' },
+  { label: '森林纪事', href: '/shares' },
+  { label: '森林来处', href: '/about' },
 ];
 
 const CONTEXT_LABELS = {
   '/': '从首页走来',
-  '/about': '正在看生态社区',
-  '/creators': '正在逛创造者平台',
+  '/about': '正在看森林来处',
+  '/creators': '正在逛创造者森林',
   '/sky': '正在仰望附近星空',
   '/meditations': '正在逛林间探索',
-  '/shares': '正在逛社区广场',
+  '/shares': '正在读森林纪事',
   '/phil-coach': '刚从向内对话来',
   '/launch': '正在读上线手记',
 };
 
-function navigateByWebHref(rawHref) {
+function navigateInternalOrWeb(rawHref, spaceId) {
+  if (spaceId) {
+    wx.navigateTo({ url: `/pages/space/index?id=${encodeURIComponent(spaceId)}` });
+    return;
+  }
   const href = (rawHref || '').trim();
   if (!href) return;
-  const app = getApp();
 
+  if (href.startsWith('web:')) {
+    const sub = href.slice(4) || '/';
+    const url = `${config.siteUrl}${sub === '/' ? '' : sub}`;
+    openExternalWeb({
+      url,
+      title: sub.includes('phil-coach') ? 'phil-coach 网页完整版' : '附近森林网页完整版',
+      subtitle: '微信内暂不支持直接拉起外部浏览器。已为你复制完整网址，切到手机浏览器粘贴即可打开。',
+    });
+    return;
+  }
+
+  const app = getApp();
   if (href === '/' || href === '/home') {
     wx.switchTab({ url: '/pages/index/index' });
     return;
@@ -70,21 +93,7 @@ function navigateByWebHref(rawHref) {
   }
   if (href.startsWith('/launch')) {
     wx.navigateTo({ url: '/pages/launch/index' });
-    return;
   }
-
-  const fullUrl = href.startsWith('http') ? href : `${config.siteUrl}${href.startsWith('/') ? href : `/${href}`}`;
-  wx.setClipboardData({
-    data: fullUrl,
-    success() {
-      wx.showModal({
-        title: '网页操作链接已复制',
-        content: `该操作需前往完整版网站完成，已为你复制 ${fullUrl}，请在手机浏览器粘贴打开。`,
-        showCancel: false,
-        confirmText: '知道了',
-      });
-    },
-  });
 }
 
 Page({
@@ -96,12 +105,10 @@ Page({
     messages: [],
     draft: '',
     canSend: false,
-    loading: false,
-    timeoutGate: false,
-    errorText: '',
   },
 
-  isSending: false,
+  cachedCreators: FALLBACK_CREATORS,
+  cachedTracks: FALLBACK_MEDITATIONS.tracks.filter(t => !t.locked),
 
   onLoad(options) {
     const rawFrom = (options && options.from) ? decodeURIComponent(options.from) : '/';
@@ -111,165 +118,80 @@ Page({
       fromLabel: CONTEXT_LABELS[fromPath] || '正在森林里',
       promptChips: CONTEXT_SUGGESTIONS[fromPath],
     });
+    this.preloadIndex();
+  },
+
+  preloadIndex() {
+    requestMiniapp('/api/miniapp/creators')
+      .then((res) => {
+        const cards = res && res.data && res.data.cards;
+        if (Array.isArray(cards) && cards.length > 0) {
+          this.cachedCreators = cards;
+        }
+      })
+      .catch(() => {});
+
+    requestMiniapp('/api/miniapp/meditations')
+      .then((res) => {
+        const tracks = res && res.data && res.data.tracks;
+        if (Array.isArray(tracks) && tracks.length > 0) {
+          this.cachedTracks = tracks.filter(t => !t.locked);
+        }
+      })
+      .catch(() => {});
   },
 
   onDraftInput(e) {
     const val = (e.detail.value || '').slice(0, MAX_INPUT_LEN);
     this.setData({
       draft: val,
-      canSend: val.trim().length > 0 && !this.data.loading,
-      errorText: '',
+      canSend: val.trim().length > 0,
     });
   },
 
   onTapPrompt(e) {
     const { text } = e.currentTarget.dataset;
-    if (!text || this.data.loading) return;
-    this.submitQuestion(text);
+    if (!text) return;
+    this.submitQuery(text);
   },
 
   onSend() {
-    if (this.isSending || this.data.loading) return;
     const text = (this.data.draft || '').trim();
     if (!text) return;
-    this.submitQuestion(text);
+    this.submitQuery(text);
   },
 
-  async submitQuestion(text) {
-    if (this.isSending || this.data.loading) return;
-    this.isSending = true;
-
-    const prevMessages = this.data.messages.slice();
-    const nextMessages = prevMessages.concat([{
-      role: 'user',
-      content: text,
-      suggestions: [],
-    }]);
-
+  submitQuery(text) {
+    const result = searchXiaoyaBuiltIn({
+      query: text,
+      fromPath: this.data.fromPath,
+      creators: this.cachedCreators,
+      tracks: this.cachedTracks,
+    });
+    const updated = this.data.messages.concat([
+      { role: 'user', content: text, suggestions: [] },
+      { role: 'assistant', content: result.reply, suggestions: result.suggestions },
+    ]);
     this.setData({
-      messages: nextMessages,
+      messages: updated,
       draft: '',
       canSend: false,
-      loading: true,
-      timeoutGate: false,
-      errorText: '',
     });
     this.scrollToBottom();
-
-    const apiMessages = nextMessages.map(m => ({
-      role: m.role,
-      content: m.content,
-    }));
-
-    try {
-      const res = await postXiaoyaChat({
-        pathname: this.data.fromPath,
-        messages: apiMessages,
-      });
-      const d = (res && res.data) || {};
-      const reply = typeof d.reply === 'string' ? d.reply.trim() : '';
-      const suggestions = Array.isArray(d.suggestions) ? d.suggestions : [];
-      if (!reply) {
-        throw new Error('empty-reply');
-      }
-
-      const updated = nextMessages.concat([{
-        role: 'assistant',
-        content: reply,
-        suggestions,
-      }]);
-
-      this.setData({
-        messages: updated,
-        loading: false,
-        canSend: false,
-      });
-      this.scrollToBottom();
-    } catch (err) {
-      const apiErr = (err && (err.apiError || err.message)) || '';
-      const rawMsg = String((err && (err.errMsg || err.message)) || '');
-      const isTimeoutLike =
-        apiErr === 'cloud-timeout' ||
-        apiErr === 'timeout' ||
-        apiErr === 'upstream-unreachable' ||
-        apiErr === 'empty-reply' ||
-        /TIME_LIMIT_EXCEEDED|-504003|504003|timed?\s*out|timeout/i.test(rawMsg);
-
-      if (apiErr === 'rate_limited' || apiErr === 'rate-limited') {
-        this.setData({
-          messages: prevMessages,
-          draft: text,
-          loading: false,
-          canSend: true,
-          errorText: '小芽刚刚被问太多次了，休息一小会儿再问我吧。',
-        });
-      } else if (isTimeoutLike) {
-        this.setData({
-          messages: prevMessages,
-          draft: text,
-          loading: false,
-          canSend: true,
-          timeoutGate: true,
-        });
-      } else {
-        this.setData({
-          messages: prevMessages,
-          draft: text,
-          loading: false,
-          canSend: true,
-          timeoutGate: true,
-        });
-      }
-    } finally {
-      this.isSending = false;
-    }
   },
 
   scrollToBottom() {
     wx.nextTick(() => {
       wx.pageScrollTo({
         selector: '#xy-composer',
-        duration: 280,
+        duration: 240,
       });
     });
   },
 
   onTapSuggestion(e) {
-    const { href } = e.currentTarget.dataset;
-    navigateByWebHref(href);
-  },
-
-  onRetrySend() {
-    if (this.data.loading) return;
-    this.setData({ timeoutGate: false, errorText: '' }, () => {
-      this.onSend();
-    });
-  },
-
-  onCopyQuestion() {
-    const q = (this.data.draft || '').trim();
-    if (!q) return;
-    wx.setClipboardData({
-      data: q,
-      success() {
-        wx.showToast({ title: '已复制刚才写的问题', icon: 'none' });
-      },
-    });
-  },
-
-  onCopyWeb() {
-    const webUrl = `${config.siteUrl}${this.data.fromPath === '/' ? '' : this.data.fromPath}`;
-    wx.setClipboardData({
-      data: webUrl,
-      success() {
-        wx.showModal({
-          title: '官网链接已复制',
-          content: `已复制 ${webUrl}\n\n在手机浏览器打开后，点击右下角「问问小芽」即可不受等待时间限制连续问路。`,
-          showCancel: false,
-          confirmText: '知道了',
-        });
-      },
-    });
+    const { href, spaceid } = e.currentTarget.dataset;
+    navigateInternalOrWeb(href, spaceid);
   },
 
   onReset() {
@@ -277,22 +199,21 @@ Page({
       messages: [],
       draft: '',
       canSend: false,
-      loading: false,
-      timeoutGate: false,
-      errorText: '',
     });
   },
 
   onShareAppMessage() {
     return {
-      title: '问问小芽 · 附近森林 AI 森林园丁',
+      title: '小芽 · 附近森林站内导览与指南',
       path: '/pages/xiaoya/index',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 
   onShareTimeline() {
     return {
-      title: '附近森林 · AI 森林园丁小芽',
+      title: '附近森林 · 森林导览向导小芽',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 });

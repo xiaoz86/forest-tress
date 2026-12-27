@@ -27,6 +27,7 @@ export const shares: typeof zhShares = {
     alwaysOpen: 'Always open · Sign up or inquire',
     flexibleTime: 'Flexible schedule · Inquire for dates',
     openConsultBadge: 'Open · Inquire',
+    alwaysOpenBadge: 'Always open · Inquire',
     goConsult: 'Details & inquire →',
     free: 'Free',
     signedUp: 'Signed up: ',

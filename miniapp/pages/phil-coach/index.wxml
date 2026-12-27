@@ -1,102 +1,16 @@
 <view class="pc-cover">
-  <!-- 已开口后的轻量状态条 -->
-  <view wx:if="{{sessionStarted}}" class="pc-session-bar">
-    <view class="pc-session-meta">
-      <text wx:if="{{activePathLabel}}" class="pc-session-path">{{activePathLabel}}</text>
-      <text class="pc-session-note">这一段只在此刻发生，不会被保存 · 说完就散</text>
-    </view>
-    <view class="pc-restart-btn" bindtap="onRestart">新对话</view>
-  </view>
-
   <!-- 《好的自己》书封式页头：竖排宋体书名 + 贴底宋体开场问话 -->
   <view class="pc-header">
     <view class="pc-spine">
       <text class="pc-book-title nf-book">向内对话</text>
-      <text class="pc-book-byline">phil-coach</text>
+      <text class="pc-book-byline">自省手记</text>
     </view>
     <text class="pc-opening nf-book">{{openingText}}</text>
   </view>
 
-  <!-- 对话流：教练消息无气泡像书里的字，用户消息置入淡紫气泡 -->
-  <view wx:if="{{thread.length > 0 || loading}}" class="pc-log">
-    <block wx:for="{{thread}}" wx:key="index">
-      <view wx:if="{{item.kind === 'coach'}}" class="pc-msg-coach">
-        <text user-select>{{item.text}}</text>
-      </view>
-      <view wx:else class="pc-msg-me">
-        <text user-select>{{item.text}}</text>
-      </view>
-    </block>
-
-    <view wx:if="{{loading}}" class="pc-thinking">
-      <view class="pc-thinking-dot"></view>
-      <text class="pc-thinking-text">我在听，等我把你刚才说的放在心里看一看…</text>
-    </view>
-  </view>
-
-  <!-- 错误提示 -->
-  <view wx:if="{{errorText}}" class="pc-alert">
-    <text>{{errorText}}</text>
-  </view>
-
-  <!-- 免费体验通道超时 / 匿名 8 轮 / 续期温柔引导卡片 -->
-  <view wx:if="{{gateType === 'timeout'}}" class="pc-gate-card">
-    <text class="pc-gate-eyebrow">需要更充裕的思考时间</text>
-    <text class="pc-gate-title nf-book">去线上浏览器网页，完整畅聊</text>
-    <text class="pc-gate-body">
-      phil-coach 这句回应思考时间稍长，超过了小程序免费体验通道的单次等待上限。你刚才写下的话已原样保留在输入框里，复制官网链接到手机浏览器打开即可无超时深聊，还能使用语音回复与「留住这一段」长期记忆。
-    </text>
-    <view class="pc-gate-actions">
-      <view class="pc-gate-btn is-primary" bindtap="onCopyCoachWeb">复制链接去浏览器打开（推荐）</view>
-      <view wx:if="{{draft || thread.length > 0}}" class="pc-gate-btn" bindtap="onCopyDraftOrThread">
-        {{thread.length > 0 ? '复制整段对话与刚才写的话' : '复制刚才写的话（方便粘贴）'}}
-      </view>
-      <view class="pc-gate-btn" bindtap="onRetrySend">在小程序内再试一次</view>
-    </view>
-  </view>
-
-  <view wx:elif="{{gateType}}" class="pc-gate-card">
-    <text class="pc-gate-eyebrow">继续之前</text>
-    <text class="pc-gate-title nf-book">
-      {{gateType === 'trial-ended' ? '免费试用期已结束' : '先确认是你，再接着聊'}}
-    </text>
-    <text class="pc-gate-body">
-      {{gateType === 'trial-ended'
-        ? '你的免费使用期已告一段落。刚才的对话都还在，复制浏览器链接前往完整版即可申请继续使用，或开启一段新对话。'
-        : '小程序里的免登录树洞每次陪伴约八轮对话。复制官网链接到浏览器完成邮箱验证后，即可接着往下聊，并开启语音陪伴与「留住这一段」长期记忆。'}}
-    </text>
-    <view class="pc-gate-actions">
-      <view class="pc-gate-btn is-primary" bindtap="onCopyCoachWeb">复制链接去浏览器续聊</view>
-      <view wx:if="{{thread.length > 0}}" class="pc-gate-btn" bindtap="onCopyThread">先把这段对话留给自己</view>
-      <view class="pc-gate-btn" bindtap="onRestart">开启一段新对话</view>
-    </view>
-  </view>
-
-  <!-- 纸感输入框 -->
-  <view id="pc-composer" class="pc-composer">
-    <textarea
-      class="pc-textarea"
-      value="{{draft}}"
-      maxlength="1200"
-      auto-height
-      disabled="{{loading}}"
-      placeholder="照此刻真实的样子说就好…"
-      placeholder-style="color:#5f5968;"
-      cursor-spacing="28"
-      bindinput="onDraftInput"
-    />
-    <view class="pc-composer-bar">
-      <text class="pc-composer-tip">{{draftCountText || '无需组织语言，真就好'}}</text>
-      <view
-        class="pc-send-btn {{canSend ? 'is-ready' : ''}}"
-        bindtap="onSend"
-      >{{loading ? '正在回应' : '发送'}}</view>
-    </view>
-  </view>
-
-  <!-- 未开口时：可选的四条小径 + 信任说明 -->
-  <view wx:if="{{!sessionStarted}}" class="pc-start-extras">
-    <text class="pc-paths-label">也可以先选一条小径（不选也行）</text>
+  <!-- 四条小径选择 -->
+  <view class="pc-paths-sec">
+    <text class="pc-paths-label">先选一条此刻贴近你的小径</text>
     <view class="pc-paths-wrap">
       <view
         wx:for="{{paths}}"
@@ -107,63 +21,152 @@
       >{{item.label}}</view>
     </view>
     <text wx:if="{{selectedPathHint}}" class="pc-path-hint">{{selectedPathHint}}</text>
+  </view>
 
-    <view class="pc-trust-line">
-      <text class="pc-trust-text">不是心理咨询 · 对话默认不保存 · </text>
-      <text class="pc-trust-link" bindtap="onScrollToAbout">开口之前想知道的 ↓</text>
+  <!-- 启发问句翻卡（替代伪聊天框，100% 教练式启发提问翻页） -->
+  <view class="pc-prompt-card">
+    <view class="pc-prompt-top">
+      <text class="pc-prompt-badge">{{activePathLabel}} · 第 {{cardIndex + 1}} / {{currentDeck.length}} 问</text>
+      <view class="pc-prompt-switch" bindtap="onNextPrompt">换一题 ↻</view>
     </view>
-    <view class="pc-web-bridge" bindtap="onCopyCoachWeb">
-      <text>需要语音陪伴或长思考对话？复制链接去浏览器打开完整版 ↗</text>
+    <text class="pc-prompt-q nf-book">{{currentCard.question}}</text>
+    <text class="pc-prompt-sub">{{currentCard.subHint}}</text>
+    <view class="pc-prompt-pager">
+      <text class="pc-pager-link" bindtap="onPrevPrompt">← 上一问</text>
+      <text class="pc-pager-link" bindtap="onNextPrompt">下一问 →</text>
     </view>
   </view>
 
-  <!-- 已开口时：带走对话与加入森林操作链 -->
-  <view wx:else class="pc-session-actions">
-    <text class="pc-action-link" bindtap="onCopyThread">{{copied ? '已复制' : '把这段留给自己'}}</text>
-    <text class="pc-action-plum" bindtap="onCopyCoachWeb">去浏览器打开完整版 ↗</text>
-    <text class="pc-action-plum" bindtap="onCopyJoinWeb">成为森林里的一棵树</text>
+  <!-- 提示条（如仅输入纯寒暄时温柔提醒） -->
+  <view wx:if="{{greetingHint}}" class="pc-gentle-tip">
+    <text>{{greetingHint}}</text>
   </view>
 
-  <!-- 关于这段对话：手风琴折叠区 -->
+  <!-- 纸感本机自省手记书写区 -->
+  <view id="pc-composer" class="pc-composer">
+    <textarea
+      class="pc-textarea"
+      value="{{draft}}"
+      maxlength="1200"
+      auto-height
+      placeholder="对着上面的问题，或照此刻真实的样子写下来…"
+      placeholder-style="color:#5f5968;"
+      cursor-spacing="28"
+      bindinput="onDraftInput"
+    />
+    <view class="pc-composer-bar">
+      <text class="pc-composer-tip">{{draftCountText || '内容仅保存于你自己的手机本地'}}</text>
+      <view
+        class="pc-send-btn {{canSend ? 'is-ready' : ''}}"
+        bindtap="onSaveNoteAndEcho"
+      >存入本机手记并看回声</view>
+    </view>
+  </view>
+
+  <!-- 写入手记后浮现的「林间回声」照见卡 -->
+  <view wx:if="{{lastEcho}}" class="pc-echo-card">
+    <text class="pc-echo-eyebrow">林间回声 · 留给下一步的照见</text>
+    <text class="pc-echo-ack">{{lastEcho.ack}}</text>
+    <text class="pc-echo-next nf-book">{{lastEcho.nextQuestion}}</text>
+    <view class="pc-echo-actions">
+      <view class="pc-gate-btn is-primary" bindtap="onOpenWebCoachWithEcho">以此手记为话题，去浏览器 phil-coach 深聊 ↗</view>
+      <view class="pc-gate-btn" bindtap="onCopyLastDraft">仅复制刚才写下的手记文字</view>
+    </view>
+  </view>
+
+  <!-- 常驻克制的网页完整版 phil-coach 使用入口 -->
+  <view class="pc-web-card">
+    <text class="pc-web-eyebrow">FULL EXPERIENCE · 网页完整版入口</text>
+    <text class="pc-web-title nf-book">想与 phil-coach 连续多轮对话或语音倾听？</text>
+    <text class="pc-web-body">
+      附近森林网页完整版（nearby-forest.club/phil-coach）支持连续多轮教练式对谈、语音陪伴与「留住这一段」长期记忆。点击下方按钮自动生成并复制带话题链接，切到手机默认浏览器即可接着深聊。
+    </text>
+    <view class="pc-gate-btn is-primary" bindtap="onOpenWebCoach">{{canSend ? '以当前草稿为话题，去浏览器 phil-coach 深聊 ↗' : '在外部浏览器打开 phil-coach ↗'}}</view>
+  </view>
+
+  <!-- 我的本机自省手记（标准本地备忘录归档） -->
+  <view class="pc-notes-sec">
+    <view class="pc-notes-head">
+      <view>
+        <text class="pc-notes-eyebrow">LOCAL MEMO · 本机私密备忘</text>
+        <text class="pc-notes-title nf-book">我的本机自省手记（{{savedNotes.length}}）</text>
+      </view>
+    </view>
+
+    <view wx:if="{{savedNotes.length === 0}}" class="pc-notes-empty">
+      <text>写下一段思考并点「存入本机手记并看回声」，就可以按日期在这里展开回看自己理清思路的足迹。</text>
+    </view>
+
+    <view wx:else class="pc-notes-list">
+      <view wx:for="{{savedNotes}}" wx:key="id" class="pc-note-card">
+        <view class="pc-note-top" data-id="{{item.id}}" bindtap="onToggleNote">
+          <view class="pc-note-meta">
+            <text class="pc-note-tag">{{item.pathLabel}}</text>
+            <text class="pc-note-date">{{item.dateText}}</text>
+          </view>
+          <text class="pc-note-toggle">{{expandedNoteId === item.id ? '收起' : '展开'}}</text>
+        </view>
+        <text class="pc-note-summary" data-id="{{item.id}}" bindtap="onToggleNote">{{item.summary}}</text>
+        <view
+          wx:if="{{expandedNoteId !== item.id}}"
+          class="pc-note-quick"
+          data-id="{{item.id}}"
+          catchtap="onStartCoachFromNote"
+        >以此篇为话题去 phil-coach 深聊 ↗</view>
+
+        <view wx:if="{{expandedNoteId === item.id}}" class="pc-note-detail">
+          <text wx:if="{{item.promptQuestion}}" class="pc-note-q">问句：{{item.promptQuestion}}</text>
+          <text class="pc-note-line is-me" user-select>我的书写：{{item.userText}}</text>
+          <text wx:if="{{item.echoText}}" class="pc-note-line" user-select>林间回声：{{item.echoText}}</text>
+          <view
+            class="pc-note-coach-btn"
+            data-id="{{item.id}}"
+            bindtap="onStartCoachFromNote"
+          >以此手记为话题，去浏览器 phil-coach 深聊 ↗</view>
+          <view class="pc-note-ops">
+            <text class="pc-action-plum" data-id="{{item.id}}" bindtap="onCopySavedNote">复制这一篇</text>
+            <text class="pc-note-del" data-id="{{item.id}}" bindtap="onDeleteNote">删除</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 关于这份自省手记：手风琴折叠区 -->
   <view id="pc-about" class="pc-about">
-    <text class="pc-about-title nf-book">关于这段对话</text>
+    <text class="pc-about-title nf-book">关于这份自省手记</text>
     <view class="pc-fold-list">
-      <!-- 1. phil-coach 是什么 -->
       <view class="pc-fold-item">
         <view class="pc-fold-head" data-key="intro" bindtap="onToggleFold">
-          <text class="pc-fold-summary nf-book">phil-coach 是什么？</text>
+          <text class="pc-fold-summary nf-book">启发问句翻卡与网页版 phil-coach 有什么不同？</text>
           <text class="pc-fold-plus {{openFolds.intro ? 'is-open' : ''}}">+</text>
         </view>
         <view wx:if="{{openFolds.intro}}" class="pc-fold-body">
-          <text class="pc-p">它是附近森林种下的一位 virtual coach 陪伴者。名字里的「phil」，取自希腊语 Philia——朋友之间那种平等、不占有的爱。</text>
-          <text class="pc-p">你可以把它当作一个会回应的树洞：开心的、难过的、说不出口的，都可以放进来。它读过许多教练与心理学的书，但它最被认真教过的一件事，是<text class="pc-strong">先听你说完，而不是急着给答案</text>。它不评判你，也不替你做决定——它相信答案在你身上，它只是陪你把答案找出来。</text>
-          <text class="pc-p">用它没有任何门槛：直接在上面的框里说，或先挑一条此刻最像你的小径，想到什么说什么——不用组织语言，错别字也没关系。它一次只问一个问题；<text class="pc-strong">不用急着答得「对」，答得真就好</text>。</text>
-          <text class="pc-p">一件要说在前面的事：它不是心理咨询，也不是医疗服务。如果你正走在很深的低谷里，请同时找身边可信的人或专业支持——你值得被更结实地接住。</text>
+          <text class="pc-p">小程序里的「向内对话」是一份随身携带的<text class="pc-strong">教练式启发问句翻卡与本机私密手记</text>：按四条心境小径挑一张好问题，把此刻的想法写下来保存在自己手机里。</text>
+          <text class="pc-p">当你想要被连续多轮追问、听语音陪伴，或在重要节点启用「留住这一段」长期记忆时，随时点上方的「在外部浏览器打开 phil-coach」即可前往附近森林网页完整版继续深聊。</text>
+          <text class="pc-p">无论小程序手记还是网页端，都不属于心理咨询或医疗服务；如遇持续深重的痛苦或危机，请寻求身边可信的人或专业支持。</text>
         </view>
       </view>
 
-      <!-- 2. 四种靠近你的方式 -->
       <view class="pc-fold-item">
         <view class="pc-fold-head" data-key="roles" bindtap="onToggleFold">
-          <text class="pc-fold-summary nf-book">四种靠近你的方式</text>
+          <text class="pc-fold-summary nf-book">四条小径如何陪你梳理？</text>
           <text class="pc-fold-plus {{openFolds.roles ? 'is-open' : ''}}">+</text>
         </view>
         <view wx:if="{{openFolds.roles}}" class="pc-fold-body">
-          <text class="pc-p">你不用先想清楚自己需要哪一种。话说到哪儿，它就成为哪一面——而更多的时候，它只是在认真听。</text>
+          <text class="pc-p">每条小径精心编选了 5 个循序渐进的教练式提问，从接住情绪到落入微小行动：</text>
           <view wx:for="{{roles}}" wx:key="id" class="pc-role-block">
             <text class="pc-role-name">{{item.name}}</text>
             <text class="pc-role-desc">{{item.body}}</text>
           </view>
-          <text class="pc-p"><text class="pc-strong">与真人教练的分界：</text>教练的功夫里有「三层聆听」的说法——第一层，人一边听、一边想着自己要说什么；第二层，全部注意力都在对方身上；第三层，还能听见语言之外的一切：语调的颤、句子间的停顿、身体的姿态、现场流动的能量。phil-coach 在文字里能做到接近第二层的专注；第三层，以及用真实关系与生命经验和你共创，仍然属于真人。</text>
           <view class="pc-p">
-            <text>当你想被一个真实的人完整地听见，这片森林里就有正在生长的同行者——去 </text>
-            <text class="pc-link-inline" bindtap="onGoCreators">创造者平台</text>
-            <text> 看看。</text>
+            <text>想认识真实的人类教练与实践者，可以去 </text>
+            <text class="pc-link-inline" bindtap="onGoCreators">创造者森林</text>
+            <text> 查阅档案。</text>
           </view>
         </view>
       </view>
 
-      <!-- 3. FAQ -->
       <view wx:for="{{faqs}}" wx:key="id" class="pc-fold-item">
         <view class="pc-fold-head" data-key="{{item.id}}" bindtap="onToggleFold">
           <text class="pc-fold-summary nf-book">{{item.question}}</text>
@@ -176,8 +179,8 @@
     </view>
 
     <view class="pc-outro">
-      <text class="pc-link-inline" bindtap="onCopyJoinWeb">成为森林里的一棵树</text>
-      <text class="pc-link-inline" bindtap="onGoMeditations">也去听听林间的声音</text>
+      <text class="pc-link-inline" bindtap="onGoCreators">走进创造者森林</text>
+      <text class="pc-link-inline" bindtap="onGoMeditations">去听林间正念声音</text>
     </view>
   </view>
 </view>

@@ -1,9 +1,9 @@
 <view class="nf-page creators-page">
   <view class="creators-header">
-    <text class="nf-eyebrow">Creators · 创造者平台</text>
+    <text class="nf-eyebrow">Creators · 创造者森林</text>
     <text class="nf-title-lg creators-title">每一棵树，都是一位正在创造的人</text>
-    <text class="nf-body">走近一棵树，看见 TA 正在做的事；已开放个人网站的，会直接带你进入 TA 的个人空间。</text>
-    <text wx:if="{{total > 0}}" class="creators-count">森林里已有 {{total}} 棵树</text>
+    <text class="nf-body">附近森林里专注于身心成长、正念练习与生命探索的创造者资料、实践方向与支持介绍。</text>
+    <text wx:if="{{total > 0}}" class="creators-count">森林里已有 {{total}} 位创造者</text>
     <view class="creators-head-actions">
       <view class="sky-pill-entry" bindtap="onOpenSky">✦ 抬头看附近星空 →</view>
       <view class="xiaoya-pill-entry" bindtap="onOpenXiaoya">🌱 问问小芽</view>
@@ -12,34 +12,19 @@
 
   <!-- 搜索栏 -->
   <view class="search-row">
-    <input
-      class="search-input"
-      placeholder="搜名字、城市、议题或关键词..."
-      value="{{q}}"
-      confirm-type="search"
-      bindinput="onSearchInput"
-      bindconfirm="onSearchSubmit"
-    />
+    <view class="search-box">
+      <input
+        class="search-input"
+        placeholder="搜名字、城市、议题或关键词..."
+        value="{{q}}"
+        confirm-type="search"
+        bindinput="onSearchInput"
+        bindconfirm="onSearchSubmit"
+      />
+      <view wx:if="{{q}}" class="search-clear" bindtap="onClearSearch">✕</view>
+    </view>
     <view class="search-btn" bindtap="onSearchSubmit">搜索</view>
   </view>
-
-  <!-- 议题筛选 -->
-  <scroll-view wx:if="{{topics.length > 0}}" scroll-x class="topics-scroll">
-    <view class="topics-row">
-      <view
-        class="topic-chip {{activeTopic === '' ? 'is-active' : ''}}"
-        data-topic=""
-        bindtap="onSelectTopic"
-      >全部</view>
-      <view
-        wx:for="{{topics}}"
-        wx:key="*this"
-        class="topic-chip {{activeTopic === item ? 'is-active' : ''}}"
-        data-topic="{{item}}"
-        bindtap="onSelectTopic"
-      >{{item}}</view>
-    </view>
-  </scroll-view>
 
   <view wx:if="{{errorNote}}" class="nf-banner-note">{{errorNote}}</view>
 
@@ -49,11 +34,11 @@
 
   <view wx:elif="{{cards.length === 0}}" class="state-box nf-paper-card">
     <text class="nf-title-md">还没有找到匹配的创造者</text>
-    <text class="nf-muted" style="margin-top:12rpx;">换个关键词试试，或清空筛选查看全部伙伴。</text>
-    <button wx:if="{{q || activeTopic}}" class="nf-btn-outline" style="margin-top:28rpx;" bindtap="onClearSearch">查看全部</button>
+    <text class="nf-muted" style="margin-top:12rpx;">换个关键词试试，或查看全部创造者。</text>
+    <button wx:if="{{q}}" class="nf-btn-outline" style="margin-top:28rpx;" bindtap="onClearSearch">查看全部</button>
   </view>
 
-  <!-- 轨道式创造者树卡片（对齐网页端 CreatorTree.tsx） -->
+  <!-- 轨道式创造者个人页卡片 -->
   <view wx:else class="tree-grid">
     <view
       wx:for="{{cards}}"
@@ -64,13 +49,11 @@
       data-slug="{{item.slug || ''}}"
       bindtap="onOpenSpace"
     >
-      <!-- 顶部强调色细线 -->
       <view
         class="orbit-topline"
         style="background:linear-gradient(90deg, transparent, {{item.theme.accent}}, transparent);"
       ></view>
 
-      <!-- 上部：中心头像 + 同心圆环 + 四周环绕关键词 -->
       <view class="orbit-stage">
         <view class="orbit-ring r-outer" style="border-color:{{item.theme.line}};"></view>
         <view class="orbit-ring r-mid" style="border-color:{{item.theme.line}};"></view>
@@ -78,7 +61,6 @@
         <view class="orbit-halo" style="background:{{item.theme.accentSoft}};"></view>
         <view wx:if="{{item.hasRing}}" class="orbit-avatar-ring" style="background:{{item.ringColor}};"></view>
 
-        <!-- 相框头像 / 姓名单字 -->
         <view
           class="orbit-avatar-box {{item.frameClass}}"
           style="width:{{item.frameWPercent}};height:{{item.frameHPercent}};background:{{item.avatarUrl ? item.theme.coverBase : item.theme.accentSoft}};outline-color:{{item.theme.ink}};"
@@ -96,7 +78,6 @@
           >{{item.glyph}}</text>
         </view>
 
-        <!-- 四周轨道关键词胶囊 -->
         <view
           wx:for="{{item.orbitNodes}}"
           wx:for-item="node"
@@ -107,7 +88,6 @@
         >{{node.kw}}</view>
       </view>
 
-      <!-- 下部：专属主题底部纸幅 -->
       <view
         class="orbit-sheet {{item.centered ? 'is-centered' : ''}}"
         style="background:{{item.sheetBg}};border-top:{{item.sheetBorder}};"
@@ -125,14 +105,8 @@
   </view>
 
   <view class="shelf-box" bindtap="onOpenLaunch">
-    <text class="shelf-eyebrow">作品书架</text>
-    <text class="shelf-body">公众号、播客、产品、长文和项目片段，会慢慢在每棵树旁边长出来。</text>
+    <text class="shelf-eyebrow">作品书架与手记</text>
+    <text class="shelf-body">播客、课程、长文和项目片段，慢慢在每棵树旁边长出来。</text>
     <text class="shelf-cta">读上线手记 →</text>
-  </view>
-
-  <view class="join-box">
-    <text class="join-title nf-serif">想在附近森林拥有自己的个人网站空间？</text>
-    <text class="nf-muted">在官网完成个人资料填写，系统会为你生成专属的个人空间网站。</text>
-    <button class="nf-btn-outline" style="margin-top:22rpx;" bindtap="onCopyJoinLink">复制「加入森林」网址</button>
   </view>
 </view>

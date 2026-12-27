@@ -1,10 +1,5 @@
 .home-page {
-  min-height: 100vh;
-  background-color: #f5f1e8;
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(185, 196, 178, 0.30), transparent 28%),
-    radial-gradient(circle at 88% 6%, rgba(223, 209, 189, 0.34), transparent 26%);
-  padding-bottom: 120rpx;
+  padding: 0 0 72rpx;
 }
 
 .home-fallback-wrap {
@@ -13,241 +8,170 @@
 
 /* [1] 沉浸式森林头图 */
 .hero-wrap {
-  padding: 22rpx 28rpx 0;
+  padding: 12rpx 24rpx 0;
 }
 
 .hero-card {
   position: relative;
-  min-height: 760rpx;
-  border-radius: 52rpx;
+  min-height: 604rpx;
+  border-radius: 38rpx;
   overflow: hidden;
-  background: linear-gradient(155deg, #1b2e22 0%, #2b4534 52%, #16261c 100%);
+  background: linear-gradient(155deg, #32583f, #132e24);
   display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 24rpx 64rpx rgba(26, 46, 26, 0.16);
+  align-items: flex-end;
 }
 
-.hero-bg {
+.hero-bg,
+.hero-overlay {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
   width: 100%;
   height: 100%;
 }
 
 .hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(12, 22, 16, 0.44) 0%,
-    rgba(12, 22, 16, 0.56) 55%,
-    rgba(12, 22, 16, 0.72) 100%
-  );
+  background: linear-gradient(180deg, rgba(10, 28, 18, 0.04), rgba(9, 31, 22, 0.42) 48%, rgba(9, 30, 21, 0.88));
 }
 
 .hero-content {
   position: relative;
-  z-index: 2;
-  padding: 64rpx 44rpx;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  width: 100%;
+  padding: 80rpx 40rpx 48rpx;
+  color: #fffdf4;
 }
 
 .hero-title {
-  font-size: 56rpx;
-  font-weight: 300;
+  margin-bottom: 24rpx;
+  font-size: 60rpx;
+  font-weight: 500;
   line-height: 1.32;
-  letter-spacing: -0.02em;
-  color: #ffffff;
+  letter-spacing: 0.025em;
 }
 
 .hero-leaf {
-  color: #8fb573;
-  font-weight: 400;
-}
-
-.hero-rule {
-  margin-top: 32rpx;
-  width: 112rpx;
-  height: 2rpx;
-  background-color: rgba(255, 255, 255, 0.38);
+  color: #c3e2a3;
 }
 
 .hero-sub {
-  margin-top: 18rpx;
+  display: block;
   font-size: 28rpx;
-  font-weight: 300;
-  line-height: 1.7;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.hero-sub + .hero-sub {
-  margin-top: 4rpx;
-}
-
-.hero-chips {
-  margin-top: 40rpx;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 18rpx 30rpx;
-}
-
-.hero-chip {
-  font-size: 24rpx;
-  letter-spacing: 0.28em;
-  color: rgba(255, 255, 255, 0.65);
+  line-height: 1.75;
+  color: #f2f3e9;
 }
 
 .hero-cta {
-  margin-top: 48rpx;
-  padding: 24rpx 60rpx;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 40rpx;
+  padding: 0 42rpx;
+  min-height: 88rpx;
   border-radius: 999rpx;
-  background-color: #efc39d;
+  background-color: #f3c9a4;
   color: #2a2118;
   font-size: 28rpx;
   font-weight: 600;
-  box-shadow: 0 12rpx 34rpx rgba(0, 0, 0, 0.24);
 }
 
-/* 通用章节容器 */
 .home-section {
-  padding: 76rpx 40rpx 0;
+  padding: 72rpx 36rpx 0;
 }
 
 .home-heading {
   display: block;
-  margin-top: 22rpx;
-  font-size: 46rpx;
-  font-weight: 400;
-  line-height: 1.32;
-  letter-spacing: -0.02em;
-  color: #243229;
+  font-size: 44rpx;
+  line-height: 1.4;
+  color: #1e3528;
 }
 
-/* [1b] WHAT HAPPENS HERE */
-.value-list {
-  margin-top: 52rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 44rpx;
+.nf-eyebrow {
+  margin-bottom: 12rpx;
 }
 
-.value-item {
-  border-top: 1rpx solid rgba(26, 46, 26, 0.12);
-  padding-top: 32rpx;
+/* [2] 四个入口 */
+#entrances {
+  padding-top: 36rpx;
 }
 
-.value-index {
-  display: block;
-  font-size: 22rpx;
-  letter-spacing: 0.18em;
-  color: rgba(47, 81, 61, 0.72);
-}
-
-.value-title {
-  display: block;
-  margin-top: 14rpx;
-  font-size: 40rpx;
-  color: #1a2e1a;
-}
-
-.value-body {
-  display: block;
-  margin-top: 14rpx;
-  font-size: 28rpx;
-  line-height: 1.9;
-  color: #5c675f;
-}
-
-/* [2] FOUR WAYS IN · 单列大圆角纸卡（1:1 对齐用户截图一） */
-.xiaoya-home-bar {
-  margin-bottom: 32rpx;
-  padding: 20rpx 28rpx;
-  border-radius: 999rpx;
-  background-color: rgba(228, 234, 219, 0.72);
-  border: 1rpx solid rgba(47, 81, 61, 0.14);
+.showcase-head {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-}
-
-.xiaoya-home-icon {
-  font-size: 28rpx;
-  flex-shrink: 0;
-}
-
-.xiaoya-home-text {
-  flex: 1;
-  font-size: 24rpx;
-  color: #2f513d;
-  line-height: 1.4;
-}
-
-.xiaoya-home-arrow {
-  font-size: 24rpx;
-  color: #2f513d;
-  flex-shrink: 0;
+  justify-content: space-between;
 }
 
 .entrances-stack {
-  margin-top: 30rpx;
+  margin-top: 18rpx;
+  background-color: #fffdf8;
+  border: 1rpx solid #e5e4d9;
+  border-radius: 32rpx;
+  padding: 0 30rpx;
+}
+
+.entrance-card,
+.value-item {
   display: flex;
-  flex-direction: column;
-  gap: 28rpx;
+  align-items: center;
+  gap: 26rpx;
+  padding: 18rpx 0;
 }
 
-.entrance-card {
-  background-color: #faf8f2;
-  border: 1rpx solid rgba(26, 46, 26, 0.10);
-  border-radius: 52rpx;
-  padding: 52rpx 46rpx;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 10rpx 34rpx rgba(42, 59, 47, 0.04);
+.entrance-card + .entrance-card,
+.value-item + .value-item {
+  border-top: 1rpx solid #e5e4d9;
 }
 
-.entrance-title {
+.entrance-icon {
+  width: 54rpx;
+  height: 54rpx;
+  flex-shrink: 0;
+}
+
+.entrance-title,
+.value-title {
   display: block;
-  font-size: 42rpx;
-  font-weight: 400;
-  color: #1a2e1a;
-  letter-spacing: -0.02em;
+  font-size: 34rpx;
+  line-height: 1.38;
+  color: #1e3528;
 }
 
-.entrance-body {
+.entrance-body,
+.value-body {
   display: block;
-  margin-top: 22rpx;
-  font-size: 29rpx;
-  line-height: 1.92;
-  color: #5c675f;
-}
-
-.entrance-cta {
-  display: block;
-  margin-top: 38rpx;
+  margin-top: 6rpx;
   font-size: 27rpx;
-  font-weight: 500;
-  color: #2f513d;
+  line-height: 1.55;
+  color: #536458;
+}
+
+.value-list {
+  margin-top: 16rpx;
+}
+
+.value-item {
+  align-items: flex-start;
+  padding: 28rpx 0;
+}
+
+.value-index {
+  color: #628060;
+  font-size: 32rpx;
+  line-height: 1.45;
+  min-width: 48rpx;
 }
 
 /* [3] CREATOR PLATFORM 编辑式展柜 */
 .showcase-featured {
   position: relative;
-  margin-top: 40rpx;
-  border-radius: 64rpx;
+  margin-top: 26rpx;
+  border-radius: 36rpx;
   overflow: hidden;
-  padding: 48rpx 44rpx;
+  padding: 36rpx;
   color: #f0f5ec;
   background:
-    linear-gradient(180deg, rgba(26, 46, 34, 0.08) 0%, rgba(20, 38, 28, 0.94) 84%),
-    radial-gradient(circle at 75% 22%, rgba(206, 221, 201, 0.34), transparent 24%),
+    linear-gradient(180deg, rgba(26, 46, 34, 0.40) 0%, rgba(20, 38, 28, 0.94) 84%),
+    radial-gradient(circle at 75% 22%, rgba(206, 221, 201, 0.16), transparent 24%),
     linear-gradient(145deg, #899c88 0%, #526b59 48%, #253f2e 100%);
-  box-shadow: 0 22rpx 56rpx rgba(26, 46, 26, 0.14);
+  word-break: break-word;
 }
 
 .showcase-leaf-ring {
@@ -269,7 +193,7 @@
   justify-content: space-between;
   font-size: 22rpx;
   letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.90);
 }
 
 .showcase-profile-row {
@@ -371,22 +295,22 @@
   color: #f5f1e8;
 }
 
-.showcase-dots {
-  margin-top: 24rpx;
+.showcase-pages {
   display: flex;
-  justify-content: center;
-  gap: 16rpx;
+  align-items: center;
 }
 
-.showcase-dot {
-  width: 14rpx;
-  height: 14rpx;
-  border-radius: 999rpx;
-  background-color: rgba(47, 81, 61, 0.22);
+.showcase-page {
+  width: 80rpx;
+  line-height: 80rpx;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 26rpx;
+  color: #536458;
 }
 
-.showcase-dot.is-active {
-  width: 40rpx;
+.showcase-page.is-active {
+  color: #fffdf8;
   background-color: #2f513d;
 }
 
@@ -428,6 +352,7 @@
 }
 
 .side-meta {
+  word-break: break-word;
   flex: 1;
   min-width: 0;
 }
@@ -442,11 +367,6 @@
   display: block;
   font-size: 22rpx;
   color: #5c675f;
-}
-
-.side-arrow {
-  font-size: 28rpx;
-  color: #2f513d;
 }
 
 .side-summary {
@@ -467,6 +387,8 @@
 }
 
 .section-link-text {
+  text-decoration: underline;
+  text-underline-offset: 7rpx;
   font-size: 28rpx;
   color: #2f513d;
   font-weight: 500;
@@ -505,12 +427,12 @@
   display: block;
   font-size: 21rpx;
   letter-spacing: 0.18em;
-  color: #6b8f5e;
+  color: #466244;
   font-weight: 600;
 }
 
 .story-card.is-lead .story-type {
-  color: #d4836b;
+  color: #995634;
 }
 
 .story-quote {
@@ -542,19 +464,10 @@
   margin-bottom: 24rpx;
 }
 
-.rel-eyebrow {
-  display: block;
-  font-size: 22rpx;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: #2f513d;
-  line-height: 1.8;
-}
-
 .rel-canvas {
   position: relative;
   width: 100%;
-  height: 540rpx;
+  height: 624rpx;
   border-radius: 44rpx;
   background-color: rgba(250, 248, 242, 0.85);
   border: 1rpx solid rgba(26, 46, 26, 0.10);
@@ -610,7 +523,16 @@
   font-size: 36rpx;
 }
 
+.rel-center-name,
+.rel-node-name {
+  max-width: 116rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .rel-center-name {
+  max-width: 210rpx;
   margin-top: 8rpx;
   font-size: 23rpx;
   font-weight: 600;
@@ -650,7 +572,6 @@
   margin-top: 4rpx;
   font-size: 20rpx;
   color: #46574b;
-  white-space: nowrap;
 }
 
 .rel-caption {
@@ -746,16 +667,9 @@
 
 .join-heading {
   display: block;
-  font-size: 44rpx;
+  font-size: 40rpx;
   color: #1e3528;
   line-height: 1.32;
-}
-
-.join-lede {
-  display: block;
-  margin-top: 16rpx;
-  font-size: 27rpx;
-  color: #5c675f;
 }
 
 .join-benefits {
@@ -766,19 +680,35 @@
   color: #46574b;
 }
 
-.join-accent {
-  color: #2f513d;
-  font-weight: 600;
+.join-cta-row {
+  margin-top: 34rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
 }
 
 .join-cta-btn {
-  margin-top: 34rpx;
   padding: 24rpx 36rpx;
   border-radius: 999rpx;
   background-color: #2f513d;
   color: #f5f1e8;
   font-size: 27rpx;
   font-weight: 500;
+}
+
+.join-cta-btn.is-ghost {
+  background-color: #f5f1e8;
+  color: #1e3528;
+  border: 1rpx solid rgba(47, 81, 61, 0.25);
+}
+
+.join-web-link {
+  margin-top: 10rpx;
+  padding: 12rpx 16rpx;
+  font-size: 25rpx;
+  color: #2f513d;
+  text-decoration: underline;
+  text-underline-offset: 6rpx;
 }
 
 /* [4] HOW CONNECTION GROWS 深林绿折页 */
@@ -790,10 +720,7 @@
 }
 
 .paths-band-head {
-  padding: 40rpx 38rpx;
-  border-radius: 36rpx 36rpx 0 0;
-  border-bottom: 1rpx solid rgba(255, 255, 255, 0.16);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+  margin-bottom: 24rpx;
 }
 
 .paths-eyebrow {
@@ -815,7 +742,7 @@
 
 .paths-fold-list {
   background-color: rgba(255, 255, 255, 0.03);
-  border-radius: 0 0 36rpx 36rpx;
+  border-radius: 32rpx;
 }
 
 .paths-fold-item {
@@ -849,8 +776,11 @@
   color: rgba(238, 242, 235, 0.78);
 }
 
+.paths-fold-list + .paths-toggle {
+  margin-top: 24rpx;
+}
+
 .paths-toggle {
-  margin-top: 28rpx;
   display: inline-block;
   padding: 16rpx 36rpx;
   border-radius: 999rpx;

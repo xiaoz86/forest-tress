@@ -1,7 +1,7 @@
-<view class="home-page">
+<view class="nf-page home-page">
   <view wx:if="{{usingFallback}}" class="home-fallback-wrap">
     <view class="nf-banner-note">
-      当前处于离线预览状态（下拉刷新即可同步线上全部真实创造者与活动）。
+      当前展示本地精选内容。下拉页面即可同步最新档案与日程。
     </view>
   </view>
 
@@ -11,65 +11,68 @@
       <image class="hero-bg" src="{{heroImageUrl}}" mode="aspectFill" />
       <view class="hero-overlay"></view>
       <view class="hero-content">
-        <view class="hero-title">
-          <text>连接万千</text>
-          <text class="hero-leaf">有温度</text>
-          <text>的超级创造者</text>
+        <view class="hero-title nf-serif">
+          <view>连接万千</view>
+          <view><text class="hero-leaf">有温度</text>的超级创造者</view>
         </view>
-        <view class="hero-rule"></view>
         <text class="hero-sub">我们既发现自己的无限可能，也被看见</text>
         <text class="hero-sub">在相遇中共同创造与成长</text>
-
-        <view class="hero-chips">
-          <text wx:for="{{heroChips}}" wx:key="*this" class="hero-chip">{{item}}</text>
-        </view>
-
-        <view class="hero-cta" bindtap="onEnterForest">走进这片森林</view>
+        <view class="hero-cta" hover-class="nf-pressed" bindtap="onEnterForest" aria-role="button">走进这片森林</view>
       </view>
     </view>
   </view>
 
-  <!-- [1b] WHAT HAPPENS HERE -->
-  <view class="home-section">
-    <text class="nf-eyebrow">What Happens Here</text>
-    <text class="home-heading nf-serif">我们在这换另外一种独特的方式相遇。</text>
-
-    <view class="value-list">
-      <view wx:for="{{valueItems}}" wx:key="index" class="value-item">
-        <text class="value-index">{{item.index}}</text>
-        <text class="value-title nf-serif">{{item.title}}</text>
-        <text class="value-body">{{item.body}}</text>
-      </view>
-    </view>
-  </view>
-
-  <!-- [2] FOUR WAYS IN · 四个入口 -->
+  <!-- [2] 四个入口 -->
   <view id="entrances" class="home-section">
-    <view class="xiaoya-home-bar" bindtap="onOpenXiaoya">
-      <text class="xiaoya-home-icon">🌱</text>
-      <text class="xiaoya-home-text">刚来到这里不知道先去哪？问问 AI 森林园丁「小芽」</text>
-      <text class="xiaoya-home-arrow">→</text>
+    <view class="nf-guide-row">
+      <text class="home-heading nf-serif">想从哪里开始？</text>
+      <view class="nf-guide" hover-class="nf-pressed" bindtap="onOpenXiaoya" aria-role="button" aria-label="问问小芽森林导览">问问小芽</view>
     </view>
-    <text class="nf-eyebrow">Four Ways In · 四个入口</text>
     <view class="entrances-stack">
       <view
         wx:for="{{entrances}}"
         wx:key="id"
         class="entrance-card"
         data-id="{{item.id}}"
+        aria-role="button"
+        hover-class="nf-pressed"
         bindtap="onTapEntrance"
       >
-        <text class="entrance-title">{{item.title}}</text>
-        <text class="entrance-body">{{item.desc}}</text>
-        <text class="entrance-cta">{{item.cta}} ↗</text>
+        <image class="entrance-icon" src="/assets/tabs/{{item.icon}}-active.png" mode="aspectFit" aria-hidden="true" />
+        <view>
+          <text class="entrance-title nf-serif">{{item.title}}</text>
+          <text class="entrance-body">{{item.desc}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="home-section">
+    <text class="nf-eyebrow">What Happens Here</text>
+    <text class="home-heading nf-serif">在森林里，我们这样相遇</text>
+    <view class="value-list">
+      <view wx:for="{{valueItems}}" wx:key="index" class="value-item">
+        <text class="value-index nf-serif">{{item.index}}</text>
+        <view>
+          <text class="value-title nf-serif">{{item.title}}</text>
+          <text class="value-body">{{item.body}}</text>
+        </view>
       </view>
     </view>
   </view>
 
   <!-- [3] CREATOR PLATFORM · 编辑式创造者展柜 -->
   <view wx:if="{{activeGroup}}" class="home-section">
-    <text class="nf-eyebrow">Creator Platform</text>
-    <text class="home-heading nf-serif">你可以看见他们正在创造什么、能够提供什么，以及此刻希望遇见怎样的伙伴。</text>
+    <text class="nf-eyebrow">Creator Directory</text>
+    <view class="showcase-head">
+      <text class="home-heading nf-serif">认识这里的创造者</text>
+      <view wx:if="{{showcaseGroups.length > 1}}" class="showcase-pages">
+        <view wx:for="{{showcaseGroups}}" wx:key="index"
+          class="showcase-page {{showcaseCursor === item.index ? 'is-active' : ''}}"
+          aria-role="button" aria-label="第 {{item.index + 1}} 组创造者"
+          data-index="{{item.index}}" bindtap="onSwitchShowcase">{{item.index + 1}}</view>
+      </view>
+    </view>
 
     <view
       class="showcase-featured"
@@ -93,7 +96,7 @@
         <view wx:else class="showcase-glyph nf-serif">{{activeGroup.featured.glyph}}</view>
         <view class="showcase-name-block">
           <text class="showcase-name nf-serif">{{activeGroup.featured.name}}</text>
-          <text wx:if="{{activeGroup.featured.spacePublished}}" class="showcase-badge">个人网站已开放</text>
+          <text class="showcase-badge">个人页 →</text>
         </view>
       </view>
 
@@ -114,17 +117,6 @@
       </view>
     </view>
 
-    <!-- 组切换圆点 -->
-    <view wx:if="{{showcaseGroups.length > 1}}" class="showcase-dots">
-      <view
-        wx:for="{{showcaseGroups}}"
-        wx:key="index"
-        class="showcase-dot {{showcaseCursor === item.index ? 'is-active' : ''}}"
-        data-index="{{item.index}}"
-        bindtap="onSwitchShowcase"
-      ></view>
-    </view>
-
     <!-- 同组伙伴小卡 -->
     <view wx:if="{{activeGroup.side.length > 0}}" class="showcase-side-list">
       <view
@@ -142,15 +134,14 @@
             <text class="side-name nf-serif">{{item.name}}</text>
             <text class="side-city">{{item.cityLabel}}</text>
           </view>
-          <text class="side-arrow">→</text>
         </view>
         <text wx:if="{{item.summary}}" class="side-summary">{{item.summary}}</text>
       </view>
     </view>
 
     <view class="section-link-row">
-      <text class="section-link-text" data-id="creators" bindtap="onTapEntrance">进入创造者平台 →</text>
-      <text class="section-link-sky" bindtap="onGoSky">✦ 去附近星空看看 →</text>
+      <text class="section-link-text" data-id="creators" bindtap="onTapEntrance">走进创造者森林</text>
+      <text class="section-link-sky" bindtap="onGoSky">去附近星空</text>
     </view>
   </view>
 
@@ -158,7 +149,7 @@
   <view class="paths-band">
     <view class="paths-band-head">
       <text class="paths-eyebrow">How Connection Grows</text>
-      <text class="paths-heading nf-serif">沿着适合自己的速度生长。</text>
+      <text class="paths-heading nf-serif">从认识彼此到一起做事</text>
     </view>
 
     <view wx:if="{{stepsExpanded}}" class="paths-fold-list">
@@ -170,13 +161,14 @@
     </view>
 
     <view class="paths-toggle" bindtap="onToggleSteps">
-      <text>{{stepsExpanded ? '折回去' : '摊开这四步'}}</text>
+      <text>{{stepsExpanded ? '收起' : '展开四个步骤'}}</text>
     </view>
   </view>
 
   <!-- [5] STORIES IN THE FOREST · 森林故事 + 连接共振关系网 -->
   <view class="home-section">
     <text class="nf-eyebrow">Stories in the Forest</text>
+    <text class="home-heading nf-serif">相遇之后的故事</text>
     <view class="stories-stack">
       <view
         wx:for="{{forestStories}}"
@@ -192,15 +184,13 @@
     <!-- 连接 · 共振 关系网络 -->
     <view wx:if="{{relationGraphView}}" class="rel-wrap">
       <view class="rel-head">
-        <text class="rel-eyebrow">连接 · 共振</text>
-        <text class="rel-eyebrow">关系网络</text>
+        <text class="home-heading nf-serif">也许，你们关注着相近的事</text>
       </view>
 
       <view class="rel-canvas">
         <view class="rel-ring r1"></view>
         <view class="rel-ring r2"></view>
 
-        <!-- 中心：最新加入的伙伴 -->
         <view
           class="rel-center"
           data-id="{{relationGraphView.center.id}}"
@@ -212,7 +202,6 @@
           <text class="rel-center-name">{{relationGraphView.center.name}}</text>
         </view>
 
-        <!-- 周围可能相遇的树 -->
         <view
           wx:for="{{relationGraphView.neighbors}}"
           wx:key="id"
@@ -229,53 +218,54 @@
       </view>
 
       <view class="rel-caption">
-        <text>这是 </text>
         <text class="rel-caption-name">{{relationGraphView.center.name}}</text>
-        <text> 加入后，森林里浮现出的 {{relationGraphView.count}} 棵可能相遇的树。</text>
+        <text> 与 {{relationGraphView.count}} 位同频议题的伙伴</text>
+        <view>点开头像，进入个人页</view>
       </view>
       <view class="rel-links">
-        <text class="section-link-text" data-id="creators" bindtap="onTapEntrance">看看整片森林 →</text>
-        <text class="section-link-sky" bindtap="onGoSky">仰望附近星空 →</text>
+        <text class="section-link-text" data-id="creators" bindtap="onTapEntrance">进入创造者森林</text>
+        <text class="section-link-sky" bindtap="onGoSky">去附近星空</text>
       </view>
     </view>
   </view>
 
-  <!-- [6] WHY NEARBY FOREST · 山坡独树意象、理念片与来处 -->
+  <!-- [6] WHY NEARBY FOREST · 山坡独树意象、剧照画幅与来处 -->
   <view class="home-section">
     <view class="origin-art-card">
       <view class="origin-trunk"></view>
       <view class="origin-canopy"></view>
-      <view class="film-glass-btn" bindtap="onOpenFilm">
-        <text>▶ 观看理念片</text>
+      <view class="film-glass-btn" bindtap="onPreviewHeroArt">
+        <text>查看森林画幅 ↗</text>
       </view>
     </view>
 
     <view class="origin-copy">
       <text class="nf-eyebrow">Why Nearby Forest</text>
-      <text class="home-heading nf-serif">每个人都可以有自己的生长方式。</text>
-      <text class="origin-body">附近森林不是一个只用来展示自己的橱窗，也不是另一个需要经营人设的社交广场。我们希望它是一片可以安顿自己、认识真实的人，也让正在做的事继续生长的空间。</text>
+      <text class="home-heading nf-serif">为什么叫「附近森林」？</text>
+      <text class="origin-body">每个人都有自己的生长方式。我们希望，在这里你能安心做自己，也能遇见彼此支持、一起创造的人。</text>
       <view class="origin-quote nf-serif">
         <text>每一棵树都是独立的，</text>
         <text>而根系在看不见的土地深处彼此连接。</text>
       </view>
       <view class="section-link-row" bindtap="onTapOrigin">
-        <text class="section-link-text">阅读附近森林的来处 →</text>
+        <text class="section-link-text">阅读附近森林的来处</text>
       </view>
     </view>
   </view>
 
-  <!-- [7] 广场共创与 Aha Moment 轻引导 -->
+  <!-- [7] 近期活动与共创纪实精选 -->
   <view wx:if="{{upcomingEvents.length > 0 || featuredShare}}" class="home-section">
     <view wx:if="{{upcomingEvents.length > 0}}" class="upcoming-wrap">
       <view class="nf-section-head" style="margin-top:0;">
-        <text class="nf-title-md">正在报名的共创</text>
-        <text class="nf-section-more" data-id="square" bindtap="onTapEntrance">去社区广场 →</text>
+        <text class="nf-title-md">近期活动</text>
+        <text class="nf-section-more" data-id="square" bindtap="onTapEntrance">查看森林纪事</text>
       </view>
       <view
         wx:for="{{upcomingEvents}}"
         wx:key="id"
         class="nf-paper-card upcoming-card"
         data-hostid="{{item.hostId}}"
+        data-eventid="{{item.id}}"
         bindtap="onTapEvent"
       >
         <view class="upcoming-body">
@@ -287,63 +277,46 @@
           <view class="upcoming-main">
             <text class="upcoming-title nf-serif">{{item.title}}</text>
             <text wx:if="{{item.summary}}" class="upcoming-summary">{{item.summary}}</text>
-            <text class="upcoming-time">{{item.timeText}}</text>
+            <text wx:if="{{item.metaLine}}" class="upcoming-time">{{item.metaLine}}</text>
           </view>
         </view>
         <view class="upcoming-foot">
           <view class="upcoming-host">
             <image wx:if="{{item.hostAvatarUrl}}" class="upcoming-avatar" src="{{item.hostAvatarUrl}}" mode="aspectFill" />
-            <text class="upcoming-host-text">{{item.hostName}}{{item.place ? ' · ' + item.place : ''}}</text>
+            <text class="upcoming-host-text">{{item.hostName}}</text>
           </view>
-          <text class="nf-pill upcoming-pill">{{item.modeLabel}}</text>
+          <text class="nf-pill upcoming-pill">{{item.statusBadge}}</text>
         </view>
       </view>
     </view>
 
     <view wx:if="{{featuredShare}}" class="nf-paper-card share-editorial" bindtap="onTapShare">
-      <text class="nf-eyebrow" style="color:#9a4a2c;">Aha Moment · {{featuredShare.badgeLabel}}</text>
+      <text class="nf-eyebrow" style="color:#9a4a2c;">共创纪实 · {{featuredShare.badgeLabel}}</text>
       <text class="share-ed-title nf-serif">{{featuredShare.title}}</text>
       <text wx:if="{{featuredShare.question}}" class="share-ed-quote nf-serif">「{{featuredShare.question}}」</text>
       <text class="nf-body">{{featuredShare.summary}}</text>
-      <text class="entrance-cta" style="margin-top:26rpx;">去社区广场读全文 ↗</text>
+      <text class="section-link-text" style="margin-top:26rpx;">查看森林纪事</text>
     </view>
   </view>
 
-  <!-- [8] 种下你的种子（对齐主站 #join 尾章） -->
+  <!-- [8] 站在此刻的自己身旁（站内闭环 + 官网入口） -->
   <view class="join-section">
     <view class="join-card">
       <text class="join-heading nf-serif">每一棵树，都从一颗种子开始</text>
-      <text class="join-lede">把正在发芽的自己，轻轻放进森林</text>
       <text class="join-benefits">
-        种下后你会拥有：自己的节点卡与同频伙伴 AI 推荐、<text class="join-accent">个性化 phil-coach</text>——记得你的专属虚拟陪伴教练，以及更多正在生长的服务。
+        先听一段林间自然声音让节奏慢下来，或者走进向内对话写下私密自省手记；也可以前往官网建立属于自己的个人节点空间。
       </text>
-      <view class="join-cta-btn" bindtap="onCopyJoin">复制官网网址，去成为一棵树 →</view>
+      <view class="join-cta-row">
+        <view class="join-cta-btn" data-id="phil-coach" bindtap="onTapEntrance">开启向内对话</view>
+        <view class="join-cta-btn is-ghost" data-id="meditations" bindtap="onTapEntrance">走进林间探索</view>
+        <view class="join-web-link" bindtap="onOpenWebHome">成为森林里的一棵树 · 外部浏览器打开官网 ↗</view>
+      </view>
     </view>
   </view>
 
-  <!-- 页底品牌与完整版复制链接 -->
+  <!-- 页底品牌致意 -->
   <view class="home-footer">
     <text class="home-footer-brand nf-serif">附近森林 · Nearby Forest</text>
-    <text class="home-footer-tag">让独立的个体彼此连接、流动、共创。</text>
-    <text class="home-footer-copy" bindtap="onCopySite">复制官网链接（{{brand.displayDomain}}）→</text>
-  </view>
-
-  <!-- 理念片按需播放浮层 -->
-  <view wx:if="{{showFilmModal}}" class="film-modal">
-    <view class="film-modal-bar">
-      <view>
-        <text class="film-modal-brand nf-serif">附近森林</text>
-        <text class="film-modal-sub">理念片</text>
-      </view>
-      <view class="film-modal-close" bindtap="onCloseFilm">关闭</view>
-    </view>
-    <video
-      class="film-modal-video"
-      src="{{heroFilmUrl}}"
-      poster="{{heroImageUrl}}"
-      controls
-      autoplay
-      show-fullscreen-btn
-    />
+    <text class="home-footer-tag">让独立的个体安住当下、彼此理解、共同生长。</text>
   </view>
 </view>

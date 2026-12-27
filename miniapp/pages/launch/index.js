@@ -1,15 +1,14 @@
-const { config, copyLinkWithToast, requestMiniapp } = require('../../utils/api.js');
+const { FALLBACK_LAUNCH, SHARE_IMAGE_URL, requestMiniapp } = require('../../utils/api.js');
 
 Page({
   data: {
-    loading: true,
+    loading: false,
     errorNote: '',
-    title: '附近森林 · 每一位创造者，都有了自己的网站',
-    description: '',
-    metaLine: '',
-    blocks: [],
+    title: FALLBACK_LAUNCH.title,
+    description: FALLBACK_LAUNCH.description,
+    metaLine: `${FALLBACK_LAUNCH.date} · ${FALLBACK_LAUNCH.audience}`,
+    blocks: FALLBACK_LAUNCH.blocks,
     imageUrls: [],
-    webUrl: `${config.siteUrl}/launch`,
   },
 
   onLoad() {
@@ -17,26 +16,26 @@ Page({
   },
 
   async loadArticle() {
-    this.setData({ loading: true, errorNote: '' });
     try {
       const res = await requestMiniapp('/api/miniapp/launch');
       const d = res.data || {};
       const blocks = d.blocks || [];
+      if (!blocks.length) return;
       const imageUrls = blocks.filter(b => b.type === 'image' && b.url).map(b => b.url);
       const metaParts = [d.date, d.audience].filter(Boolean);
       this.setData({
         loading: false,
-        title: d.title || '附近森林 · 每一位创造者，都有了自己的网站',
+        errorNote: '',
+        title: d.title || FALLBACK_LAUNCH.title,
         description: d.description || '',
         metaLine: metaParts.join(' · '),
         blocks,
         imageUrls,
-        webUrl: d.webUrl || `${config.siteUrl}/launch`,
       });
     } catch {
       this.setData({
         loading: false,
-        errorNote: '暂未获取到上线手记全文，请稍后重试或复制网址阅读。',
+        errorNote: '',
       });
     }
   },
@@ -50,24 +49,26 @@ Page({
     });
   },
 
-  onCopyJoin() {
-    copyLinkWithToast(`${config.siteUrl}/#join`, '已复制加入附近森林链接');
+  onGoCreators() {
+    wx.switchTab({ url: '/pages/creators/index' });
   },
 
-  onCopyWeb() {
-    copyLinkWithToast(this.data.webUrl, '已复制上线手记网址');
+  onGoHome() {
+    wx.switchTab({ url: '/pages/index/index' });
   },
 
   onShareAppMessage() {
     return {
       title: this.data.title,
       path: '/pages/launch/index',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 
   onShareTimeline() {
     return {
       title: this.data.title,
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 });

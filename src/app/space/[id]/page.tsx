@@ -15,9 +15,14 @@ type Props = {
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
   if (!isMemberId(id)) return { robots: { index: false, follow: false } };
-  const e = (await searchParams).e;
-  // ?e=：单独分享出去的一场活动，预览卡片换成这一场
-  return buildSpaceMetadata(id.toLowerCase(), { event: typeof e === 'string' ? e : null });
+  const sp = await searchParams;
+  const e = sp.e;
+  const act = sp.act;
+  // ?e= / ?act=：单独分享出去的活动，预览卡片换成这一场
+  return buildSpaceMetadata(id.toLowerCase(), {
+    event: typeof e === 'string' ? e : null,
+    activity: typeof act === 'string' ? act : null,
+  });
 }
 
 /**

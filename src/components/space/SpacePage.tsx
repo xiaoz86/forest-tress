@@ -8,11 +8,12 @@ import SpaceSite from '@/components/space/SpaceSite';
 import TunePanel from '@/components/space/tune/TunePanel';
 import Unavailable from '@/components/space/Unavailable';
 import { fetchMember } from '@/lib/space/access';
+import { list } from '@/lib/space/db';
 import { draftInBackground } from '@/lib/space/autoDraft';
-import { chapterOrder, effectiveDraft, type ChapterKey } from '@/lib/space/edits';
+import { chapterOrder, effectiveDraft, isActivityConfirmedForSquare, type ChapterKey } from '@/lib/space/edits';
 import { listPublicEvents } from '@/lib/space/events';
 import { coverPhotoMode } from '@/lib/space/photoMeta';
-import { richness } from '@/lib/space/portrait';
+import { richness, type WorkKind } from '@/lib/space/portrait';
 import { effectiveVector, recommend, resolveThemeId, type RecommendInput } from '@/lib/space/recommend';
 import { getSettings, spaceMode } from '@/lib/space/settings';
 import { isMemberId, readSpace, type SpaceRecord } from '@/lib/space/store';
@@ -152,6 +153,26 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
     }
   }
 
+  let inboxNewCount = 0;
+  if (host) {
+    try {
+      const [greetings, bookings] = await Promise.all([
+        list('greetings', r => r.memberId === memberId && !r.readAt),
+        list('bookings', r => r.memberId === memberId && r.status === 'new'),
+      ]);
+      inboxNewCount = greetings.length + bookings.length;
+    } catch (err) {
+      console.error('[space] inbox count unavailable', err);
+    }
+  }
+
+  const savedWorksSplit: Record<string, WorkKind> = rec.edits?.works && rec.edits.works.state !== 'hidden'
+    ? rec.edits.works.value
+    : {};
+  const confirmedActivityIds = (node.works ?? [])
+    .filter(w => isActivityConfirmedForSquare(rec.edits, w.id))
+    .map(w => w.id);
+
   // 登录过的森林成员来打招呼、报名、预约时，名字先帮他填上
   const viewerName = !real.isOwner && real.viewerName ? real.viewerName : undefined;
 
@@ -198,6 +219,9 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
               <a href={keep({ as: '' })}>返回我的预览</a>
             </>}
             <a href={`/space/${memberId}/manage?tab=events`}>活动与报名</a>
+            <a href={`/space/${memberId}/manage?tab=inbox`}>
+              收件箱{inboxNewCount > 0 ? ` (${inboxNewCount})` : ''}
+            </a>
             <a href={`/space/${memberId}/manage?tab=share`}>预览与分享</a>
             <span className="sp-bar-sp" />
             <span className="sp-bar-title">{node.name} · {theme.name}（{source}）</span>
@@ -269,6 +293,9 @@ export default async function SpacePage({ memberId: rawId, searchParams: sp, via
         visible={visible} audLabel={audLabel} audTone={audTone}
         contacts={contacts} contactHint={contactHint(node, settings, visible)}
         hasEvents={events.length > 0}
+        published={mode === 'full'}
+        savedWorksSplit={savedWorksSplit}
+        confirmedActivityIds={confirmedActivityIds}
         slots={{
           events: (
             <EventList memberId={memberId} events={events} preview={preview} viewerName={viewerName}

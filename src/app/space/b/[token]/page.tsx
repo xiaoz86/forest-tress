@@ -4,6 +4,7 @@ import '@/components/space/studio.css';
 import '@/components/space/interact/booking.css';
 import { fetchMember } from '@/lib/space/access';
 import { list } from '@/lib/space/db';
+import { parseBookingIntent } from '@/lib/space/edits';
 import { getSettings } from '@/lib/space/settings';
 import type { Booking, BookingStatus } from '@/lib/space/types';
 import CopyLink from '../CopyLink';
@@ -50,18 +51,42 @@ export default async function BookingStatusPage({ params }: Props) {
   }
 
   const state = STATE[booking.status](host);
+  const intent = parseBookingIntent(booking.preferred);
+  const heading = intent.kind === 'activity_consult'
+    ? `你向 ${host} 发出的活动咨询`
+    : intent.kind === 'activity_signup'
+      ? `你向 ${host} 提交的活动报名`
+      : `你向 ${host} 发出的预约`;
+  const targetLabel = intent.kind === 'activity_consult'
+    ? '咨询的活动'
+    : intent.kind === 'activity_signup'
+      ? '报名的活动'
+      : '预约的是';
+  const timeLabel = intent.kind === 'activity_consult'
+    ? '希望沟通的方式或时间'
+    : intent.kind === 'activity_signup'
+      ? '方便参与的时间或期数'
+      : '希望的时间';
+  const emptyTimeText = intent.kind === 'service'
+    ? '没写，等 TA 来问你'
+    : '未填写，等主理人与你联系确认';
+  const bodyText = intent.kind === 'activity_consult'
+    ? state.body.replaceAll('预约请求', '活动咨询').replaceAll('预约', '活动咨询')
+    : intent.kind === 'activity_signup'
+      ? state.body.replaceAll('预约请求', '活动报名').replaceAll('预约', '活动报名')
+      : state.body;
 
   return (
     <main className="st bks">
       <div className="bks-in">
         <p className="st-kicker">附近森林 · 个人空间</p>
-        <h1 className="bks-h">你向 {host} 发出的预约</h1>
+        <h1 className="bks-h">{heading}</h1>
 
         <p className="bks-state" data-status={booking.status}>
           <span className="bks-dot" aria-hidden />
           <b>{state.title}</b>
         </p>
-        <p className="bks-say">{state.body}</p>
+        <p className="bks-say">{bodyText}</p>
 
         {booking.hostNote && (
           <div className="bks-reply">
@@ -71,10 +96,10 @@ export default async function BookingStatusPage({ params }: Props) {
         )}
 
         <dl className="bks-dl">
-          <dt>预约的是</dt>
+          <dt>{targetLabel}</dt>
           <dd>{booking.serviceTitle || `和 ${host} 约个时间`}</dd>
-          <dt>希望的时间</dt>
-          <dd>{booking.preferred || '没写，等 TA 来问你'}</dd>
+          <dt>{timeLabel}</dt>
+          <dd>{intent.cleanPreferred || emptyTimeText}</dd>
           {booking.note && (<><dt>你说的话</dt><dd className="bks-pre">{booking.note}</dd></>)}
           <dt>你留的联系方式</dt>
           <dd>{mask(booking.contact)}<small>（为了安全，这里只显示一部分）</small></dd>

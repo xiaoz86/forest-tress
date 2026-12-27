@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import CopyLink from '@/app/space/b/CopyLink';
+import { activityAnchor } from '@/lib/space/edits';
 import './book.css';
 
 export type BookButtonProps = {
@@ -86,7 +87,9 @@ export default function BookButton({
   useEffect(() => {
     if (!isActivity || !anchorId || !open) return;
     const syncHash = () => {
-      if (window.location.hash !== `#${anchorId}`) return;
+      const actParam = new URLSearchParams(window.location.search).get('act');
+      const matched = window.location.hash === `#${anchorId}` || (!!actParam && activityAnchor(actParam) === anchorId);
+      if (!matched) return;
       const el = document.getElementById(anchorId);
       const det = el?.closest('details');
       if (det && !det.open) det.open = true;

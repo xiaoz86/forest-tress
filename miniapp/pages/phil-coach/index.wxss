@@ -65,12 +65,13 @@
 
 .pc-book-title {
   writing-mode: vertical-rl;
+  white-space: nowrap;
   font-size: 52rpx;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1.44;
   letter-spacing: 0.2em;
   color: #1d1b1f;
-  min-height: 240rpx;
+  min-height: 260rpx;
 }
 
 .pc-book-byline {
@@ -85,6 +86,7 @@
   flex: 1;
   min-width: 0;
   font-size: 40rpx;
+  text-wrap: balance;
   line-height: 1.6;
   color: #1d1b1f;
   padding-bottom: 6rpx;
@@ -281,7 +283,9 @@
 }
 
 .pc-path-pill {
-  padding: 16rpx 30rpx;
+  flex: 1 1 46%;
+  text-align: center;
+  padding: 18rpx 12rpx;
   border-radius: 999rpx;
   border: 1rpx solid rgba(29, 27, 31, 0.15);
   background-color: rgba(251, 249, 244, 0.65);
@@ -304,6 +308,9 @@
 
 .pc-trust-line {
   margin-top: 38rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
   font-size: 25rpx;
   line-height: 1.8;
   color: #46414d;
@@ -326,8 +333,319 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 36rpx;
+  gap: 28rpx;
   font-size: 26rpx;
+}
+
+.pc-save-pill {
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
+  background-color: #1d1b1f;
+  color: #f4efe4;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+/* 本机私密自省手记归档区 */
+.pc-notes-sec {
+  margin-top: 64rpx;
+  padding: 36rpx 32rpx;
+  border-radius: 36rpx;
+  background-color: rgba(251, 249, 244, 0.85);
+  border: 1rpx solid rgba(79, 69, 128, 0.14);
+}
+
+.pc-notes-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pc-notes-eyebrow {
+  display: block;
+  font-size: 20rpx;
+  letter-spacing: 0.18em;
+  color: #4f4580;
+  font-weight: 600;
+}
+
+.pc-notes-title {
+  display: block;
+  margin-top: 6rpx;
+  font-size: 32rpx;
+  color: #1d1b1f;
+}
+
+.pc-notes-empty {
+  margin-top: 18rpx;
+  font-size: 25rpx;
+  line-height: 1.8;
+  color: #5f5968;
+}
+
+.pc-notes-list {
+  margin-top: 22rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 18rpx;
+}
+
+.pc-note-card {
+  padding: 24rpx 26rpx;
+  border-radius: 26rpx;
+  background-color: #f4efe4;
+  border: 1rpx solid rgba(29, 27, 31, 0.10);
+}
+
+.pc-note-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.pc-note-meta {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.pc-note-tag {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background-color: #e3deef;
+  color: #4f4580;
+  font-size: 21rpx;
+}
+
+.pc-note-date {
+  font-size: 22rpx;
+  color: #5f5968;
+}
+
+.pc-note-toggle {
+  font-size: 23rpx;
+  color: #4f4580;
+}
+
+.pc-note-summary {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 27rpx;
+  line-height: 1.7;
+  color: #1d1b1f;
+}
+
+.pc-note-detail {
+  margin-top: 20rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx dashed rgba(29, 27, 31, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.pc-note-line {
+  font-size: 25rpx;
+  line-height: 1.8;
+  color: #46414d;
+  white-space: pre-line;
+}
+
+.pc-note-line.is-me {
+  color: #1d1b1f;
+  font-weight: 500;
+}
+
+.pc-note-ops {
+  margin-top: 10rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 24rpx;
+}
+
+.pc-note-quick {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+  color: #4f4580;
+}
+
+.pc-note-coach-btn {
+  margin-top: 8rpx;
+  text-align: center;
+  padding: 18rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: #1d1b1f;
+  color: #f4efe4;
+  font-size: 25rpx;
+  font-weight: 500;
+}
+
+.pc-note-del {
+  color: #8f3426;
+}
+
+.pc-note-q {
+  font-size: 24rpx;
+  color: #4f4580;
+  line-height: 1.65;
+}
+
+/* 小径栏、问句翻卡与网页版完整入口 */
+.pc-paths-sec {
+  margin-top: 38rpx;
+}
+
+.pc-prompt-card {
+  margin-top: 24rpx;
+  padding: 36rpx 32rpx 28rpx;
+  border-radius: 38rpx;
+  background-color: rgba(251, 249, 244, 0.94);
+  border: 1rpx solid rgba(79, 69, 128, 0.16);
+  box-shadow: 0 16rpx 48rpx rgba(60, 52, 90, 0.08);
+}
+
+.pc-prompt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.pc-prompt-badge {
+  font-size: 22rpx;
+  color: #4f4580;
+  font-weight: 600;
+}
+
+.pc-prompt-switch {
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: #e3deef;
+  color: #4f4580;
+  font-size: 23rpx;
+  font-weight: 500;
+}
+
+.pc-prompt-q {
+  display: block;
+  margin-top: 22rpx;
+  font-size: 36rpx;
+  line-height: 1.6;
+  color: #1d1b1f;
+}
+
+.pc-prompt-sub {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 25rpx;
+  line-height: 1.75;
+  color: #5f5968;
+}
+
+.pc-prompt-pager {
+  margin-top: 22rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx dashed rgba(79, 69, 128, 0.16);
+  display: flex;
+  justify-content: space-between;
+}
+
+.pc-pager-link {
+  font-size: 24rpx;
+  color: #4f4580;
+}
+
+.pc-gentle-tip {
+  margin-top: 24rpx;
+  padding: 22rpx 26rpx;
+  border-radius: 26rpx;
+  background-color: #efe9dc;
+  border: 1rpx solid rgba(79, 69, 128, 0.20);
+  color: #46414d;
+  font-size: 25rpx;
+  line-height: 1.75;
+}
+
+.pc-echo-card {
+  margin-top: 32rpx;
+  padding: 34rpx 32rpx;
+  border-radius: 36rpx;
+  background-color: #fbf9f4;
+  border: 1rpx solid rgba(79, 69, 128, 0.24);
+  box-shadow: 0 14rpx 40rpx rgba(60, 52, 90, 0.08);
+}
+
+.pc-echo-eyebrow {
+  display: block;
+  font-size: 21rpx;
+  letter-spacing: 0.14em;
+  color: #4f4580;
+  font-weight: 600;
+}
+
+.pc-echo-ack {
+  display: block;
+  margin-top: 14rpx;
+  font-size: 27rpx;
+  line-height: 1.8;
+  color: #46414d;
+}
+
+.pc-echo-next {
+  display: block;
+  margin-top: 16rpx;
+  font-size: 32rpx;
+  line-height: 1.65;
+  color: #1d1b1f;
+}
+
+.pc-echo-actions {
+  margin-top: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+
+.pc-composer .pc-send-btn {
+  padding: 16rpx 30rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pc-web-card {
+  margin-top: 40rpx;
+  padding: 34rpx 32rpx;
+  border-radius: 36rpx;
+  background: linear-gradient(180deg, rgba(251, 249, 244, 0.92), rgba(238, 232, 246, 0.72));
+  border: 1rpx solid rgba(79, 69, 128, 0.16);
+}
+
+.pc-web-eyebrow {
+  display: block;
+  font-size: 20rpx;
+  letter-spacing: 0.16em;
+  color: #4f4580;
+  font-weight: 600;
+}
+
+.pc-web-title {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 33rpx;
+  line-height: 1.45;
+  color: #1d1b1f;
+}
+
+.pc-web-body {
+  display: block;
+  margin: 12rpx 0 24rpx;
+  font-size: 25rpx;
+  line-height: 1.8;
+  color: #46414d;
 }
 
 .pc-action-link {

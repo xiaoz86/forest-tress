@@ -32,6 +32,7 @@ export const shares = {
     alwaysOpen: '长期开放报名 · 提供咨询',
     flexibleTime: '长期开放 · 时间与期数可先咨询',
     openConsultBadge: '开放报名 · 可咨询',
+    alwaysOpenBadge: '长期开放 · 可咨询',
     goConsult: '去了解 / 报名咨询 →',
     free: '免费',
     signedUp: '已报名人数：',

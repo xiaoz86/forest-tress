@@ -1,6 +1,6 @@
 <view class="nf-page about-page">
   <view wx:if="{{usingFallback}}" class="nf-banner-note">
-    当前显示森林精选内容。下拉刷新即可查看实时开放报名的广场活动与完整分享。
+    当前显示森林精选纪实内容。下拉刷新即可查看最新公开记录。
   </view>
 
   <!-- 顶部温润白底胶囊分段器 -->
@@ -9,31 +9,31 @@
       class="seg-tab {{section === 'square' ? 'is-active' : ''}}"
       data-section="square"
       bindtap="onSwitchSection"
-    >社区广场</view>
+    >森林纪事</view>
     <view
       class="seg-tab {{section === 'origin' ? 'is-active' : ''}}"
       data-section="origin"
       bindtap="onSwitchSection"
-    >生态社区 · 来处</view>
+    >森林来处</view>
   </view>
 
-  <!-- ══ 分栏一：社区广场 ══ -->
+  <!-- ══ 分栏一：森林纪事 ══ -->
   <view wx:if="{{section === 'square'}}">
     <view class="square-hero">
-      <text class="square-eyebrow">Community Square · 社区广场</text>
-      <text class="square-headline nf-serif">看看大家正在发起什么</text>
-      <text class="nf-body">成员发起的活动，与每个人的 Aha Moment：在这里遇见正在发生的事。</text>
-      <view class="about-xiaoya-pill" bindtap="onOpenXiaoya">🌱 问问小芽：怎么发起活动或投稿？ →</view>
+      <text class="square-eyebrow">Forest Chronicle · 森林纪事</text>
+      <text class="square-headline nf-serif">记录森林里正在发生的事</text>
+      <text class="nf-body">收录主创团队对谈纪实、近期活动与真实成长片段。</text>
+      <view class="about-xiaoya-pill" bindtap="onOpenXiaoya">🌱 问问小芽：了解近期纪实与内容分布 →</view>
     </view>
 
-    <!-- 对齐网页端工具条：发起吧 / Aha Moment 子标签切换 -->
+    <!-- 子标签切换：近期活动 / 共创纪实 -->
     <view class="square-subbar">
       <view
         class="subbar-btn {{squareTab === 'events' ? 'is-active' : ''}}"
         data-tab="events"
         bindtap="onSwitchSquareTab"
       >
-        <text>发起吧</text>
+        <text>近期活动</text>
         <text class="subbar-count">{{square.events.length}}</text>
       </view>
       <view
@@ -41,19 +41,18 @@
         data-tab="aha"
         bindtap="onSwitchSquareTab"
       >
-        <text>Aha Moment</text>
+        <text>共创纪实</text>
         <text class="subbar-count">{{square.shares.length}}</text>
       </view>
     </view>
 
-    <!-- 子分栏：发起吧 -->
+    <!-- 子分栏：近期活动 -->
     <view wx:if="{{squareTab === 'events'}}">
       <view wx:if="{{square.events.length === 0}}" class="nf-paper-card empty-card">
-        <text class="empty-title nf-serif">暂时还没有正在报名的活动</text>
-        <text class="nf-body" style="display:block;margin-top:12rpx;">发布自己的个人网站后，成员可以随时发起共创活动并挂到广场上；也可以先切到右侧「Aha Moment」阅读真实分享。</text>
+        <text class="empty-title nf-serif">近期暂无排期中的公开活动</text>
+        <text class="nf-body" style="display:block;margin-top:12rpx;">可以先切到右侧「共创纪实」阅读《积极希望》等完整专题图文对谈记录。</text>
         <view class="empty-actions">
-          <view class="sub-cta-btn" bindtap="onCopyEventCreate">去网页端发起一场 →</view>
-          <view class="sub-ghost-btn" data-tab="aha" bindtap="onSwitchSquareTab">先看 Aha Moment</view>
+          <view class="sub-cta-btn" data-tab="aha" bindtap="onSwitchSquareTab">阅读共创纪实 →</view>
         </view>
       </view>
 
@@ -63,6 +62,7 @@
           wx:key="id"
           class="nf-paper-card event-card"
           data-id="{{item.host.id}}"
+          data-eventid="{{item.id}}"
           bindtap="onOpenHostSpace"
         >
           <view class="event-row">
@@ -74,8 +74,7 @@
             <view class="event-main">
               <text class="event-title nf-serif">{{item.title}}</text>
               <text wx:if="{{item.summary}}" class="event-summary">{{item.summary}}</text>
-              <text class="event-meta-line">{{item.modeLabel}}{{item.place ? ' · ' + item.place : ''}}</text>
-              <text class="event-time-line">{{item.timeText}}</text>
+              <text wx:if="{{item.metaLine}}" class="event-meta-line">{{item.metaLine}}</text>
             </view>
           </view>
           <view class="event-foot">
@@ -84,13 +83,13 @@
               <text class="event-host-name">{{item.host.name}}</text>
               <text class="event-badge">{{item.statusBadge}}</text>
             </view>
-            <text class="event-go">查看个人页 →</text>
+            <text class="event-go">{{item.ctaText}}</text>
           </view>
         </view>
       </view>
     </view>
 
-    <!-- 子分栏：Aha Moment -->
+    <!-- 子分栏：共创纪实 -->
     <view wx:else>
       <view class="nf-paper-card intro-card">
         <text class="share-head-title nf-serif">{{square.shareMeta.title}}</text>
@@ -99,34 +98,18 @@
 
       <view class="stack" style="margin-top:24rpx;">
         <view wx:for="{{square.shares}}" wx:key="id" class="nf-paper-card share-item">
-          <!-- 视频播放器（按需点击加载） -->
-          <view wx:if="{{item.isVideo}}" class="share-video-wrap">
-            <video
-              wx:if="{{loadedVideos[item.id]}}"
-              class="share-video"
-              src="{{item.mediaUrl}}"
-              poster="{{item.posterUrl || ''}}"
-              controls
-              autoplay
-              show-fullscreen-btn
-            />
-            <view wx:else class="share-video-poster" data-id="{{item.id}}" bindtap="onActivateShareVideo">
-              <image wx:if="{{item.posterUrl}}" class="share-poster-inner" src="{{item.posterUrl}}" mode="aspectFill" />
-              <view class="video-play-mask">
-                <text class="video-play-pill">▶ 点击播放分享影片</text>
-              </view>
+          <!-- 档位 1：将现场影像统一呈献为可点击放大的高清封面剧照，避免 video 类目风险 -->
+          <view
+            wx:if="{{item.displayPosterUrl}}"
+            class="share-video-poster"
+            data-src="{{item.displayPosterUrl}}"
+            bindtap="onPreviewImage"
+          >
+            <image class="share-poster-inner" src="{{item.displayPosterUrl}}" mode="aspectFill" />
+            <view class="video-play-mask">
+              <text class="video-play-pill">查看现场剧照 ↗</text>
             </view>
           </view>
-
-          <!-- 封面图片（点击放大预览） -->
-          <image
-            wx:elif="{{item.coverImageUrl}}"
-            class="share-poster"
-            src="{{item.coverImageUrl}}"
-            mode="aspectFill"
-            data-src="{{item.coverImageUrl}}"
-            bindtap="onPreviewImage"
-          />
 
           <text class="share-badge">{{item.badgeLabel}}</text>
           <text class="share-title nf-serif">{{item.title}}</text>
@@ -159,24 +142,19 @@
               data-id="{{item.id}}"
               bindtap="onToggleArticle"
             >{{expandedShareId === item.id ? '收起正文' : '展开阅读完整图文 →'}}</text>
-            <text
-              class="share-link"
-              data-url="{{item.webUrl}}"
-              bindtap="onCopyShareUrl"
-            >复制网页阅读链接</text>
           </view>
         </view>
       </view>
     </view>
   </view>
 
-  <!-- ══ 分栏二：生态社区 · 森林来处（完整覆盖主站 /about 全部 7 节） ══ -->
+  <!-- ══ 分栏二：森林来处（完整覆盖主站 /about 全部 7 节，官方客服替代二维码） ══ -->
   <view wx:else>
     <!-- 1. 缘起 -->
     <view class="origin-hero">
       <text class="nf-eyebrow">Origin · 缘起</text>
       <text class="nf-title-lg" style="margin-top:14rpx;">{{about.title}}</text>
-      <view class="about-xiaoya-pill" bindtap="onOpenXiaoya">🌱 问问小芽：如何加入附近森林生态社区？ →</view>
+      <view class="about-xiaoya-pill" bindtap="onOpenXiaoya">🌱 问问小芽：附近森林的由来与理念 →</view>
     </view>
 
     <view class="stack" style="margin-top:26rpx;">
@@ -203,7 +181,7 @@
       </view>
     </view>
 
-    <!-- 3. 连接故事 (voices.md) -->
+    <!-- 3. 连接故事 -->
     <view class="voices-band">
       <text class="voices-eyebrow">连接故事 · VOICES</text>
       <text class="voices-title nf-serif">{{about.voicesTitle}}</text>
@@ -220,7 +198,7 @@
       </view>
     </view>
 
-    <!-- 4. 运作方式 (how-it-works.md) -->
+    <!-- 4. 运作方式 -->
     <view class="nf-section-head">
       <text class="nf-title-md">{{about.howItWorksTitle}}</text>
     </view>
@@ -235,7 +213,7 @@
       </view>
     </view>
 
-    <!-- 5. 线下发生 (offline.md) -->
+    <!-- 5. 线下发生 -->
     <view class="nf-section-head">
       <text class="nf-title-md">{{about.offlineTitle}}</text>
     </view>
@@ -257,38 +235,25 @@
       <text class="net-quote nf-serif">{{about.netQuote}}</text>
     </view>
 
-    <!-- 7. 社群联结 & 联系两位创始人（点击放大可长按识别微信二维码） -->
+    <!-- 7. 主创团队致意 & 官方合规客服组件 -->
     <view class="nf-paper-card community-card">
-      <text class="nf-eyebrow">社群联结 · 联系我们</text>
-      <text class="nf-title-md" style="margin-top:12rpx;">{{about.community.title}}</text>
+      <text class="nf-eyebrow">发起团队 · 联系我们</text>
+      <text class="nf-title-md" style="margin-top:12rpx;">附近森林主创团队</text>
       <view style="margin-top:16rpx;">
         <text wx:for="{{about.community.paragraphs}}" wx:key="*this" class="nf-body origin-para">{{item}}</text>
       </view>
 
       <view class="contact-divider"></view>
       <text class="phil-title nf-serif">{{about.community.contactTitle}}</text>
-      <text class="nf-body" style="display:block;margin-bottom:24rpx;">{{about.community.contactDesc}}</text>
+      <text class="nf-body" style="display:block;margin-bottom:24rpx;">主创成员：小 Z（附近森林发起人）、Wendy（联合发起人）。对本小程序内容或正念练习有任何建议，欢迎直接通过小程序官方客服通道给我们留言。</text>
 
-      <view class="founders-grid">
-        <view
-          wx:for="{{about.community.founders}}"
-          wx:key="name"
-          class="founder-qr-card"
-          data-src="{{item.qrUrl}}"
-          bindtap="onPreviewFounderQr"
-        >
-          <image class="founder-qr-img" src="{{item.qrUrl}}" mode="aspectFit" />
-          <text class="founder-qr-name nf-serif">{{item.name}}</text>
-          <text class="founder-qr-role">{{item.role}}</text>
-          <text class="founder-qr-tip">点击放大长按识别 ↗</text>
-        </view>
-      </view>
+      <button class="nf-btn-primary" open-type="contact">联系附近森林主创团队</button>
     </view>
 
     <view class="nf-paper-card" style="margin-top:34rpx;background:#ebe6d8;">
-      <text class="phil-title nf-serif">来到完整版附近森林</text>
-      <text class="nf-body" style="display:block;margin-bottom:24rpx;">在浏览器打开官网，可以注册你的节点树、体验带长期记忆与语音陪伴的 phil-coach，以及用「小芽」整理个人网站。</text>
-      <button class="nf-btn-primary" bindtap="onCopySite">复制「种下一棵树」官网链接</button>
+      <text class="phil-title nf-serif">回到日常的安顿里</text>
+      <text class="nf-body" style="display:block;margin-bottom:24rpx;">现在就可以在「林间探索」听一段自然呼吸练习，或在「向内对话」把此刻的心绪写进本机自省手记。</text>
+      <button class="nf-btn-primary" bindtap="onGoMeditations">前往林间探索</button>
     </view>
   </view>
 </view>

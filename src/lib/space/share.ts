@@ -9,10 +9,12 @@ import { formatEventTime, formatFee, MODE_LABEL } from './eventTime';
 import { coverUrlOf, isEventPublic, isStarted } from './events';
 import { richness } from './portrait';
 import { resolveThemeId, type RecommendInput } from './recommend';
-import { effectiveDraft } from './edits';
+import {
+  activityDeadlineDateInput, effectiveDraft, inferActivityMode, isActivityConfirmedForSquare, isActivityOpen,
+} from './edits';
 import { getSettings, spaceMode } from './settings';
 import { isMemberId, readSpace, type SpaceRecord } from './store';
-import { coverLine } from './story';
+import { coverLine, isDisplayableImage } from './story';
 import { getTheme, type SpaceTheme } from './themes';
 import { tunedTheme } from './tune';
 import type { SpaceSettings } from './types';
@@ -160,7 +162,10 @@ async function sharedEvent(memberId: string, settings: SpaceSettings, short: str
   }
 }
 
-export async function buildSpaceMetadata(memberId: string, opts: { event?: string | null } = {}): Promise<Metadata> {
+export async function buildSpaceMetadata(
+  memberId: string,
+  opts: { event?: string | null; activity?: string | null } = {},
+): Promise<Metadata> {
   const id = (memberId || '').trim().toLowerCase();
   if (!isMemberId(id)) return QUIET;
   let node: NodeCard | null;
@@ -209,6 +214,50 @@ export async function buildSpaceMetadata(memberId: string, opts: { event?: strin
       },
       twitter: { card: 'summary_large_image', title: evTitle, description: evDesc, images: [image.url] },
     };
+  }
+
+  // 分享的是个人页「我的活动」（?act=<workId>）：仅认公开可见、本人已确认分组且开放中的活动
+  if (opts.activity && settings.visibility.offer === 'public') {
+    const work = (node.works ?? []).find(w => w.id === opts.activity);
+    const rawTitle = work?.title?.trim() || '';
+    if (
+      work &&
+      rawTitle &&
+      isActivityConfirmedForSquare(rec.edits, work.id) &&
+      isActivityOpen(rec.edits?.activityMeta?.[work.id])
+    ) {
+      const meta = rec.edits?.activityMeta?.[work.id];
+      const mode = inferActivityMode(work, meta);
+      const placeText = meta?.place?.trim() || (mode === 'online' ? '' : facts.city);
+      const where = placeText ? `${MODE_LABEL[mode]} · ${placeText}` : MODE_LABEL[mode];
+      const deadline = activityDeadlineDateInput(meta?.deadline);
+      const statusPart = deadline ? `开放报名至 ${deadline} · 提供咨询` : '长期开放报名 · 提供咨询';
+      const actTitle = `${rawTitle} · ${facts.name} 发起`;
+      const descBase = work.desc?.trim();
+      const actDesc = clip(
+        descBase
+          ? `${descBase}（${where} · ${statusPart}）`
+          : `${where} · ${statusPart}。在附近森林了解详情与咨询。`,
+        100,
+      );
+      const actUrl = `${urls.pageUrl}?act=${encodeURIComponent(work.id)}`;
+      const cover = isDisplayableImage(work.image_url)
+        ? (work.image_url!.startsWith('/') ? `${getSiteOrigin()}${work.image_url!}` : work.image_url!)
+        : null;
+      const image = cover
+        ? { url: cover, alt: rawTitle }
+        : { url: urls.ogImageUrl, width: 1200, height: 630, alt: actTitle };
+      return {
+        title: actTitle,
+        description: actDesc,
+        alternates: { canonical: urls.pageUrl },
+        openGraph: {
+          type: 'website', url: actUrl, title: actTitle, description: actDesc,
+          siteName: '附近森林', locale: 'zh_CN', images: [image],
+        },
+        twitter: { card: 'summary_large_image', title: actTitle, description: actDesc, images: [image.url] },
+      };
+    }
   }
 
   const title = `${facts.name} · 附近森林`;

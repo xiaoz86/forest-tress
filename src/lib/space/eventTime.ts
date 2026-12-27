@@ -48,6 +48,14 @@ export function formatMoment(iso: string, nowMs: number = Date.now()): string {
   return `${dayPart(d, d.getUTCFullYear() !== thisYear)} ${clock(d)}`;
 }
 
+/** 仅日期（北京时间）：「12月31日 周四」（英文：「Thu, Dec 31」）；跨年加上年份。用于按天截止的「我的活动」 */
+export function formatEventDay(iso: string, nowMs: number = Date.now(), en = false): string {
+  const d = wall(iso);
+  if (!d) return '';
+  const thisYear = new Date(nowMs + OFFSET_MS).getUTCFullYear();
+  return dayPart(d, d.getUTCFullYear() !== thisYear, en);
+}
+
 /** 活动在公开页上的锚点：<li id="e-xxxxxxxx">；报名链接带着 #e-xxxxxxxx 打开就滚到这场活动 */
 export function eventAnchor(eventId: string): string {
   return `e-${eventId.slice(0, 8)}`;

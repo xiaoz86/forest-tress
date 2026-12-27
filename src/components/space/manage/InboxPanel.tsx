@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import type { InboxBooking, InboxData, InboxGreeting } from '@/app/api/space/inbox/route';
+import { parseBookingIntent } from '@/lib/space/edits';
 import type { BookingStatus } from '@/lib/space/types';
 import './inbox-panel.css';
 
@@ -153,7 +154,7 @@ export default function InboxPanel({ memberId }: InboxPanelProps) {
       <div className="ib-top">
         <p className="ib-sum">
           {unread || fresh
-            ? [unread ? `${unread} 条新招呼` : '', fresh ? `${fresh} 个新预约` : ''].filter(Boolean).join(' · ')
+            ? [unread ? `${unread} 条新招呼` : '', fresh ? `${fresh} 条新预约/报名` : ''].filter(Boolean).join(' · ')
             : '没有新的消息'}
         </p>
         <button type="button" className="ib-link" onClick={() => void reload()} disabled={!!busy}>刷新</button>
@@ -179,10 +180,10 @@ export default function InboxPanel({ memberId }: InboxPanelProps) {
         </ul>
       )}
 
-      <h3 className="ib-h">预约 <span>{bookings.length}</span></h3>
+      <h3 className="ib-h">预约与活动报名 / 咨询 <span>{bookings.length}</span></h3>
       {!data.bookingsOpen && <p className="ib-closed">你现在关掉了站内预约，服务单上显示的是「问问这个」。想重新打开，去『谁能看到』最下面的『互动』里改。</p>}
       {bookings.length === 0 ? (
-        <p className="ib-empty">还没有人预约。访客在服务单上点「预约这个」，就会出现在这里。</p>
+        <p className="ib-empty">还没有收到预约或活动报名。访客在服务单点「预约这个」，或在个人页「我的活动」点「报名 / 咨询」，都会出现在这里。</p>
       ) : (
         <ul className="ib-list">
           {bookings.map(b => (
@@ -272,6 +273,17 @@ function BookingItem({ b, now, busy, copied, reply, onCopy, onStartReply, onRepl
   onCancelReply: () => void; onSendReply: () => void; onBlock: () => void; onDelete: () => void;
 }) {
   const working = busy.endsWith(`:${b.id}`);
+  const intent = parseBookingIntent(b.preferred);
+  const targetLabel = intent.kind === 'activity_consult'
+    ? '咨询的活动'
+    : intent.kind === 'activity_signup'
+      ? '报名的活动'
+      : '预约的是';
+  const timeLabel = intent.kind === 'activity_consult'
+    ? '沟通偏好'
+    : intent.kind === 'activity_signup'
+      ? '时间 / 期数'
+      : '希望的时间';
   const next: BookingStatus[] = b.status === 'new' ? ['accepted', 'declined']
     : b.status === 'accepted' ? ['done', 'declined']
       : b.status === 'declined' ? ['accepted'] : [];
@@ -280,13 +292,14 @@ function BookingItem({ b, now, busy, copied, reply, onCopy, onStartReply, onRepl
       <p className="ib-row">
         {b.status === 'new' && <span className="ib-dot" aria-label="新预约" />}
         <Who name={b.name} member={b.visitorMemberId} />
+        {intent.badgeLabel && <span className="ib-badge">{intent.badgeLabel}</span>}
         <span className="ib-status" data-status={b.status}>{STATUS_LABEL[b.status]}</span>
         <span className="ib-time">{ago(b.createdAt, now)}</span>
       </p>
       <Contact contact={b.contact} blocked={b.blocked} copied={copied} onCopy={onCopy} />
       <dl className="ib-dl">
-        <dt>预约的是</dt><dd>{b.serviceTitle || '（没选具体服务，想约你的时间）'}</dd>
-        <dt>希望的时间</dt><dd>{b.preferred || '（没写）'}</dd>
+        <dt>{targetLabel}</dt><dd>{b.serviceTitle || '（没选具体服务，想约你的时间）'}</dd>
+        <dt>{timeLabel}</dt><dd>{intent.cleanPreferred || '（未填写）'}</dd>
         {b.note && (<><dt>TA 说</dt><dd className="ib-pre">{b.note}</dd></>)}
         {b.hostNote && (<><dt>你的留言</dt><dd className="ib-pre">{b.hostNote}</dd></>)}
       </dl>

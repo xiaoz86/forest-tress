@@ -395,6 +395,7 @@ export async function getMiniappHome(viewer: MiniappViewer) {
       hostAvatarUrl: toAbsoluteOriginUrl(e.host.avatarUrl, origin),
       kind: e.kind ?? 'scheduled',
       summary: e.summary ?? '',
+      anchorId: (e.href.split('#')[1] || '').trim(),
     })),
   };
 }
@@ -628,6 +629,7 @@ export async function getMiniappSquareAndAbout(viewer: MiniappViewer) {
         coverUrl: toAbsoluteOriginUrl(e.coverUrl, origin),
         kind: e.kind ?? 'scheduled',
         summary: e.summary ?? '',
+        anchorId: (e.href.split('#')[1] || '').trim(),
         host: {
           id: e.host.id,
           name: e.host.name || '森林创造者',

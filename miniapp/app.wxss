@@ -21,20 +21,42 @@ view, text, scroll-view, input, textarea, button {
 .nf-page {
   min-height: 100vh;
   padding: 28rpx 34rpx 140rpx;
-  background-color: #f5f1e8;
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(185, 196, 178, 0.30), transparent 28%),
-    radial-gradient(circle at 88% 6%, rgba(223, 209, 189, 0.34), transparent 26%),
-    linear-gradient(180deg, #faf8f2 0%, #f5f1e8 100%);
+  background: linear-gradient(180deg, #f5f1e8, #faf8f2 1440rpx, #f5f1e8);
 }
 
 .nf-eyebrow {
   display: block;
   font-size: 21rpx;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: #526b59;
+  font-weight: 500;
+}
+
+.nf-guide-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.nf-guide {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 76rpx;
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  background-color: #e4eadb;
   color: #2f513d;
-  font-weight: 700;
+  font-size: 25rpx;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nf-pressed {
+  opacity: 0.7;
 }
 
 .nf-title-lg {
@@ -97,13 +119,16 @@ view, text, scroll-view, input, textarea, button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 86rpx;
+  width: 100% !important;
+  min-height: 88rpx;
+  height: auto;
+  padding: 20rpx 36rpx;
   border-radius: 999rpx;
   background-color: #2f513d;
   color: #f5f1e8;
   font-size: 28rpx;
   font-weight: 500;
+  white-space: nowrap;
   border: none;
 }
 
@@ -116,14 +141,17 @@ view, text, scroll-view, input, textarea, button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 82rpx;
+  width: 100% !important;
+  min-height: 84rpx;
+  height: auto;
+  padding: 18rpx 36rpx;
   border-radius: 999rpx;
   background-color: transparent;
   color: #2f513d;
   border: 1.5rpx solid rgba(47, 81, 61, 0.45);
   font-size: 27rpx;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .nf-banner-note {

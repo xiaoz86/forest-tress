@@ -63,11 +63,30 @@ async function call(url: string, init?: RequestInit): Promise<{ ok: boolean; dat
 
 const msgOf = (d: Record<string, unknown>, fallback: string) => (typeof d.message === 'string' && d.message) || fallback;
 
+type PersonalActivitySummary = {
+  id: string;
+  title: string;
+  statusText: string;
+  syncedToSquare: boolean;
+};
+
 /**
  * 管理页「活动」面板：收款码、活动的新建与编辑、每个活动的报名名单。
  * 报名人的联系方式只在这里出现（只有本人和管理员进得来）。
  */
-export default function EventsPanel({ memberId, hostName = '' }: { memberId: string; hostName?: string }) {
+export default function EventsPanel({
+  memberId,
+  hostName = '',
+  personalActivities = [],
+  newBookingsCount = 0,
+  editWorksHref,
+}: {
+  memberId: string;
+  hostName?: string;
+  personalActivities?: PersonalActivitySummary[];
+  newBookingsCount?: number;
+  editWorksHref?: string;
+}) {
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [payQr, setPayQr] = useState(false);
   const [loadErr, setLoadErr] = useState('');
@@ -119,13 +138,48 @@ export default function EventsPanel({ memberId, hostName = '' }: { memberId: str
 
   return (
     <div className="sep">
+      <section className="sep-sec">
+        <div className="sep-row">
+          <h3 className="sep-h">个人页常驻 / 长期活动</h3>
+          <a className="st-btn" href={`/space/${memberId}/manage?tab=inbox`}>
+            去收件箱查看报名与咨询{newBookingsCount > 0 ? `（${newBookingsCount} 条待处理）` : ''} →
+          </a>
+        </div>
+        {personalActivities.length > 0 ? (
+          <ul className="sep-events">
+            {personalActivities.map(act => (
+              <li key={act.id} className="sep-event">
+                <div className="sep-row">
+                  <div>
+                    <strong>{act.title}</strong>
+                    <p className="st-muted" style={{ margin: '4px 0 0' }}>
+                      {act.statusText} · {act.syncedToSquare ? '已同步社区广场' : '发布并确认分组后同步社区广场'}
+                    </p>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="st-muted">
+            在个人页把作品归入「我的活动」且不设截止日期，就会默认长期开放报名与咨询，并自动同步社区广场。
+          </p>
+        )}
+        <p className="st-muted" style={{ margin: '10px 0 0' }}>
+          常驻活动的报名与咨询会进入「收件箱」。{' '}
+          <a className="st-textbtn sep-tb" href={editWorksHref || `/space/${memberId}?edit=1#space-works`}>
+            去个人页管理「我的活动」 →
+          </a>
+        </p>
+      </section>
+
       <PayQr memberId={memberId} has={payQr} needed={hasPaid} onChange={setPayQr} />
       {notices.length > 0 && <Notices items={notices} onClose={() => setNotices([])} />}
 
       <section className="sep-sec">
         <div className="sep-row">
-          <h3 className="sep-h">活动</h3>
-          {editing !== 'new' && <button type="button" className="st-btn" onClick={() => { setPrefill(null); setEditing('new'); }}>新建活动</button>}
+          <h3 className="sep-h">定时排期活动</h3>
+          {editing !== 'new' && <button type="button" className="st-btn" onClick={() => { setPrefill(null); setEditing('new'); }}>新建排期活动</button>}
         </div>
         {loadErr && <p className="st-err">{loadErr}</p>}
         {editing === 'new' && (
@@ -134,7 +188,7 @@ export default function EventsPanel({ memberId, hostName = '' }: { memberId: str
         )}
         {groups === null && !loadErr && <p className="st-muted">正在读…</p>}
         {groups && !groups.length && editing !== 'new' && (
-          <p className="st-muted">还没有活动。建一个，开放报名之后，它会出现在你网站「一起做点什么」那一章里。</p>
+          <p className="st-muted">还没有定时排期活动。需要固定开场时间、名额上限或收费核验的单场活动，可以在这里新建。</p>
         )}
         <ul className="sep-events">
           {groups?.map(g => (

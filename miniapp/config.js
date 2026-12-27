@@ -19,6 +19,15 @@ module.exports = {
   cloudEnvId: 'neutral-stingray-d2elbq67797561d',
   cloudFunctionName: 'forestProxy',
 
+  // 微信云开发上海存储桶公开只读 CDN 基址（免备案、原生通过微信合法域名校验）
+  cloudAudioBaseUrl: 'https://neutral-stingray-d2elbq67797561d.storage.tcloudbase.com/meditations',
+  cloudAudioTrackIds: [
+    'track-mqiz53v75l3d',
+    'sleep-d01',
+    'sleep-d02',
+    'sleep-d03',
+  ],
+
   // 主站线上域名（用于复制引导链接与直连模式）
   apiBaseUrl: 'https://nearby-forest.club',
   localApiBaseUrl: 'http://127.0.0.1:3000',

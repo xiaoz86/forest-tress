@@ -1,4 +1,11 @@
-const { DEFAULT_THEME, config, copyLinkWithToast, requestMiniapp } = require('../../utils/api.js');
+const {
+  DEFAULT_THEME,
+  FALLBACK_CREATORS,
+  SHARE_IMAGE_URL,
+  cleanPlaceholderText,
+  openCreatorSpace,
+  requestMiniapp,
+} = require('../../utils/api.js');
 
 const CANVAS_W = 360;
 const CANVAS_H = 340;
@@ -103,14 +110,26 @@ function layoutOrbit(tags, frame) {
 function buildFallbackTags(card) {
   const out = [];
   const merged = [].concat(card.orbitTags || [], card.keywords || [], card.topics || []);
-  for (const raw of merged) {
-    const t = typeof raw === 'string' ? raw.trim() : '';
-    if (!t) continue;
-    if (!out.some(o => o === t || o.includes(t) || t.includes(o))) {
-      out.push(t);
+  const nameLower = (card.name || '').trim().toLowerCase();
+  const cityLower = (card.city || '').trim().toLowerCase();
+
+  const collect = (allowSelfMeta) => {
+    for (const raw of merged) {
+      const t = cleanPlaceholderText(raw);
+      if (!t) continue;
+      const tLower = t.toLowerCase();
+      if (!allowSelfMeta && ((nameLower && tLower === nameLower) || (cityLower && tLower === cityLower))) {
+        continue;
+      }
+      if (!out.some(o => o === t || o.includes(t) || t.includes(o))) {
+        out.push(t);
+      }
+      if (out.length >= 8) break;
     }
-    if (out.length >= 8) break;
-  }
+  };
+
+  collect(false);
+  if (out.length === 0) collect(true);
   return out;
 }
 
@@ -122,9 +141,12 @@ function decorateCreatorCard(card) {
   const tags = buildFallbackTags(card);
   const orbitNodes = layoutOrbit(tags, frame);
   const ringColor = dark ? tk.sheet : tk.accent;
+  const rawSummary = cleanPlaceholderText(card.summary);
+  const summary = rawSummary || (tags.length > 0 ? `关注 ${tags.slice(0, 3).join('、')}` : '在附近森林种下一棵树');
 
   return {
     ...card,
+    summary,
     theme: tk,
     frameClass: frame.frameClass,
     hasRing: frame.ring,
@@ -138,7 +160,7 @@ function decorateCreatorCard(card) {
     sheetSoft: dark ? tk.sheetSoft : tk.inkSoft,
     sheetLink: dark ? tk.sheetInk : tk.accentText,
     sheetBorder: dark ? 'none' : `1rpx solid ${tk.line}`,
-    visitText: card.spacePublished ? '去看 TA 的空间 →' : '走近看看 →',
+    visitText: '个人页 →',
   };
 }
 
@@ -148,9 +170,7 @@ Page({
     errorNote: '',
     total: 0,
     cards: [],
-    topics: [],
     q: '',
-    activeTopic: '',
   },
 
   onLoad() {
@@ -161,25 +181,39 @@ Page({
     this.fetchCreators().finally(() => wx.stopPullDownRefresh());
   },
 
+  filterFallback() {
+    const q = (this.data.q || '').trim().toLowerCase();
+    const filtered = FALLBACK_CREATORS.filter((c) => {
+      if (!q) return true;
+      const hay = [c.name, c.city, c.summary, ...(c.topics || []), ...(c.keywords || [])]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+    return filtered.map(decorateCreatorCard);
+  },
+
   async fetchCreators() {
-    this.setData({ loading: true, errorNote: '' });
     try {
       const res = await requestMiniapp('/api/miniapp/creators', {
         q: this.data.q,
-        topic: this.data.activeTopic,
       });
       const d = res.data || {};
-      const cards = (d.cards || []).map(decorateCreatorCard);
+      const rawCards = d.cards || [];
+      const cards = rawCards.map(decorateCreatorCard);
       this.setData({
         loading: false,
+        errorNote: '',
         total: d.total || cards.length || 0,
         cards,
-        topics: d.topics || [],
       });
     } catch {
+      const fallbackFiltered = this.filterFallback();
       this.setData({
         loading: false,
-        errorNote: '暂未获取到创造者列表，请确认云函数 forestProxy 已上传或下拉重试。',
+        errorNote: '',
+        total: FALLBACK_CREATORS.length,
+        cards: fallbackFiltered,
       });
     }
   },
@@ -193,19 +227,12 @@ Page({
   },
 
   onClearSearch() {
-    this.setData({ q: '', activeTopic: '' }, () => this.fetchCreators());
-  },
-
-  onSelectTopic(e) {
-    const topic = e.currentTarget.dataset.topic || '';
-    const next = this.data.activeTopic === topic ? '' : topic;
-    this.setData({ activeTopic: next }, () => this.fetchCreators());
+    this.setData({ q: '' }, () => this.fetchCreators());
   },
 
   onOpenSpace(e) {
     const { id, slug } = e.currentTarget.dataset;
-    const param = slug ? `slug=${encodeURIComponent(slug)}` : `id=${encodeURIComponent(id)}`;
-    wx.navigateTo({ url: `/pages/space/index?${param}` });
+    openCreatorSpace(this.data.cards.find(card => card.id === id) || { id, slug });
   },
 
   onOpenSky() {
@@ -220,20 +247,18 @@ Page({
     wx.navigateTo({ url: '/pages/xiaoya/index?from=%2Fcreators' });
   },
 
-  onCopyJoinLink() {
-    copyLinkWithToast(`${config.siteUrl}/#join`, '已复制加入森林链接');
-  },
-
   onShareAppMessage() {
     return {
-      title: `附近森林创造者平台 · 已有 ${this.data.total || ''} 位创造者种下树`,
+      title: `附近森林 · 创造者森林（已有 ${this.data.total || ''} 位创造者）`,
       path: '/pages/creators/index',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 
   onShareTimeline() {
     return {
       title: '附近森林 · 每一棵树，都是一位正在创造的人',
+      imageUrl: SHARE_IMAGE_URL,
     };
   },
 });

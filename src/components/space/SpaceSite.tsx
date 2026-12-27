@@ -62,6 +62,12 @@ type Props = {
   contactHint: string | null;
   /** 有没有开放报名的活动（决定「服务与活动」入口出不出现） */
   hasEvents: boolean;
+  /** 空间是否已对外发布（用于本人预览时精准提示是否已同步至社区广场） */
+  published?: boolean;
+  /** 本人实际保存过的作品分组（用于单条新增/编辑时避免把未确认的 AI 活动猜测静默确认） */
+  savedWorksSplit?: Record<string, WorkKind>;
+  /** 本人已确认/保存为「我的活动」的 workId 列表 */
+  confirmedActivityIds?: string[];
   /** AI 起稿和本人编辑合成后「现在显示的」（见 edits.ts）；还没有画像时为 null */
   eff: Effective | null;
   /** 只属于网站的内容：章节顺序、照片焦点、最近在读在听、一个生命故事、自媒体渠道矩阵 */
@@ -223,12 +229,12 @@ function Entry({ w, action, image }: { w: Work; action: string; image?: boolean 
  * 媒体/标题区与操作区分离，避免在 <a> 或 <WorkPeek> 内嵌套按钮与表单。
  */
 function ActivityCard({
-  w, meta, marks, classified, actionSlot,
+  w, meta, marks, syncHint, actionSlot,
 }: {
   w: Work;
   meta?: ActivityMeta;
   marks: boolean;
-  classified: boolean;
+  syncHint?: string | null;
   actionSlot: React.ReactNode;
 }) {
   const anchor = activityAnchor(w.id);
@@ -255,9 +261,7 @@ function ActivityCard({
       )}
       <p className="sp-act-status">
         {statusText}
-        {marks && (
-          <small>{classified ? '· 确认分组后同步广场' : '· 已同步社区广场'}</small>
-        )}
+        {marks && syncHint && <small>{syncHint}</small>}
       </p>
       {w.desc && <p className="sp-entry-d">{w.desc}</p>}
       <div className="sp-act-actions">
@@ -275,8 +279,9 @@ function ActivityCard({
 }
 
 export default function SpaceSite({
-  node, theme, result, marks, bar, sparse, photo, visible, audLabel, audTone, contacts, contactHint, hasEvents, slots,
-  eff, extras, editing, tuning = false,
+  node, theme, result, marks, bar, sparse, photo, visible, audLabel, audTone, contacts, contactHint, hasEvents,
+  published = true, savedWorksSplit, confirmedActivityIds,
+  eff, extras, editing, tuning = false, slots,
 }: Props) {
   const t = theme.tokens;
   const draft = result?.draft ?? null;
@@ -369,6 +374,14 @@ export default function SpaceSite({
   const activityMeta = extras.activityMeta ?? {};
   const openActivities = activities.filter(w => isActivityOpen(activityMeta[w.id]));
   const pastActivities = activities.filter(w => !isActivityOpen(activityMeta[w.id]));
+  const confirmedSet = new Set(confirmedActivityIds ?? []);
+  const syncHintFor = (workId: string): string => {
+    if (!published) return '· 发布空间后同步社区广场';
+    if (audTone.offer === 'tbd') return '· 当前设为仅自己可见，未同步广场';
+    if (!confirmedSet.has(workId)) return '· 确认分组后同步社区广场';
+    if (audTone.offer === 'member') return '· 已同步广场（仅森林成员可见）';
+    return '· 已同步社区广场';
+  };
   const hasOffer = visible.offer
     && (services.length > 0 || (offerRaw.length > 0 && mark('services') !== 'hidden') || longTerm.length > 0 || activities.length > 0 || hasEvents);
 
@@ -612,6 +625,8 @@ export default function SpaceSite({
               works={works}
               split={Object.fromEntries(works.map(w => [w.id, kindOf(w)]))}
               activityMeta={activityMeta}
+              worksMark={mark('works')}
+              savedSplit={savedWorksSplit}
             />
           )}
           {worksEditor}
@@ -718,7 +733,7 @@ export default function SpaceSite({
                           w={w}
                           meta={activityMeta[w.id]}
                           marks={marks}
-                          classified={classified}
+                          syncHint={syncHintFor(w.id)}
                           actionSlot={
                             slots.bookActivity
                               ? slots.bookActivity(w.title, activityAnchor(w.id))

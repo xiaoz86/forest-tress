@@ -50,7 +50,7 @@
       },
       {
         "pagePath": "pages/about/index",
-        "text": "社区广场",
+        "text": "森林纪事",
         "iconPath": "assets/tabs/about.png",
         "selectedIconPath": "assets/tabs/about-active.png"
       }

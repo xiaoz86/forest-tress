@@ -1,6 +1,6 @@
 <view class="nf-page launch-page">
   <view class="launch-header">
-    <text class="nf-eyebrow">Release Note · 发布说明</text>
+    <text class="nf-eyebrow">Release Note · 上线手记</text>
     <text class="nf-title-lg" style="margin-top:14rpx;">{{title}}</text>
     <text wx:if="{{description}}" class="launch-desc">{{description}}</text>
     <text wx:if="{{metaLine}}" class="launch-meta">{{metaLine}}</text>
@@ -25,9 +25,9 @@
   </view>
 
   <view class="nf-paper-card launch-cta">
-    <text class="nf-title-md">来种一棵属于你的树吧</text>
-    <text class="nf-body" style="display:block;margin:12rpx 0 24rpx;">在浏览器打开官网填写节点卡，AI 会先替你起好个人空间初稿。</text>
-    <button class="nf-btn-primary" bindtap="onCopyJoin">复制「成为森林的一棵树」链接</button>
-    <text class="launch-web-link" bindtap="onCopyWeb">复制手记网页地址 →</text>
+    <text class="nf-title-md">继续在森林里漫步</text>
+    <text class="nf-body" style="display:block;margin:12rpx 0 24rpx;">回到创造者森林了解每位同行者的故事，或去听一段林间正念声音。</text>
+    <button class="nf-btn-primary" bindtap="onGoCreators">走进创造者森林</button>
+    <text class="launch-web-link" bindtap="onGoHome">返回首页 →</text>
   </view>
 </view>
