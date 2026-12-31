@@ -46,6 +46,16 @@ import {
   pruneThreadImagesForRequest,
 } from '@/lib/philCoachImage';
 import {
+  DOC_INPUT_ACCEPT,
+  MAX_DOCS_PER_MESSAGE,
+  MAX_TOTAL_DOCS_CHARS,
+  classifyAttachmentFile,
+  prepareCoachDoc,
+  pruneThreadDocsForRequest,
+  sanitizeCoachDocs,
+  type CoachDocAttachment,
+} from '@/lib/philCoachDoc';
+import {
   buildPromptCacheKey,
   getClassicPromptDeck,
   parseMemoryTakeaway,
@@ -67,7 +77,7 @@ type SavedMemory = {
 
 type ThreadItem =
   | { kind: 'coach'; text: string }
-  | { kind: 'me'; text: string; images?: string[] };
+  | { kind: 'me'; text: string; images?: string[]; docs?: CoachDocAttachment[] };
 
 type Session = {
   pathId: string;
@@ -97,12 +107,20 @@ function saveSession(s: Session | null, locale: Locale = 'zh') {
       try {
         sessionStorage.setItem(DRAFT_SESSION_KEY, JSON.stringify(s));
       } catch {
-        // 多张图片可能撑爆 sessionStorage 配额：退化为仅保存文字与发图标记，确保登录跳转不丢文字
+        // 多张图片或长文档可能撑爆 sessionStorage 配额：退化为仅保存文字与附件标记，确保登录跳转不丢对话
         const textOnly: Session = {
           ...s,
           thread: s.thread.map(item =>
-            item.kind === 'me' && item.images?.length
-              ? { kind: 'me', text: formatTurnTextForArchive(item.text, item.images.length, locale) }
+            item.kind === 'me' && (item.images?.length || item.docs?.length)
+              ? {
+                  kind: 'me',
+                  text: formatTurnTextForArchive(
+                    item.text,
+                    item.images?.length ?? 0,
+                    locale,
+                    item.docs?.map(d => d.name) ?? [],
+                  ),
+                }
               : item,
           ),
         };
@@ -132,8 +150,14 @@ function loadSession(): Session | null {
         const images = Array.isArray(item.images)
           ? item.images.filter(isValidImageDataUrl).slice(0, MAX_IMAGES_PER_MESSAGE)
           : [];
-        if (item.text.trim() || images.length > 0) {
-          thread.push({ kind: 'me', text: item.text, ...(images.length > 0 ? { images } : {}) });
+        const docs = sanitizeCoachDocs(item.docs);
+        if (item.text.trim() || images.length > 0 || docs.length > 0) {
+          thread.push({
+            kind: 'me',
+            text: item.text,
+            ...(images.length > 0 ? { images } : {}),
+            ...(docs.length > 0 ? { docs } : {}),
+          });
         }
       }
     }
@@ -291,12 +315,34 @@ function CloseIcon() {
   );
 }
 
+function PlusIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} shrink-0 fill-none stroke-current`}>
+      <path d="M12 5v14M5 12h14" strokeWidth="1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function ImageIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} shrink-0 fill-none stroke-current`}>
       <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" strokeWidth="1.7" />
       <circle cx="9" cy="10" r="1.4" strokeWidth="1.6" />
       <path d="M4.5 16.5l4.4-4.1a1.4 1.4 0 0 1 2 0l2.6 2.5 2.2-2.1a1.4 1.4 0 0 1 2 0L20.5 15.5" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function DocIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className={`${className} shrink-0 fill-none stroke-current`}>
+      <path
+        d="M6.5 3.8h7.4l4.6 4.6v11.3a1.8 1.8 0 0 1-1.8 1.8H6.5a1.8 1.8 0 0 1-1.8-1.8V5.6a1.8 1.8 0 0 1 1.8-1.8z"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <path d="M13.8 3.9v4.6h4.6" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M8.5 12.5h7M8.5 16h5" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
@@ -405,10 +451,18 @@ export default function PhilCoachExperience({
   const draftImagesRef = useRef<string[]>([]);
   const [imagePreparing, setImagePreparing] = useState(false);
   const imagePreparingCountRef = useRef(0);
+  const [draftDocs, setDraftDocs] = useState<CoachDocAttachment[]>([]);
+  const draftDocsRef = useRef<CoachDocAttachment[]>([]);
+  const [docPreparing, setDocPreparing] = useState(false);
+  const docPreparingCountRef = useRef(0);
   const [imageNotice, setImageNotice] = useState('');
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewDoc, setPreviewDoc] = useState<CoachDocAttachment | null>(null);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const docInputRef = useRef<HTMLInputElement | null>(null);
+  const attachMenuWrapRef = useRef<HTMLDivElement | null>(null);
   const lastVoiceContextRef = useRef<VoiceAnalysis | null>(null);
   const [voiceInputNotice, setVoiceInputNotice] = useState('');
   const [copied, setCopied] = useState(false);
@@ -802,6 +856,10 @@ export default function PhilCoachExperience({
   useEffect(() => {
     draftImagesRef.current = draftImages;
   }, [draftImages]);
+
+  useEffect(() => {
+    draftDocsRef.current = draftDocs;
+  }, [draftDocs]);
 
   // 半句话（interim）也算浏览器听写还活着。
   // 只认定稿的话，连续说话的人前几秒往往只有 interim，看门狗会误判成「装死」，
@@ -1204,6 +1262,33 @@ export default function PhilCoachExperience({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [previewImage]);
 
+  useEffect(() => {
+    if (!previewDoc) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewDoc(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewDoc]);
+
+  useEffect(() => {
+    if (!attachMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!attachMenuWrapRef.current?.contains(event.target as Node | null)) {
+        setAttachMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAttachMenuOpen(false);
+    };
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [attachMenuOpen]);
+
   /** 把注册资料导入/刷新为 phil-coach 的「关于我」种子（默认导入 & 重新导入共用） */
   function importProfile(memberIdHint?: string): Promise<void> {
     if (importPromiseRef.current) return importPromiseRef.current;
@@ -1276,8 +1361,14 @@ export default function PhilCoachExperience({
     setDraftImages([]);
     imagePreparingCountRef.current = 0;
     setImagePreparing(false);
+    draftDocsRef.current = [];
+    setDraftDocs([]);
+    docPreparingCountRef.current = 0;
+    setDocPreparing(false);
     setImageNotice('');
     setPreviewImage(null);
+    setPreviewDoc(null);
+    setAttachMenuOpen(false);
     setDragOver(false);
     setVoiceInputNotice('');
     setCopied(false);
@@ -1343,27 +1434,132 @@ export default function PhilCoachExperience({
     setImageNotice('');
   }
 
-  function handlePasteImages(e: React.ClipboardEvent<HTMLTextAreaElement>) {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    const files: File[] = [];
-    for (const item of Array.from(items)) {
-      if (item.kind === 'file' && item.type.startsWith('image/')) {
-        const file = item.getAsFile();
-        if (file) files.push(file);
+  async function addDocs(files: File[]) {
+    if (!files.length) return;
+    const remainingCount = MAX_DOCS_PER_MESSAGE - draftDocsRef.current.length;
+    if (remainingCount <= 0) {
+      setImageNotice(t.doc.limitReached);
+      return;
+    }
+    let remainingChars =
+      MAX_TOTAL_DOCS_CHARS - draftDocsRef.current.reduce((sum, doc) => sum + doc.charCount, 0);
+    if (remainingChars <= 0) {
+      setImageNotice(t.doc.charBudgetReached);
+      return;
+    }
+
+    const gen = genRef.current;
+    const picked = files.slice(0, remainingCount);
+    let notice = files.length > remainingCount ? t.doc.limitReached : '';
+    docPreparingCountRef.current += 1;
+    setDocPreparing(true);
+    setImageNotice('');
+    try {
+      const prepared: CoachDocAttachment[] = [];
+      for (const file of picked) {
+        if (remainingChars <= 0) {
+          if (!notice) notice = t.doc.charBudgetReached;
+          break;
+        }
+        const res = await prepareCoachDoc(file, remainingChars);
+        if (gen !== genRef.current) return;
+        if (res.ok) {
+          prepared.push(res.doc);
+          remainingChars -= res.doc.charCount;
+          if (res.doc.truncated && remainingChars <= 0 && !notice) {
+            notice = t.doc.charBudgetReached;
+          }
+        } else if (!notice) {
+          notice =
+            res.reason === 'legacy-doc'
+              ? t.doc.legacyDoc
+              : res.reason === 'too-large'
+                ? t.doc.tooLarge
+                : res.reason === 'empty'
+                  ? t.doc.empty
+                  : res.reason === 'corrupt'
+                    ? t.doc.corrupt
+                    : t.doc.unsupported;
+        }
+      }
+      if (gen !== genRef.current) return;
+      if (prepared.length > 0) {
+        let hitLimit = false;
+        setDraftDocs(current => {
+          if (current.length + prepared.length > MAX_DOCS_PER_MESSAGE) hitLimit = true;
+          const next = sanitizeCoachDocs([...current, ...prepared]);
+          draftDocsRef.current = next;
+          return next;
+        });
+        if (hitLimit && !notice) notice = t.doc.limitReached;
+      }
+      if (notice) setImageNotice(notice);
+    } finally {
+      if (gen === genRef.current) {
+        docPreparingCountRef.current = Math.max(0, docPreparingCountRef.current - 1);
+        if (docPreparingCountRef.current === 0) setDocPreparing(false);
       }
     }
+  }
+
+  function removeDraftDoc(index: number) {
+    setDraftDocs(current => {
+      const next = current.filter((_, i) => i !== index);
+      draftDocsRef.current = next;
+      return next;
+    });
+    setImageNotice('');
+  }
+
+  function routeIncomingFiles(files: File[]) {
     if (!files.length) return;
+    const images: File[] = [];
+    const docs: File[] = [];
+    let hasLegacyDoc = false;
+    let hasUnknown = false;
+    for (const file of files) {
+      const kind = classifyAttachmentFile(file);
+      if (kind === 'image') images.push(file);
+      else if (kind === 'doc') docs.push(file);
+      else if (kind === 'legacy-doc') hasLegacyDoc = true;
+      else hasUnknown = true;
+    }
+    if (images.length > 0) void addImages(images);
+    if (docs.length > 0) void addDocs(docs);
+    if (images.length === 0 && docs.length === 0) {
+      if (hasLegacyDoc) setImageNotice(t.doc.legacyDoc);
+      else if (hasUnknown) setImageNotice(t.doc.unsupported);
+    }
+  }
+
+  function handlePasteFiles(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const clipboard = e.clipboardData;
+    if (!clipboard) return;
+    const directFiles = Array.from(clipboard.files ?? []);
+    const itemFiles: File[] =
+      directFiles.length > 0
+        ? directFiles
+        : Array.from(clipboard.items ?? [])
+            .filter(item => item.kind === 'file')
+            .map(item => item.getAsFile())
+            .filter((file): file is File => Boolean(file));
+    if (!itemFiles.length) return;
+
+    const recognized = itemFiles.filter(file => classifyAttachmentFile(file) !== 'unknown');
+    const hasPlainText = Array.from(clipboard.types ?? []).includes('text/plain');
+    if (recognized.length === 0 && hasPlainText) return;
+
     e.preventDefault();
-    void addImages(files);
+    routeIncomingFiles(recognized.length > 0 ? recognized : itemFiles);
   }
 
   function handleComposerDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setDragOver(false);
+    setAttachMenuOpen(false);
     if (loading || voicePanel || dictating) return;
-    const files = Array.from(e.dataTransfer?.files ?? []).filter(f => f.type.startsWith('image/'));
-    if (files.length > 0) void addImages(files);
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (files.length > 0) routeIncomingFiles(files);
   }
 
   /** 明示同意的「留住」：把当前对话存进自己的记忆（仅注册用户） */
@@ -1380,7 +1576,12 @@ export default function PhilCoachExperience({
             role: item.kind === 'coach' ? 'assistant' : 'user',
             content:
               item.kind === 'me'
-                ? formatTurnTextForArchive(item.text, item.images?.length ?? 0, locale)
+                ? formatTurnTextForArchive(
+                    item.text,
+                    item.images?.length ?? 0,
+                    locale,
+                    item.docs?.map(d => d.name) ?? [],
+                  )
                 : item.text,
           })),
         }),
@@ -1503,11 +1704,15 @@ export default function PhilCoachExperience({
     const requestedAt = Date.now();
     vdebug('reply', 'request started');
     const requestMessages = pruneThreadImagesForRequest(
-      thread.map(item => ({
-        role: (item.kind === 'coach' ? 'assistant' : 'user') as 'assistant' | 'user',
-        content: item.text,
-        ...(item.kind === 'me' && item.images?.length ? { images: item.images } : {}),
-      })),
+      pruneThreadDocsForRequest(
+        thread.map(item => ({
+          role: (item.kind === 'coach' ? 'assistant' : 'user') as 'assistant' | 'user',
+          content: item.text,
+          ...(item.kind === 'me' && item.images?.length ? { images: item.images } : {}),
+          ...(item.kind === 'me' && item.docs?.length ? { docs: item.docs } : {}),
+        })),
+        { locale },
+      ),
       { locale },
     );
     const request = buildReplyRequest(
@@ -1634,9 +1839,10 @@ export default function PhilCoachExperience({
     voiceContext: VoiceAnalysis | null,
     seedOverride?: { pathId: string; openingText: string },
     images: string[] = [],
+    docs: CoachDocAttachment[] = [],
   ): Promise<boolean> {
     if (loading || sendingRef.current) return false;
-    if (!answer && images.length === 0) return false;
+    if (!answer && images.length === 0 && docs.length === 0) return false;
 
     let base: Session;
     if (session && path) {
@@ -1660,12 +1866,20 @@ export default function PhilCoachExperience({
     lastVoiceContextRef.current = voiceContext;
     const nextThread: ThreadItem[] = [
       ...base.thread,
-      { kind: 'me', text: answer, ...(images.length > 0 ? { images } : {}) },
+      {
+        kind: 'me',
+        text: answer,
+        ...(images.length > 0 ? { images } : {}),
+        ...(docs.length > 0 ? { docs } : {}),
+      },
     ];
     setSession({ ...base, thread: nextThread });
     setDraft('');
     draftImagesRef.current = [];
     setDraftImages([]);
+    draftDocsRef.current = [];
+    setDraftDocs([]);
+    setAttachMenuOpen(false);
     setImageNotice('');
     setVoiceInputNotice('');
     setError('');
@@ -1759,6 +1973,7 @@ export default function PhilCoachExperience({
     if (
       loading ||
       imagePreparing ||
+      docPreparing ||
       liveVoice.listening ||
       voiceIn.requesting ||
       voiceIn.recording ||
@@ -1766,19 +1981,21 @@ export default function PhilCoachExperience({
     ) return;
     const answer = draft.trim();
     const images = draftImagesRef.current;
-    if (!answer && images.length === 0) return;
+    const docs = draftDocsRef.current;
+    if (!answer && images.length === 0 && docs.length === 0) return;
     // 点发送（或 ⌘/Ctrl+Enter）这一下是用户手势：回复几秒后才到，趁现在解锁播放
     if (voiceOut.enabled) voiceOut.prime();
     const voiceContext = pendingVoiceContextRef.current;
     pendingVoiceContextRef.current = null;
-    await deliverMessage(answer, voiceContext, undefined, images);
+    await deliverMessage(answer, voiceContext, undefined, images, docs);
   }
 
-  /** 语音直达：转写完成后直接发送（若框里已挂图片也一并带上）；发不出去时退回输入框，话和图都不能丢 */
+  /** 语音直达：转写完成后直接发送（若框里已挂图片或文档也一并带上）；发不出去时退回输入框，话和附件都不能丢 */
   async function sendVoiceMessage(answer: string, voiceContext: VoiceAnalysis | null) {
     const images = draftImagesRef.current;
-    if (!answer && images.length === 0) return;
-    const delivered = await deliverMessage(answer, voiceContext, undefined, images);
+    const docs = draftDocsRef.current;
+    if (!answer && images.length === 0 && docs.length === 0) return;
+    const delivered = await deliverMessage(answer, voiceContext, undefined, images, docs);
     if (!delivered) {
       const merged = mergeTranscript(draftRef.current, answer);
       draftRef.current = merged.text;
@@ -1786,6 +2003,10 @@ export default function PhilCoachExperience({
       if (images.length > 0 && draftImagesRef.current.length === 0) {
         draftImagesRef.current = images;
         setDraftImages(images);
+      }
+      if (docs.length > 0 && draftDocsRef.current.length === 0) {
+        draftDocsRef.current = docs;
+        setDraftDocs(docs);
       }
       pendingVoiceContextRef.current = voiceContext;
     }
@@ -1956,7 +2177,12 @@ export default function PhilCoachExperience({
       .map(item =>
         item.kind === 'coach'
           ? `${t.copyPrefix.coach}${item.text}`
-          : `${t.copyPrefix.me}${formatTurnTextForArchive(item.text, item.images?.length ?? 0, locale)}`,
+          : `${t.copyPrefix.me}${formatTurnTextForArchive(
+              item.text,
+              item.images?.length ?? 0,
+              locale,
+              item.docs?.map(d => d.name) ?? [],
+            )}`,
       )
       .join('\n\n');
     try {
@@ -2228,9 +2454,17 @@ export default function PhilCoachExperience({
   ) : null;
 
   const busyVoice = liveVoice.listening || voiceIn.requesting || voiceIn.recording || voiceIn.transcribing;
-  /** 发不了的时候：正在回应 / 正在处理图片 / 正在录音 / 没字也没图 / 还没开口而身份还没确认完 */
+  const attachmentPreparing = imagePreparing || docPreparing;
+  const totalDraftAttachments = draftImages.length + draftDocs.length;
+  const allAttachmentSlotsFull =
+    draftImages.length >= MAX_IMAGES_PER_MESSAGE && draftDocs.length >= MAX_DOCS_PER_MESSAGE;
+  /** 发不了的时候：正在回应 / 正在处理图片或文档 / 正在录音 / 没字也没附件 / 还没开口而身份还没确认完 */
   const sendDisabled =
-    loading || imagePreparing || busyVoice || (!draft.trim() && draftImages.length === 0) || (!session && !conversationReady);
+    loading ||
+    attachmentPreparing ||
+    busyVoice ||
+    (!draft.trim() && totalDraftAttachments === 0) ||
+    (!session && !conversationReady);
   const pathLabel = session && session.pathId !== OPEN_PATH_ID
     ? t.paths[session.pathId as PathId]?.label ?? ''
     : '';
@@ -2311,10 +2545,68 @@ export default function PhilCoachExperience({
     </div>
   ) : null;
 
+  const docPreviewModal = previewDoc ? (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pc-doc-preview-title"
+      onClick={() => setPreviewDoc(null)}
+      className="fixed inset-0 z-[220] flex items-center justify-center bg-pc-ink/60 p-4 backdrop-blur-[3px]"
+    >
+      <div
+        onClick={e => e.stopPropagation()}
+        className="relative flex max-h-[85vh] w-full max-w-[640px] flex-col rounded-2xl border border-pc-ink/10 bg-pc-paper p-6 text-pc-ink shadow-[0_24px_80px_rgba(29,27,31,0.25)] max-sm:p-4"
+      >
+        <div className="flex items-start justify-between gap-3 pr-9">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded bg-pc-veil px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-pc-plum">
+                {previewDoc.kind}
+              </span>
+              <span className="text-[12px] text-pc-ink-3">
+                {t.doc.charCount(previewDoc.charCount)}
+              </span>
+              {previewDoc.truncated && (
+                <span className="rounded bg-pc-brick-bg px-1.5 py-0.5 text-[10.5px] font-medium text-pc-brick">
+                  {t.doc.truncatedTag}
+                </span>
+              )}
+            </div>
+            <h3
+              id="pc-doc-preview-title"
+              className="m-0 mt-1.5 truncate text-[16px] font-medium text-pc-ink"
+              title={previewDoc.name}
+            >
+              {previewDoc.name}
+            </h3>
+            <p className="m-0 mt-1 text-[12px] leading-relaxed text-pc-ink-3">
+              {previewDoc.truncated
+                ? t.doc.previewTruncatedHint(previewDoc.charCount)
+                : t.doc.previewHint}
+            </p>
+          </div>
+          <button
+            type="button"
+            autoFocus
+            onClick={() => setPreviewDoc(null)}
+            aria-label={t.doc.previewClose}
+            className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-pc-ink-3 transition-colors hover:bg-pc-ink/5 hover:text-pc-ink"
+          >
+            <CloseIcon />
+          </button>
+        </div>
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-xl border border-pc-line/80 bg-white/85 p-4 text-[14px] leading-[1.85] text-pc-ink whitespace-pre-wrap [overflow-wrap:anywhere]">
+          {previewDoc.text}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="relative">
       {gateOverlay}
       {imageLightbox}
+      {docPreviewModal}
       <VoiceDebugPanel />
 
       {/* 开口之后：这是哪一种对话、不会被保存；右边随时可以重新开始 */}
@@ -2374,7 +2666,15 @@ export default function PhilCoachExperience({
             <div key={i} className="flex max-w-[82%] flex-col items-end gap-2 self-end">
               <span className="sr-only">{t.me}：</span>
               {item.images && item.images.length > 0 && (
-                <div className={`flex flex-wrap justify-end gap-2 ${item.images.length === 1 ? 'max-w-[240px]' : 'max-w-[320px]'}`}>
+                <div
+                  className={`flex flex-wrap justify-end gap-2 ${
+                    item.images.length === 1
+                      ? 'max-w-[240px]'
+                      : item.images.length === 4
+                        ? 'max-w-[212px]'
+                        : 'max-w-[320px]'
+                  }`}
+                >
                   {item.images.map((url, imgIdx) => (
                     <button
                       key={imgIdx}
@@ -2388,6 +2688,39 @@ export default function PhilCoachExperience({
                         alt={t.image.sentAlt(imgIdx + 1)}
                         className={item.images!.length === 1 ? 'max-h-[220px] max-w-[240px] object-cover' : 'h-24 w-24 object-cover'}
                       />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {item.docs && item.docs.length > 0 && (
+                <div className="flex flex-wrap justify-end gap-2">
+                  {item.docs.map((doc, docIdx) => (
+                    <button
+                      key={docIdx}
+                      type="button"
+                      onClick={() => setPreviewDoc(doc)}
+                      aria-label={t.doc.previewOpenLabel(doc.name)}
+                      className="flex max-w-[260px] items-center gap-2.5 rounded-2xl border border-pc-line/85 bg-pc-paper px-3.5 py-2.5 text-left shadow-sm transition-colors hover:border-pc-plum/50 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pc-plum"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-pc-veil text-pc-plum">
+                        <DocIcon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium text-pc-ink">
+                          {doc.name}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-pc-ink-3">
+                          <span className="uppercase">{doc.kind}</span>
+                          <span>·</span>
+                          <span>{t.doc.charCount(doc.charCount)}</span>
+                          {doc.truncated && (
+                            <>
+                              <span>·</span>
+                              <span className="text-pc-plum">{t.doc.truncatedTag}</span>
+                            </>
+                          )}
+                        </span>
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -2525,9 +2858,21 @@ export default function PhilCoachExperience({
             if (files.length > 0) void addImages(files);
           }}
         />
+        <input
+          ref={docInputRef}
+          type="file"
+          accept={DOC_INPUT_ACCEPT}
+          multiple
+          className="hidden"
+          onChange={e => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = '';
+            if (files.length > 0) routeIncomingFiles(files);
+          }}
+        />
         {dragOver && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[22px] bg-[#f5f2fa]/90 text-[14px] font-medium text-pc-plum">
-            {t.image.dropHint}
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[22px] bg-[#f5f2fa]/90 px-4 text-center text-[14px] font-medium text-pc-plum">
+            {t.attach.dropHint}
           </div>
         )}
         {voicePanel ? (
@@ -2590,10 +2935,10 @@ export default function PhilCoachExperience({
           </div>
         ) : (
           <>
-            {(draftImages.length > 0 || imagePreparing) && (
+            {(totalDraftAttachments > 0 || attachmentPreparing) && (
               <div className="flex flex-wrap items-center gap-2 px-4 pt-3.5 lg:px-5">
                 {draftImages.map((url, idx) => (
-                  <div key={idx} className="relative h-16 w-16 shrink-0">
+                  <div key={`img-${idx}`} className="relative h-16 w-16 shrink-0">
                     <button
                       type="button"
                       onClick={() => setPreviewImage(url)}
@@ -2614,12 +2959,60 @@ export default function PhilCoachExperience({
                     </button>
                   </div>
                 ))}
+                {draftDocs.map((doc, idx) => (
+                  <div key={`doc-${idx}`} className="relative h-16 max-w-[228px] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewDoc(doc)}
+                      aria-label={t.doc.previewOpenLabel(doc.name)}
+                      className="flex h-full w-full items-center gap-2.5 rounded-xl border border-pc-line bg-white/95 px-3 text-left transition-colors hover:border-pc-plum/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pc-plum"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-pc-veil text-pc-plum">
+                        <DocIcon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[12.5px] font-medium text-pc-ink">
+                          {doc.name}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1 text-[11px] text-pc-ink-3">
+                          <span className="uppercase">{doc.kind}</span>
+                          <span>·</span>
+                          <span>{t.doc.charCount(doc.charCount)}</span>
+                          {doc.truncated && (
+                            <>
+                              <span>·</span>
+                              <span className="text-pc-plum">{t.doc.truncatedTag}</span>
+                            </>
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeDraftDoc(idx)}
+                      disabled={loading}
+                      aria-label={t.doc.removeLabel}
+                      title={t.doc.removeLabel}
+                      className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-pc-ink text-[13px] leading-none text-pc-ivory shadow-sm transition-opacity hover:opacity-85 disabled:opacity-40"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
                 {imagePreparing && (
                   <div
                     role="status"
                     className="flex h-16 items-center rounded-xl border border-dashed border-pc-line px-3 text-[12px] text-pc-ink-2"
                   >
                     {t.image.preparing}
+                  </div>
+                )}
+                {docPreparing && (
+                  <div
+                    role="status"
+                    className="flex h-16 items-center rounded-xl border border-dashed border-pc-line px-3 text-[12px] text-pc-ink-2"
+                  >
+                    {t.doc.preparing}
                   </div>
                 )}
               </div>
@@ -2633,7 +3026,7 @@ export default function PhilCoachExperience({
                 setVoiceInputNotice('');
                 pendingVoiceContextRef.current = null;
               }}
-              onPaste={handlePasteImages}
+              onPaste={handlePasteFiles}
               onKeyDown={e => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) void submit();
               }}
@@ -2651,7 +3044,7 @@ export default function PhilCoachExperience({
                     : t.voice.draftPlaceholder
               }
               className={`block w-full resize-none rounded-[22px] border-0 bg-transparent px-4 pb-1 text-[16px] leading-[1.65] text-pc-ink placeholder:text-pc-ink-3 focus:outline-none disabled:opacity-60 lg:px-5 lg:text-[17px] ${
-                draftImages.length > 0 || imagePreparing ? 'pt-2' : 'pt-3.5'
+                totalDraftAttachments > 0 || attachmentPreparing ? 'pt-2' : 'pt-3.5'
               }`}
             />
             {dictating ? (
@@ -2715,23 +3108,95 @@ export default function PhilCoachExperience({
                         : t.voice.readStateOff}
                     </span>
                   </button>
-                  {/* 添加图片：拍照/选图，也可直接粘贴截图或拖进输入框 */}
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={loading || voiceBusy || imagePreparing || draftImages.length >= MAX_IMAGES_PER_MESSAGE}
-                    type="button"
-                    aria-label={t.image.addLabel}
-                    title={t.image.addLabel}
-                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-pc-ink/15 px-3 text-[12.5px] text-pc-ink-2 transition-colors hover:border-pc-ink/30 hover:text-pc-ink disabled:opacity-40"
-                  >
-                    <ImageIcon />
-                    <span className="max-sm:sr-only">{t.image.addShort}</span>
-                    {draftImages.length > 0 && (
-                      <span className="text-[11px] font-medium text-pc-plum">
-                        {draftImages.length}/{MAX_IMAGES_PER_MESSAGE}
-                      </span>
+                  {/* ＋ 附件入口：弹出「添加图片（最多 6 张）/ 添加文档（.docx / .md / .txt）」轻量菜单 */}
+                  <div ref={attachMenuWrapRef} className="relative shrink-0">
+                    <button
+                      onClick={() => setAttachMenuOpen(open => !open)}
+                      disabled={loading || voiceBusy || attachmentPreparing || allAttachmentSlotsFull}
+                      type="button"
+                      aria-label={t.attach.buttonLabel}
+                      aria-expanded={attachMenuOpen}
+                      aria-haspopup="menu"
+                      title={t.attach.buttonLabel}
+                      className={`relative grid h-10 w-10 place-items-center rounded-full border transition-colors disabled:opacity-40 ${
+                        attachMenuOpen || totalDraftAttachments > 0
+                          ? 'border-pc-plum/50 bg-pc-veil/70 text-pc-plum'
+                          : 'border-pc-ink/15 text-pc-ink-2 hover:border-pc-ink/30 hover:bg-pc-ink/[0.03] hover:text-pc-ink'
+                      }`}
+                    >
+                      <PlusIcon
+                        className={`h-[18px] w-[18px] transition-transform duration-150 ${
+                          attachMenuOpen ? 'rotate-45' : ''
+                        }`}
+                      />
+                      {totalDraftAttachments > 0 && (
+                        <span className="pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-pc-plum px-1 text-[10.5px] font-medium leading-none text-pc-paper shadow-sm">
+                          {totalDraftAttachments}
+                        </span>
+                      )}
+                    </button>
+                    {attachMenuOpen && (
+                      <div
+                        role="menu"
+                        className="absolute bottom-[calc(100%+8px)] left-0 z-30 w-[256px] max-w-[calc(100vw-48px)] rounded-2xl border border-pc-line bg-pc-paper p-1.5 shadow-[0_16px_44px_rgba(45,38,68,0.18)]"
+                      >
+                        <button
+                          role="menuitem"
+                          type="button"
+                          disabled={imagePreparing || draftImages.length >= MAX_IMAGES_PER_MESSAGE}
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-pc-veil/65 disabled:opacity-40"
+                        >
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-pc-veil text-pc-plum">
+                            <ImageIcon className="h-[18px] w-[18px]" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2 text-[13.5px] font-medium text-pc-ink">
+                              <span>{t.attach.menuImage}</span>
+                              {draftImages.length > 0 && (
+                                <span className="text-[11.5px] font-medium text-pc-plum">
+                                  {draftImages.length}/{MAX_IMAGES_PER_MESSAGE}
+                                </span>
+                              )}
+                            </span>
+                            <span className="mt-0.5 block text-[11.5px] text-pc-ink-3">
+                              {t.attach.menuImageHint}
+                            </span>
+                          </span>
+                        </button>
+                        <button
+                          role="menuitem"
+                          type="button"
+                          disabled={docPreparing || draftDocs.length >= MAX_DOCS_PER_MESSAGE}
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            docInputRef.current?.click();
+                          }}
+                          className="mt-0.5 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-pc-veil/65 disabled:opacity-40"
+                        >
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-pc-veil text-pc-plum">
+                            <DocIcon className="h-[18px] w-[18px]" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2 text-[13.5px] font-medium text-pc-ink">
+                              <span>{t.attach.menuDoc}</span>
+                              {draftDocs.length > 0 && (
+                                <span className="text-[11.5px] font-medium text-pc-plum">
+                                  {draftDocs.length}/{MAX_DOCS_PER_MESSAGE}
+                                </span>
+                              )}
+                            </span>
+                            <span className="mt-0.5 block text-[11.5px] text-pc-ink-3">
+                              {t.attach.menuDocHint}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
                     )}
-                  </button>
+                  </div>
                   {/* 换嗓音：只在开着朗读时出现，一颗按钮在两个嗓音之间轮换 */}
                   {voiceOut.enabled && (
                     <button

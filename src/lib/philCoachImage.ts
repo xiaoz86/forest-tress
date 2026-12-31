@@ -1,12 +1,12 @@
 // phil-coach 图片附件辅助：前后端共用的校验/裁剪/存档文本逻辑，以及浏览器端压缩。
 // 遵循「说完就散」原则：图片不落盘、不上传存储桶，仅在当次对话请求里以 Data URL 传给视觉模型。
 
-export const MAX_IMAGES_PER_MESSAGE = 3;
+export const MAX_IMAGES_PER_MESSAGE = 6;
 export const MAX_IMAGE_RAW_BYTES = 15 * 1024 * 1024;
-/** 单张压缩后 Data URL 字符上限（约 800KB 二进制） */
-export const MAX_IMAGE_DATA_URL_CHARS = 1_100_000;
-/** 单次 /api/phil-coach 请求携带的图片总字符预算（严防超出 Vercel 4.5MB 请求体限制） */
-export const MAX_TOTAL_PAYLOAD_IMAGE_CHARS = 2_800_000;
+/** 单张压缩后 Data URL 字符上限（约 700KB 二进制） */
+export const MAX_IMAGE_DATA_URL_CHARS = 950_000;
+/** 单次 /api/phil-coach 请求携带的图片总字符预算（兼容最多 6 张图与文档文本，严防超出 Vercel 4.5MB 请求体限制） */
+export const MAX_TOTAL_PAYLOAD_IMAGE_CHARS = 3_200_000;
 /** 多轮历史里最多保留最近多少个带图用户轮次的原图给模型 */
 export const MAX_IMAGE_TURNS_IN_CONTEXT = 2;
 
@@ -23,15 +23,29 @@ export function formatTurnTextForArchive(
   text: string,
   imageCount: number,
   locale: 'zh' | 'en' = 'zh',
+  docNames: string[] = [],
 ): string {
   const clean = text.trim();
   const count = Math.max(0, Math.trunc(imageCount));
-  if (count === 0) return clean;
-  const tag =
-    locale === 'en'
-      ? `[Attached ${count} ${count === 1 ? 'image' : 'images'}]`
-      : `[附了 ${count} 张图片]`;
-  return clean ? `${tag}\n${clean}` : tag;
+  const cleanDocs = (docNames || []).map(name => name.trim()).filter(Boolean);
+  const tags: string[] = [];
+  if (count > 0) {
+    tags.push(
+      locale === 'en'
+        ? `[Attached ${count} ${count === 1 ? 'image' : 'images'}]`
+        : `[附了 ${count} 张图片]`,
+    );
+  }
+  if (cleanDocs.length > 0) {
+    tags.push(
+      locale === 'en'
+        ? `[Attached ${cleanDocs.length === 1 ? 'document' : 'documents'}: ${cleanDocs.join(', ')}]`
+        : `[附了文档：${cleanDocs.join('、')}]`,
+    );
+  }
+  if (tags.length === 0) return clean;
+  const tagBlock = tags.join('\n');
+  return clean ? `${tagBlock}\n${clean}` : tagBlock;
 }
 
 function earlierImagesTag(count: number, locale: 'zh' | 'en' = 'zh'): string {
@@ -222,13 +236,18 @@ function encodeScaledJpeg(
   return canvas.toDataURL('image/jpeg', quality);
 }
 
-const COMPRESSION_TIERS: Array<{ maxPixels: number; maxLongEdge: number; quality: number }> = [
-  { maxPixels: 2_000_000, maxLongEdge: 3200, quality: 0.84 },
-  { maxPixels: 1_200_000, maxLongEdge: 2400, quality: 0.74 },
-  { maxPixels: 750_000, maxLongEdge: 1600, quality: 0.66 },
+const COMPRESSION_TIERS: Array<{
+  maxPixels: number;
+  maxLongEdge: number;
+  quality: number;
+  targetMaxChars: number;
+}> = [
+  { maxPixels: 1_500_000, maxLongEdge: 2800, quality: 0.78, targetMaxChars: 520_000 },
+  { maxPixels: 1_000_000, maxLongEdge: 2200, quality: 0.7, targetMaxChars: 520_000 },
+  { maxPixels: 650_000, maxLongEdge: 1600, quality: 0.62, targetMaxChars: MAX_IMAGE_DATA_URL_CHARS },
 ];
 
-/** 浏览器端压缩图片为安全可控的 JPEG Data URL */
+/** 浏览器端压缩图片为安全可控的 JPEG Data URL（兼顾 6 图同发时的总体积与长截图文字清晰度） */
 export async function prepareCoachImage(file: File): Promise<PrepareImageResult> {
   if (!file || typeof file.size !== 'number') {
     return { ok: false, reason: 'unsupported' };
@@ -251,7 +270,7 @@ export async function prepareCoachImage(file: File): Promise<PrepareImageResult>
       const dataUrl = encodeScaledJpeg(decoded, tier.maxPixels, tier.maxLongEdge, tier.quality);
       if (!dataUrl) continue;
       producedAny = true;
-      if (isValidImageDataUrl(dataUrl)) {
+      if (dataUrl.length <= tier.targetMaxChars && isValidImageDataUrl(dataUrl)) {
         return { ok: true, dataUrl };
       }
     }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  MAX_IMAGES_PER_MESSAGE,
   MAX_IMAGE_DATA_URL_CHARS,
   computeScaledDimensions,
   formatTurnTextForArchive,
@@ -28,13 +29,36 @@ test('isValidImageDataUrl 允许 jpeg/png/webp/gif，拒绝 svg、外链、超�
   assert.equal(isValidImageDataUrl(null), false);
 });
 
-test('formatTurnTextForArchive 正确处理中英文纯字、纯图与图文混合', () => {
+test('formatTurnTextForArchive 正确处理中英文纯字、纯图、纯文档与图文文档混合', () => {
   assert.equal(formatTurnTextForArchive('今天有点累', 0, 'zh'), '今天有点累');
   assert.equal(formatTurnTextForArchive('', 2, 'zh'), '[附了 2 张图片]');
   assert.equal(formatTurnTextForArchive('看看这页书', 1, 'zh'), '[附了 1 张图片]\n看看这页书');
+  assert.equal(
+    formatTurnTextForArchive('帮我看看这份复盘', 0, 'zh', ['年终复盘.docx', '随笔.md']),
+    '[附了文档：年终复盘.docx、随笔.md]\n帮我看看这份复盘',
+  );
+  assert.equal(
+    formatTurnTextForArchive('', 2, 'zh', ['日记.txt']),
+    '[附了 2 张图片]\n[附了文档：日记.txt]',
+  );
 
   assert.equal(formatTurnTextForArchive('', 1, 'en'), '[Attached 1 image]');
   assert.equal(formatTurnTextForArchive('Look at this', 3, 'en'), '[Attached 3 images]\nLook at this');
+  assert.equal(
+    formatTurnTextForArchive('My notes', 1, 'en', ['review.docx']),
+    '[Attached 1 image]\n[Attached document: review.docx]\nMy notes',
+  );
+});
+
+test('单条消息最多支持 6 张图片，超出的第 7 张在裁剪时自动截断', () => {
+  assert.equal(MAX_IMAGES_PER_MESSAGE, 6);
+  const imgs = ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(ch => validJpeg(ch, 64));
+  const pruned = pruneThreadImagesForRequest(
+    [{ role: 'user', content: '六张图', images: imgs }],
+    { maxImageTurns: 2, maxTotalChars: 100_000 },
+  );
+  assert.equal(pruned[0].images?.length, 6);
+  assert.deepEqual(pruned[0].images, imgs.slice(0, 6));
 });
 
 test('pruneThreadImagesForRequest 保留最新轮次图片，裁剪超额旧轮次并补上文字标记', () => {
